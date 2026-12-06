@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { AdsOptions, CampaignRow, ChangeRequest } from "@/types/ads";
 import {
   ALLOCATION_LABELS, AdsShell, Card, ErrorNote, FilterBar, GhostButton, OBJECTIVE_LABELS, Pill, PrimaryButton, SERVICE_LABELS, Sheet, dateTime,
-  deliveryPill, inputClass, money, num, ratio, useAdsFilters, useAdsRole, useLoader,
+  deliveryPill, inputClass, money, num, ratio, useAdsFilters, useAdsRole, useLoader, adsModal,
 } from "./ads-ui";
 
 const budgetOf = (c: { daily_budget_cents: number | null; lifetime_budget_cents: number | null }) => c.daily_budget_cents ?? c.lifetime_budget_cents ?? 0;
@@ -29,7 +29,7 @@ function ConfirmSpend({ title, intro, amountCents, currency, days, onConfirm }: 
   return (
     <div className="flex flex-col gap-3 text-sm">
       <p className="font-semibold">{title}</p>
-      <p className="text-[#3A404B] dark:text-text-muted">{intro}</p>
+      <p className="text-[#3A404B]">{intro}</p>
       <div className="rounded-xl bg-[#FFF8DB] p-3 text-[#1A1D23]">
         Budget : <b>{money(amountCents, currency)}</b>{days ? <> · dépense maximale estimée sur {days} jours : <b>{money(amountCents * days, currency)}</b></> : null}
       </div>
@@ -115,7 +115,7 @@ function CampaignDetail({ campaign, canManage, isAdmin, onChange }: { campaign: 
       {!detail.data ? <Skeleton className="h-20 w-full" /> : detail.data.ads.length === 0 ? <p className="text-[#5F6672]">Aucune publicité synchronisée.</p> : (
         <ul className="flex flex-col gap-2">
           {detail.data.ads.map((ad) => (
-            <li key={ad.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-[#E6E8EC] p-3 dark:border-border">
+            <li key={ad.id} className="flex flex-wrap items-start gap-3 rounded-xl border border-[#E6E8EC] p-3">
               {/* eslint-disable-next-line @next/next/no-img-element -- Meta CDN thumbnail */}
               {ad.thumbnail_url ? <img src={ad.thumbnail_url} alt="" className="h-14 w-14 rounded-lg object-cover" /> : <span className="h-14 w-14 rounded-lg bg-[#EEF0F3]" aria-hidden="true" />}
               <div className="min-w-0 flex-1">
@@ -136,7 +136,7 @@ function CampaignDetail({ campaign, canManage, isAdmin, onChange }: { campaign: 
         </ul>
       )}
       <p className="font-semibold">Historique</p>
-      <ul className="flex flex-col gap-1 text-[#3A404B] dark:text-text-muted">
+      <ul className="flex flex-col gap-1 text-[#3A404B]">
         {(logs.data ?? []).slice(0, 15).map((l) => <li key={l.id}>{dateTime(l.created_at)} · {l.user ?? "Système"} · {l.summary}</li>)}
         {logs.data?.length === 0 && <li>Aucune action enregistrée.</li>}
       </ul>
@@ -164,7 +164,7 @@ export function AdsCampaignsPage() {
       return;
     }
     const budget = budgetOf(c);
-    modal.custom({ title: "Activer la campagne", content: <ConfirmSpend title={`Activer « ${c.name} » ?`} intro="La campagne est en pause. Une fois activée, Meta commencera à dépenser le budget."
+    adsModal({ title: "Activer la campagne", content: <ConfirmSpend title={`Activer « ${c.name} » ?`} intro="La campagne est en pause. Une fois activée, Meta commencera à dépenser le budget."
       amountCents={budget} currency={c.currency ?? "MAD"} days={c.daily_budget_cents ? 30 : null}
       onConfirm={async () => { await setCampaignStatus(c.id, "ACTIVE", budget); reload(); }} /> });
   }
@@ -172,7 +172,7 @@ export function AdsCampaignsPage() {
   function decide(r: ChangeRequest, approve: boolean) {
     if (!approve) { void decideRequest(r.id, false).then(reload).catch((e) => modal.error(errorText(e))); return; }
     const amount = r.type === "budget" ? Number(r.payload?.to_cents ?? 0) : budgetOf(r.campaign ?? { daily_budget_cents: null, lifetime_budget_cents: null });
-    modal.custom({ title: "Valider la demande", content: <ConfirmSpend title={r.type === "activate" ? `Activer « ${r.campaign?.name} »` : `Hausse de budget « ${r.campaign?.name} »`}
+    adsModal({ title: "Valider la demande", content: <ConfirmSpend title={r.type === "activate" ? `Activer « ${r.campaign?.name} »` : `Hausse de budget « ${r.campaign?.name} »`}
       intro={`Demandé par ${r.requested_by_name ?? "un media buyer"}.`} amountCents={amount} currency="MAD" days={null}
       onConfirm={async () => { await decideRequest(r.id, true, amount); reload(); }} /> });
   }
@@ -220,7 +220,7 @@ export function AdsCampaignsPage() {
                     </button>
                   </td>
                   <td className="max-w-[260px]">
-                    <button type="button" className="truncate text-start font-semibold hover:underline" onClick={() => modal.custom({ title: c.name, content: <CampaignDetail campaign={c} canManage={canManage} isAdmin={isAdmin} onChange={reload} /> })}>{c.name}</button>
+                    <button type="button" className="truncate text-start font-semibold hover:underline" onClick={() => adsModal({ title: c.name, content: <CampaignDetail campaign={c} canManage={canManage} isAdmin={isAdmin} onChange={reload} /> })}>{c.name}</button>
                     <div className="text-[0.7rem] text-[#5F6672]">{c.special_ad_categories.includes("HOUSING") ? "Logement · " : ""}{c.service ? SERVICE_LABELS[c.service] : "Service non défini"}{c.pending_requests.length ? " · demande en attente" : ""}</div>
                   </td>
                   <td>{deliveryPill(c.status, c.effective_status)}</td>
@@ -228,11 +228,11 @@ export function AdsCampaignsPage() {
                   <td>{c.daily_budget_cents ? `${money(c.daily_budget_cents, c.currency ?? "MAD")}/j` : c.lifetime_budget_cents ? `${money(c.lifetime_budget_cents, c.currency ?? "MAD")} global` : "Par ensemble"}</td>
                   <td>{money(c.spend_mad_cents)}</td>
                   <td>{num(c.conversations)}</td><td>{num(c.prospects)}</td><td>{num(c.qualified)}</td><td>{money(c.cost_per_qualified_cents)}</td><td className="font-semibold">{ratio(c.roas)}</td>
-                  <td>{canManage ? <button type="button" className="hover:underline" onClick={() => modal.custom({ title: "Affectation Finance", content: <AllocationForm campaign={c} options={options.data} onDone={reload} /> })}>{ALLOCATION_LABELS[c.allocation]}</button> : ALLOCATION_LABELS[c.allocation]}</td>
+                  <td>{canManage ? <button type="button" className="hover:underline" onClick={() => adsModal({ title: "Affectation Finance", content: <AllocationForm campaign={c} options={options.data} onDone={reload} /> })}>{ALLOCATION_LABELS[c.allocation]}</button> : ALLOCATION_LABELS[c.allocation]}</td>
                   <td>
                     {canManage ? (
                       <span className="flex gap-2 text-[#8A6400]">
-                        <button type="button" className="hover:underline" disabled={!budgetOf(c)} onClick={() => modal.custom({ title: "Modifier le budget", content: <BudgetForm campaign={c} isAdmin={isAdmin} onDone={reload} /> })}>Budget</button>
+                        <button type="button" className="hover:underline" disabled={!budgetOf(c)} onClick={() => adsModal({ title: "Modifier le budget", content: <BudgetForm campaign={c} isAdmin={isAdmin} onDone={reload} /> })}>Budget</button>
                         <button type="button" className="hover:underline" onClick={() => modal.confirm({ message: `Dupliquer « ${c.name} » (la copie sera en pause) ?`, confirmLabel: "Dupliquer", cancelLabel: "Annuler", onConfirm: async () => { try { await duplicateCampaign(c.id); reload(); modal.success("Campagne dupliquée en pause."); } catch (e) { modal.error(errorText(e)); } } })}>Dupliquer</button>
                       </span>
                     ) : "—"}
