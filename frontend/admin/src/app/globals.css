@@ -726,3 +726,17 @@ summary {
     animation: none !important;
   }
 }
+
+/* Ads Manager is always light (white / light grey + yellow), whatever the admin theme. */
+.ads-light {
+  color-scheme: light;
+  --color-bg: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f5f7;
+  --color-surface-deep: #eef0f3;
+  --color-surface-sunken: #eef0f3;
+  --color-text: #1a1d23;
+  --color-text-muted: #5f6672;
+  --color-border: #e6e8ec;
+  --color-border-strong: #dadde3;
+}

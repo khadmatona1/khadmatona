@@ -8,7 +8,7 @@ import { modal } from "@/lib/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AdsSettings, ConnectionStatus } from "@/types/ads";
 import {
-  AdsShell, Card, ErrorNote, GhostButton, Pill, PlatformLogo, PrimaryButton, Sheet, dateTime, inputClass, money, useAdsRole, useLoader,
+  AdsShell, Card, ErrorNote, GhostButton, Pill, PlatformLogo, PrimaryButton, Sheet, dateTime, inputClass, money, useAdsRole, useLoader, adsModal,
 } from "./ads-ui";
 
 const PERMISSION_HELP: Record<string, string> = {
@@ -105,7 +105,7 @@ function SettingsForm({ status, onSaved }: { status: ConnectionStatus; onSaved: 
           <input type="number" min={0} value={v.alert_max_cost_per_qualified / 100} onChange={(e) => setV({ ...v, alert_max_cost_per_qualified: Math.round(Number(e.target.value) * 100) })} className={inputClass} />
         </label>
       </div>
-      <div className="rounded-xl border border-[#E6E8EC] p-3 dark:border-border">
+      <div className="rounded-xl border border-[#E6E8EC] p-3">
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" checked={v.capi_enabled} onChange={(e) => setV({ ...v, capi_enabled: e.target.checked })} className="mt-0.5 h-4 w-4" />
           <span><b>Conversions API (CAPI)</b><br /><span className="text-xs text-[#5F6672]">Renvoie à Meta les étapes CRM (lead qualifié, RDV, visite, contrat) pour optimiser la diffusion. Téléphone et e-mail sont hachés en SHA-256, un identifiant d’événement unique évite les doublons.</span></span>
@@ -167,7 +167,7 @@ export function AdsConnectionsPage() {
                 {isAdmin ? (
                   <div className="flex flex-wrap gap-2">
                     <PrimaryButton disabled={busy || !s.configured} onClick={login}>Se connecter avec Facebook</PrimaryButton>
-                    <GhostButton disabled={busy} onClick={() => modal.custom({ title: "Token utilisateur système", content: <TokenForm onDone={(r) => { setOverride(r); logs.reload(); }} /> })}>Utiliser un token système</GhostButton>
+                    <GhostButton disabled={busy} onClick={() => adsModal({ title: "Token utilisateur système", content: <TokenForm onDone={(r) => { setOverride(r); logs.reload(); }} /> })}>Utiliser un token système</GhostButton>
                   </div>
                 ) : <p className="text-[#5F6672]">Seul l’administrateur peut connecter le compte.</p>}
               </div>
@@ -225,7 +225,7 @@ export function AdsConnectionsPage() {
                 {s.assets.length === 0 ? <p className="text-sm text-[#5F6672]">Aucun actif trouvé.</p> : (
                   <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     {s.assets.map((a) => (
-                      <div key={`${a.type}-${a.external_id}`} className="flex items-center gap-3 rounded-xl border border-[#E6E8EC] p-3 dark:border-border">
+                      <div key={`${a.type}-${a.external_id}`} className="flex items-center gap-3 rounded-xl border border-[#E6E8EC] p-3">
                         <PlatformLogo platform={ASSET_LOGO[a.type]} size={28} />
                         <div className="min-w-0 text-sm"><p className="truncate font-semibold">{a.name}</p><p className="text-xs text-[#5F6672]">{ASSET_LABEL[a.type]} · {a.external_id}</p></div>
                       </div>
@@ -240,7 +240,7 @@ export function AdsConnectionsPage() {
           <Card title="Autres plateformes">
             <div className="flex flex-wrap gap-2">
               {s.platforms.map((p) => (
-                <span key={p.key} className="flex items-center gap-2 rounded-full border border-[#E6E8EC] bg-white px-3 py-1.5 text-sm dark:border-border dark:bg-surface">
+                <span key={p.key} className="flex items-center gap-2 rounded-full border border-[#E6E8EC] bg-white px-3 py-1.5 text-sm">
                   {p.name} {p.available ? <Pill tone="green">Disponible</Pill> : <Pill tone="gray">Bientôt</Pill>}
                 </span>
               ))}

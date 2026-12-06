@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { AgentRow, Prospect, ProspectMeta } from "@/types/ads";
 import {
   AdsShell, Card, ErrorNote, FilterBar, GhostButton, Pill, PlatformLogo, SERVICE_LABELS, Sheet, SourceTag, dateTime, exportExcel, exportPdf, inputClass, minutes,
-  money, num, pct, useAdsFilters, useAdsRole, useLoader, type ExportColumn,
+  money, num, pct, useAdsFilters, useAdsRole, useLoader, adsModal, type ExportColumn,
 } from "./ads-ui";
 import { AttributionBlock, QualifyForm, STATUS_TONE } from "./prospect-panel";
 
@@ -74,7 +74,7 @@ export function AdsLeadsPage() {
   const list = useLoader(listKey, () => listProspects({ ...state.filters, status, attribution, search, page, per_page: 25 }));
   const agents = useLoader(`agents:${state.key}`, () => (canView ? getAgents(state.filters) : Promise.resolve([] as AgentRow[])));
 
-  const open = (p: Prospect) => meta.data && modal.custom({
+  const open = (p: Prospect) => meta.data && adsModal({
     title: "Fiche prospect",
     content: <ProspectDetail id={p.id} meta={meta.data} onSaved={() => list.reload()} />,
   });

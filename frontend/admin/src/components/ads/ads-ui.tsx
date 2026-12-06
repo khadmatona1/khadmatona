@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import clsx from "clsx";
+import { modal } from "@/lib/modal";
 import { useAuth } from "@/lib/auth-context";
 import type { AdsFilters, AdsOptions } from "@/types/ads";
 
@@ -68,16 +69,21 @@ const SECTIONS: [string, string][] = [
   ["/dashboard/ads/connections", "Connexions"],
 ];
 
+/** Popups keep the light Ads Manager look even when the admin runs in dark mode. */
+export function adsModal({ title, content }: { title?: string; content: ReactNode }) {
+  modal.custom({ title, content: <div className="ads-light rounded-xl bg-white p-4 text-[#1A1D23]">{content}</div> });
+}
+
 export function AdsShell({ title, subtitle, action, children }: { title: string; subtitle?: ReactNode; action?: ReactNode; children: ReactNode }) {
   const pathname = usePathname();
   const { canManage } = useAdsRole();
   return (
-    <div className="-m-4 flex min-h-full flex-col gap-5 bg-[#F4F5F7] p-4 text-[#1A1D23] sm:-m-6 sm:p-6 md:-m-8 md:p-8 dark:bg-transparent dark:text-text">
+    <div className="ads-light -m-4 flex min-h-full flex-col gap-5 bg-[#F4F5F7] p-4 text-[#1A1D23] sm:-m-6 sm:p-6 md:-m-8 md:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-[0.72rem] font-bold tracking-[0.12em] text-[#8A6400] uppercase dark:text-gold-secondary">Khadmatona Group · Ads Manager</p>
+          <p className="text-[0.72rem] font-bold tracking-[0.12em] text-[#8A6400] uppercase">Khadmatona Group · Ads Manager</p>
           <h1 className="font-display text-2xl font-semibold sm:text-3xl">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-[#5F6672] dark:text-text-muted">{subtitle}</p>}
+          {subtitle && <p className="mt-1 text-sm text-[#5F6672]">{subtitle}</p>}
         </div>
         {action}
       </div>
@@ -87,7 +93,7 @@ export function AdsShell({ title, subtitle, action, children }: { title: string;
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined}
               className={clsx("shrink-0 rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors",
-                active ? "border-[#FFC629] bg-[#FFF4CC] text-[#1A1D23]" : "border-[#E6E8EC] bg-white text-[#5F6672] hover:text-[#1A1D23] dark:border-border dark:bg-surface dark:text-text-muted")}>
+                active ? "border-[#FFC629] bg-[#FFF4CC] text-[#1A1D23]" : "border-[#E6E8EC] bg-white text-[#5F6672] hover:text-[#1A1D23]")}>
               {label}
             </Link>
           );
@@ -100,7 +106,7 @@ export function AdsShell({ title, subtitle, action, children }: { title: string;
 
 export function Card({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={clsx("min-w-0 rounded-2xl border border-[#E6E8EC] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)] sm:p-5 dark:border-border dark:bg-surface", className)}>
+    <section className={clsx("min-w-0 rounded-2xl border border-[#E6E8EC] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)] sm:p-5", className)}>
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {title && <h2 className="text-base font-semibold">{title}</h2>}
@@ -120,11 +126,11 @@ export function SourceTag({ source }: { source: "meta" | "crm" }) {
 
 export function Kpi({ label, value, hint, source }: { label: string; value: string; hint?: string; source: "meta" | "crm" }) {
   return (
-    <div className="flex animate-[finance-rise_.5s_ease-out_both] flex-col gap-1 rounded-xl border border-[#E6E8EC] border-t-[3px] bg-white px-4 py-3 dark:border-border dark:bg-surface"
+    <div className="flex animate-[finance-rise_.5s_ease-out_both] flex-col gap-1 rounded-xl border border-[#E6E8EC] border-t-[3px] bg-white px-4 py-3"
       style={{ borderTopColor: source === "meta" ? META_BLUE : YELLOW }}>
-      <span className="text-xs text-[#5F6672] dark:text-text-muted">{label}</span>
+      <span className="text-xs text-[#5F6672]">{label}</span>
       <span className="font-display text-xl font-bold tabular-nums sm:text-2xl">{value}</span>
-      {hint && <span className="text-[0.72rem] text-[#5F6672] dark:text-text-muted">{hint}</span>}
+      {hint && <span className="text-[0.72rem] text-[#5F6672]">{hint}</span>}
     </div>
   );
 }
@@ -150,16 +156,16 @@ export function PrimaryButton({ children, className, ...props }: React.ButtonHTM
 }
 
 export function GhostButton({ children, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...props} className={clsx("inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#DADDE3] bg-white px-4 text-sm font-semibold text-[#1A1D23] hover:bg-[#F8F9FA] disabled:cursor-not-allowed disabled:opacity-50 dark:border-border dark:bg-surface dark:text-text", className)}>{children}</button>;
+  return <button type="button" {...props} className={clsx("inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#DADDE3] bg-white px-4 text-sm font-semibold text-[#1A1D23] hover:bg-[#F8F9FA] disabled:cursor-not-allowed disabled:opacity-50", className)}>{children}</button>;
 }
 
-export const inputClass = "min-h-10 w-full rounded-lg border border-[#DADDE3] bg-white px-3 text-sm text-[#1A1D23] dark:border-border dark:bg-surface dark:text-text";
+export const inputClass = "min-h-10 w-full rounded-lg border border-[#DADDE3] bg-white px-3 text-sm text-[#1A1D23]";
 
 /** Google-Sheets-like table wrapper. */
 export function Sheet({ children, minWidth = 900 }: { children: ReactNode; minWidth?: number }) {
   return (
-    <div className="overflow-x-auto rounded-xl border border-[#E3E6EA] bg-white dark:border-border dark:bg-surface">
-      <table className="w-full border-collapse text-[0.82rem] [&_td]:border [&_td]:border-[#E3E6EA] [&_td]:px-2.5 [&_td]:py-2 [&_td]:whitespace-nowrap [&_th]:border [&_th]:border-[#E3E6EA] [&_th]:bg-[#F8F9FA] [&_th]:px-2.5 [&_th]:py-2 [&_th]:text-start [&_th]:font-semibold [&_th]:whitespace-nowrap [&_tbody_tr:hover]:bg-[#FFFBEA] dark:[&_td]:border-border dark:[&_th]:border-border dark:[&_th]:bg-surface-muted dark:[&_tbody_tr:hover]:bg-surface-muted" style={{ minWidth }}>
+    <div className="overflow-x-auto rounded-xl border border-[#E3E6EA] bg-white">
+      <table className="w-full border-collapse text-[0.82rem] [&_td]:border [&_td]:border-[#E3E6EA] [&_td]:px-2.5 [&_td]:py-2 [&_td]:whitespace-nowrap [&_th]:border [&_th]:border-[#E3E6EA] [&_th]:bg-[#F8F9FA] [&_th]:px-2.5 [&_th]:py-2 [&_th]:text-start [&_th]:font-semibold [&_th]:whitespace-nowrap [&_tbody_tr:hover]:bg-[#FFFBEA]" style={{ minWidth }}>
         {children}
       </table>
     </div>
@@ -227,7 +233,7 @@ export function FilterBar({ state, options, show = ["campaign", "account", "plat
 }) {
   const f = state.filters;
   const select = (label: string, value: string | undefined, onChange: (v: string) => void, entries: [string, string][]) => (
-    <label className="flex min-w-[140px] flex-col gap-0.5 text-[0.7rem] font-medium text-[#5F6672] dark:text-text-muted">
+    <label className="flex min-w-[140px] flex-col gap-0.5 text-[0.7rem] font-medium text-[#5F6672]">
       {label}
       <select value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={clsx(inputClass, "min-h-9 text-[0.82rem]")}>
         <option value="">Tous</option>
@@ -236,11 +242,11 @@ export function FilterBar({ state, options, show = ["campaign", "account", "plat
     </label>
   );
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-[#E6E8EC] bg-white p-3 dark:border-border dark:bg-surface">
-      <div role="group" aria-label="Période" className="flex flex-wrap gap-1 rounded-xl bg-[#F4F5F7] p-1 dark:bg-surface-muted">
+    <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-[#E6E8EC] bg-white p-3">
+      <div role="group" aria-label="Période" className="flex flex-wrap gap-1 rounded-xl bg-[#F4F5F7] p-1">
         {PRESETS.map(([key, label]) => (
           <button key={key} type="button" onClick={() => state.choose(key)} aria-pressed={state.preset === key}
-            className={clsx("min-h-8 rounded-lg px-3 text-[0.8rem] font-semibold", state.preset === key ? "bg-white text-[#1A1D23] shadow-sm dark:bg-surface dark:text-text" : "text-[#5F6672] dark:text-text-muted")}>
+            className={clsx("min-h-8 rounded-lg px-3 text-[0.8rem] font-semibold", state.preset === key ? "bg-white text-[#1A1D23] shadow-sm" : "text-[#5F6672]")}>
             {label}
           </button>
         ))}
@@ -351,8 +357,8 @@ export function Funnel({ stages }: { stages: { key: string; label: string; count
     <ol className="flex flex-col gap-2">
       {stages.map((s, i) => (
         <li key={s.key} className="grid grid-cols-[minmax(110px,150px)_1fr] items-center gap-3 text-sm sm:grid-cols-[150px_1fr_170px]">
-          <span className="text-[#3A404B] dark:text-text-muted">{s.label}</span>
-          <div className="h-8 overflow-hidden rounded-lg bg-[#F4F5F7] dark:bg-surface-muted">
+          <span className="text-[#3A404B]">{s.label}</span>
+          <div className="h-8 overflow-hidden rounded-lg bg-[#F4F5F7]">
             <div className="flex h-full items-center rounded-lg px-2.5 font-bold text-[#1A1D23]" style={{ width: mounted ? `${Math.max(6, (s.count / max) * 100)}%` : 0, background: i === 0 ? "#CFE0FF" : i === 1 ? "#E1E9F7" : "#FFD95C", transition: "width .9s ease-out" }}>
               {num(s.count)}
             </div>

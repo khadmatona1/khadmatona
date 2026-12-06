@@ -119,11 +119,11 @@ export function AdsDashboardPage() {
             {!alerts.data ? <Skeleton className="h-24 w-full" /> : alerts.data.length === 0 ? <p className="text-sm text-[#5F6672]">Aucune alerte sur les données actuelles.</p> : (
               <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 {alerts.data.map((a, i) => (
-                  <li key={`${a.type}-${i}`} className="flex gap-3 rounded-xl border border-[#E6E8EC] p-3 dark:border-border">
+                  <li key={`${a.type}-${i}`} className="flex gap-3 rounded-xl border border-[#E6E8EC] p-3">
                     <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: ALERT_TONE[a.level] }} aria-hidden="true" />
                     <div className="min-w-0 text-sm">
                       <p className="font-semibold">{a.title}</p>
-                      <p className="text-[#3A404B] dark:text-text-muted">{a.why}</p>
+                      <p className="text-[#3A404B]">{a.why}</p>
                       <p className="mt-1"><b>Recommandation :</b> {a.recommendation}</p>
                     </div>
                   </li>

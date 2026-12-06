@@ -126,7 +126,7 @@ export function ConversationProspectPanel({ conversationId }: { conversationId: 
   const p = prospect.data;
   if (!p || !meta.data) return null;
   return (
-    <div className="border-b border-border bg-[#FFFBEA] px-4 py-2 text-sm text-[#1A1D23] dark:bg-surface-muted dark:text-text">
+    <div className="border-b border-border bg-[#FFFBEA] px-4 py-2 text-sm text-[#1A1D23]">
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full flex-wrap items-center gap-2 text-left">
         <span className="font-semibold">Qualification</span>
         <Pill tone={STATUS_TONE[p.status]}>{p.status_label}</Pill>

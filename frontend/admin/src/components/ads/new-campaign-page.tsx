@@ -64,7 +64,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
     <label className="flex flex-col gap-1 text-sm font-semibold">
       {label}
       {children}
-      {hint && <span className="text-xs font-normal text-[#5F6672] dark:text-text-muted">{hint}</span>}
+      {hint && <span className="text-xs font-normal text-[#5F6672]">{hint}</span>}
     </label>
   );
 }
@@ -73,9 +73,9 @@ function Choice({ active, onClick, title, text }: { active: boolean; onClick: ()
   return (
     <button type="button" onClick={onClick} aria-pressed={active}
       className={clsx("flex flex-col items-start gap-1 rounded-xl border p-3 text-left text-sm transition-colors",
-        active ? "border-[#FFC629] bg-[#FFF8DB] ring-1 ring-[#FFC629]" : "border-[#E6E8EC] bg-white hover:border-[#C9CDD4] dark:border-border dark:bg-surface")}>
+        active ? "border-[#FFC629] bg-[#FFF8DB] ring-1 ring-[#FFC629]" : "border-[#E6E8EC] bg-white hover:border-[#C9CDD4]")}>
       <span className="font-semibold">{title}</span>
-      {text && <span className="text-xs text-[#5F6672] dark:text-text-muted">{text}</span>}
+      {text && <span className="text-xs text-[#5F6672]">{text}</span>}
     </button>
   );
 }
@@ -168,7 +168,7 @@ export function AdsNewCampaignPage() {
           <li key={label}>
             <button type="button" onClick={() => i < step && setStep(i)}
               className={clsx("flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-semibold",
-                i === step ? "border-[#FFC629] bg-[#FFF4CC]" : i < step ? "border-[#E6E8EC] bg-white text-[#1A1D23]" : "border-[#E6E8EC] bg-white text-[#9AA0AA] dark:bg-surface")}>
+                i === step ? "border-[#FFC629] bg-[#FFF4CC]" : i < step ? "border-[#E6E8EC] bg-white text-[#1A1D23]" : "border-[#E6E8EC] bg-white text-[#9AA0AA]")}>
               <span className={clsx("grid h-6 w-6 place-items-center rounded-full text-xs", i <= step ? "bg-[#FFC629] text-[#1A1D23]" : "bg-[#EEF0F3] text-[#5F6672]")}>{i + 1}</span>
               {label}
             </button>
@@ -224,7 +224,7 @@ export function AdsNewCampaignPage() {
                   <Field label="Début (optionnel)"><input type="datetime-local" value={v.start_time} onChange={(e) => set({ start_time: e.target.value })} className={inputClass} /></Field>
                   <Field label={v.budget_type === "lifetime" ? "Fin" : "Fin (optionnel)"}><input type="datetime-local" value={v.end_time} onChange={(e) => set({ end_time: e.target.value })} className={inputClass} /></Field>
                 </div>
-                <div className="rounded-xl border border-[#E6E8EC] p-3 dark:border-border">
+                <div className="rounded-xl border border-[#E6E8EC] p-3">
                   <label className="flex items-start gap-2 text-sm">
                     <input type="checkbox" checked={v.housing} onChange={(e) => set({ housing: e.target.checked })} className="mt-0.5 h-4 w-4" />
                     <span><b>Catégorie spéciale : Logement (Housing)</b><br /><span className="text-xs text-[#5F6672]">Recommandé pour toute annonce immobilière : Meta impose alors un ciblage sans âge, sexe ni code postal et un rayon d’au moins 15 km.</span></span>
@@ -274,7 +274,7 @@ export function AdsNewCampaignPage() {
                       <div className="flex flex-wrap gap-2">
                         {LOCATIONS.map((l) => (
                           <button key={l.label} type="button" onClick={() => setLoc({ latitude: l.lat, longitude: l.lng })}
-                            className={clsx("rounded-full border px-3 py-1 text-sm", v.location.latitude === l.lat ? "border-[#FFC629] bg-[#FFF4CC] font-semibold" : "border-[#E6E8EC] bg-white dark:bg-surface")}>{l.label}</button>
+                            className={clsx("rounded-full border px-3 py-1 text-sm", v.location.latitude === l.lat ? "border-[#FFC629] bg-[#FFF4CC] font-semibold" : "border-[#E6E8EC] bg-white")}>{l.label}</button>
                         ))}
                       </div>
                       <div className="grid gap-3 sm:grid-cols-3">
@@ -287,7 +287,7 @@ export function AdsNewCampaignPage() {
                     <Field label="Pays (code ISO)"><input value={v.location.country} maxLength={2} onChange={(e) => setLoc({ country: e.target.value.toUpperCase() })} className={inputClass} /></Field>
                   )}
                 </div>
-                <p className="rounded-xl bg-[#F4F5F7] p-3 text-xs text-[#5F6672] dark:bg-surface-muted">
+                <p className="rounded-xl bg-[#F4F5F7] p-3 text-xs text-[#5F6672]">
                   {v.housing ? "Logement : âge 18-65+ et tous les genres, imposés par Meta. Les intérêts détaillés sont limités." : "Âge et genre : tous (18-65+)."}
                 </p>
                 <div>
@@ -322,7 +322,7 @@ export function AdsNewCampaignPage() {
                     {(o?.social_posts ?? []).length === 0 && <p className="text-sm text-[#5F6672]">Aucune publication Facebook publiée depuis Social Studio.</p>}
                     {(o?.social_posts ?? []).map((p) => (
                       <button key={p.id} type="button" onClick={() => setCr({ object_story_id: p.platform_post_id })}
-                        className={clsx("rounded-xl border p-3 text-left text-sm", v.creative.object_story_id === p.platform_post_id ? "border-[#FFC629] bg-[#FFF8DB]" : "border-[#E6E8EC] bg-white dark:bg-surface")}>
+                        className={clsx("rounded-xl border p-3 text-left text-sm", v.creative.object_story_id === p.platform_post_id ? "border-[#FFC629] bg-[#FFF8DB]" : "border-[#E6E8EC] bg-white")}>
                         <b>{p.title}</b>
                         <span className="mt-1 line-clamp-2 block text-xs text-[#5F6672]">{p.caption ?? "—"}</span>
                       </button>
@@ -381,7 +381,7 @@ export function AdsNewCampaignPage() {
             )}
 
             <ErrorNote message={error} />
-            <div className="flex flex-wrap justify-between gap-2 border-t border-[#EEF0F3] pt-4 dark:border-border">
+            <div className="flex flex-wrap justify-between gap-2 border-t border-[#EEF0F3] pt-4">
               {step > 0 ? <GhostButton onClick={() => { setError(""); setStep(step - 1); }}>Retour</GhostButton> : <Link href="/dashboard/ads/campaigns" className="text-sm font-semibold text-[#5F6672] self-center">Annuler</Link>}
               {step < 3 ? <PrimaryButton onClick={next}>Continuer</PrimaryButton> : <PrimaryButton disabled={busy} onClick={submit}>{busy ? "Création…" : "Créer en pause"}</PrimaryButton>}
             </div>

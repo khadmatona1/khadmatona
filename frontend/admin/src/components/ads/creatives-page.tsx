@@ -106,7 +106,7 @@ export function AdsCreativesPage() {
               {compared.length < 2 ? <p className="text-sm text-[#5F6672]">Cochez 2 ou 3 publicités dans le tableau pour les comparer.</p> : (
                 <div className={clsx("grid gap-3", compared.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
                   {compared.map((r) => (
-                    <div key={r.key} className="rounded-xl border border-[#E6E8EC] p-3 text-sm dark:border-border">
+                    <div key={r.key} className="rounded-xl border border-[#E6E8EC] p-3 text-sm">
                       <div className="mb-2 flex gap-2"><Thumb row={r} size={48} /><p className="line-clamp-2 font-semibold">{r.name}</p></div>
                       <dl className="grid grid-cols-2 gap-y-1 text-xs">
                         <dt className="text-[#5F6672]">Dépense</dt><dd className="text-end tabular-nums">{money(r.spend_mad_cents)}</dd>
@@ -127,7 +127,7 @@ export function AdsCreativesPage() {
 
           <Card title={<span className="flex flex-wrap items-center gap-2">Toutes les publicités <SourceTag source="meta" /><SourceTag source="crm" /></span>}
             action={<label className="flex items-center gap-2 text-sm">Trier par
-              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="min-h-9 rounded-lg border border-[#DADDE3] bg-white px-2 text-sm dark:bg-surface">
+              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="min-h-9 rounded-lg border border-[#DADDE3] bg-white px-2 text-sm">
                 {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
               </select>
             </label>}>
