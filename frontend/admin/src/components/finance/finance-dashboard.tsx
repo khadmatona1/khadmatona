@@ -114,7 +114,7 @@ export function FinanceDashboard({ mode = "finance" }: { mode?: "finance" | "com
   return <div className="space-y-6">
     {mode === "reports" && <style>{"@media print { body { background: white !important; } aside, main button, main form, main select, main input, body > div > div > header { display: none !important; } main { padding: 0 !important; } }"}</style>}
     <header className="flex flex-wrap items-start justify-between gap-4">
-      <div><p className="mb-2 flex items-center gap-2 text-xs font-bold tracking-widest text-gold-primary uppercase"><Wallet size={16} />KHADMATONA IMMO · MAD</p><h1 className="font-display text-3xl font-semibold text-text">{mode === "finance" ? t("title") : reports(mode === "commissions" ? "commissionsTitle" : "title")}</h1><p className="mt-2 max-w-2xl text-sm text-text-muted">{mode === "finance" ? t("subtitle") : reports(mode === "commissions" ? "commissionsSubtitle" : "subtitle")}</p></div>
+      <div><p className="mb-2 flex items-center gap-2 text-xs font-bold tracking-widest text-gold-primary uppercase"><Wallet size={16} />KHADMATONA GROUP · MAD</p><h1 className="font-display text-3xl font-semibold text-text">{mode === "finance" ? t("title") : reports(mode === "commissions" ? "commissionsTitle" : "title")}</h1><p className="mt-2 max-w-2xl text-sm text-text-muted">{mode === "finance" ? t("subtitle") : reports(mode === "commissions" ? "commissionsSubtitle" : "subtitle")}</p></div>
       <Button onClick={() => openEntry()}><Plus size={17} />{t("addEntry")}</Button>
     </header>
     {mode === "reports" && <Card><div className="flex flex-wrap items-end gap-4">

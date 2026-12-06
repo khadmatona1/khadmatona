@@ -75,5 +75,9 @@ class PermissionSeeder extends Seeder
         // sees every collaborator's figures. Enforced by route `role:` middleware
         // and FinanceAccess, like the other roles here.
         Role::findOrCreate('Manager');
+
+        // MediaBuyer (Ads Manager): creates, pauses and analyses campaigns;
+        // activations and budget increases stay with the Admin (AdsAccess).
+        Role::findOrCreate('MediaBuyer');
     }
 }

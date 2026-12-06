@@ -494,6 +494,13 @@
     "commissions": "Commissions",
     "reports": "Rapports",
     "financeModule": "Finance",
+    "adsModule": "Ads Manager",
+    "adsDashboard": "Tableau de bord pub",
+    "adsCampaigns": "Campagnes",
+    "adsCreatives": "Creative Performance",
+    "adsLeads": "Leads & agents",
+    "adsConnections": "Connexions Meta",
+    "adsMyLeads": "Leads publicitaires",
     "myExpenses": "Mes dépenses",
     "myAdvances": "Mes avances"
   },

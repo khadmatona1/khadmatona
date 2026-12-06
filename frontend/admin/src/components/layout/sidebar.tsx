@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import clsx from "clsx";
 import { useEffect, type ReactNode } from "react";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, Wallet as WalletIcon } from "lucide-react";
+import { ChevronDown, Megaphone, PanelLeftClose, PanelLeftOpen, Wallet as WalletIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebarPreference } from "@/lib/use-sidebar-preference";
 
@@ -190,7 +190,7 @@ function renderItem(
   collapsed: boolean,
 ) {
   const active =
-    item.href.includes("?") ? false : item.href === "/dashboard" || item.href === "/dashboard/commercial" || item.href === "/dashboard/settings"
+    item.href.includes("?") ? false : item.href === "/dashboard" || item.href === "/dashboard/ads" || item.href === "/dashboard/ads/campaigns" || item.href === "/dashboard/commercial" || item.href === "/dashboard/settings"
       ? pathname === item.href
       : pathname === item.href || pathname.startsWith(`${item.href}/`);
 
@@ -260,6 +260,16 @@ export function Sidebar({
   const isCommercial =
     user?.roles?.some((role) => role === "Commercial" || role === "SeniorCommercial") ?? false;
   const isManager = user?.roles?.includes("Manager") ?? false;
+  const isMediaBuyer = user?.roles?.includes("MediaBuyer") ?? false;
+  const adsIcon = <Megaphone className="h-4 w-4 shrink-0" />;
+  // Ads Manager: Admin, Media Buyer and Manager. Commercials only reach their own ad leads.
+  const adsItems: NavItem[] = [
+    { href: "/dashboard/ads", label: t("adsDashboard"), icon: adsIcon },
+    { href: "/dashboard/ads/campaigns", label: t("adsCampaigns"), icon: adsIcon },
+    { href: "/dashboard/ads/creatives", label: t("adsCreatives"), icon: adsIcon },
+    { href: "/dashboard/ads/leads", label: t("adsLeads"), icon: adsIcon },
+    { href: "/dashboard/ads/connections", label: t("adsConnections"), icon: adsIcon },
+  ];
   const financeItems: NavItem[] = [
     { href: "/dashboard/finance/depenses", label: t("myExpenses"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
     { href: "/dashboard/finance/avances", label: t("myAdvances"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
@@ -381,16 +391,18 @@ export function Sidebar({
             {renderGroup(groups("properties"), pick(commercialItems, ["/dashboard/commercial/properties", "/dashboard/commercial/properties?new=1", "/dashboard/rental"]))}
             {renderGroup(groups("clients"), pick(commercialItems, ["/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]))}
             {renderGroup(t("financeModule"), financeItems)}
-            {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), taskItem])}
+            {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), { href: "/dashboard/ads/leads", label: t("adsMyLeads"), icon: adsIcon }, taskItem])}
           </nav>
-        ) : isManager && !isAdmin ? (
+        ) : (isManager || isMediaBuyer) && !isAdmin ? (
           <nav aria-label={groups("navigation")}>
-            {renderGroup(t("financeModule"), pick(items, ["/dashboard/finance"]))}
+            {isManager && renderGroup(t("financeModule"), pick(items, ["/dashboard/finance"]))}
+            {renderGroup(t("adsModule"), adsItems)}
             {renderGroup(groups("communication"), [taskItem])}
           </nav>
         ) : (
           <nav aria-label={groups("navigation")}>
             {renderGroup(groups("overview"), pick(items, ["/dashboard", "/dashboard/analytics", "/dashboard/finance", "/dashboard/commissions", "/dashboard/reports"]))}
+            {renderGroup(t("adsModule"), adsItems)}
             {renderGroup(groups("properties"), pick(items, ["/dashboard/properties", "/dashboard/visits", "/dashboard/rental"]))}
             {renderGroup(t("leads"), leadItems)}
             {renderGroup(groups("clients"), [...pick(items, ["/dashboard/contacts", "/dashboard/property-alerts"]), ...commercialLeadItems])}

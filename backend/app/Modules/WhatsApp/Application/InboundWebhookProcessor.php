@@ -239,6 +239,14 @@ class InboundWebhookProcessor
                 break;
         }
 
+        // Click-to-WhatsApp ad: Meta attaches the ad reference to the first
+        // message. Kept for App\Modules\AdsManager's attribution.
+        if (isset($raw['referral']) && is_array($raw['referral'])) {
+            $payload = ($payload ?? []) + ['referral' => array_filter(array_intersect_key($raw['referral'], array_flip([
+                'source_url', 'source_id', 'source_type', 'headline', 'body', 'media_type', 'ctwa_clid',
+            ])), fn ($v) => $v !== null && $v !== '')];
+        }
+
         // Customer replied to one of our (or their own) earlier messages.
         if (isset($raw['context']['id'])) {
             $payload = ($payload ?? []) + ['reply_to' => $raw['context']['id']];

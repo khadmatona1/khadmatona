@@ -89,6 +89,8 @@ return [
         'scopes' => env('META_SOCIAL_SCOPES', 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish,business_management'),
         // Defaults to {FRONTEND_URL}/dashboard/settings/social/callback.
         'redirect_uri' => env('META_SOCIAL_REDIRECT_URI'),
+        // Ads Manager Lead Ads webhook (/api/v1/webhooks/meta-ads) handshake token.
+        'webhook_verify_token' => env('META_ADS_WEBHOOK_VERIFY_TOKEN'),
     ],
 
     // Homepage "Nos clients parlent de nous" testimonials section - see

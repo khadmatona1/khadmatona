@@ -10,6 +10,7 @@ use App\Modules\Analytics\AnalyticsServiceProvider;
 use App\Modules\Blog\BlogServiceProvider;
 use App\Modules\CommercialLead\CommercialLeadServiceProvider;
 use App\Modules\Contact\ContactServiceProvider;
+use App\Modules\AdsManager\AdsManagerServiceProvider;
 use App\Modules\Finance\FinanceServiceProvider;
 use App\Modules\Lead\LeadServiceProvider;
 use App\Modules\Lookup\LookupServiceProvider;
@@ -52,6 +53,7 @@ return [
     AnalyticsServiceProvider::class,
     RentalServiceProvider::class,
     FinanceServiceProvider::class,
+    AdsManagerServiceProvider::class,
     App\Modules\Task\TaskServiceProvider::class,
     App\Modules\InternalChat\InternalChatServiceProvider::class,
     App\Modules\SocialPublishing\SocialPublishingServiceProvider::class,
