@@ -388,7 +388,7 @@ export function exportPdf<T>(title: string, subtitle: string, columns: ExportCol
     .brand{color:#b58125;font-weight:700;letter-spacing:2px;font-size:11px}table{width:100%;border-collapse:collapse;font-size:11px}
     th{background:#111;color:#fff;text-align:left;padding:7px}td{padding:6px 7px;border-bottom:1px solid #e7e2d6}
     .sum{width:auto;margin-top:18px;font-size:12px}.sum th{background:#f8f8f8;color:#111}@page{size:landscape;margin:12mm}
-  </style></head><body><div class="brand">KHADMATONA IMMO</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p>
+  </style></head><body><div class="brand">KHADMATONA GROUP</div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p>
   <table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${sum ? `<table class="sum">${sum}</table>` : ""}
   <script>window.onload=()=>{window.print()}</script></body></html>`);
   win.document.close();

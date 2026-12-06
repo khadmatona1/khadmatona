@@ -710,3 +710,19 @@ summary {
     animation: none !important;
   }
 }
+
+/* Ads Manager: curve drawing (pathLength=1 + dasharray 1). */
+@keyframes ads-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="ads-draw"] {
+    animation: none !important;
+  }
+}

@@ -494,6 +494,13 @@
     "commissions": "العمولات",
     "reports": "التقارير",
     "financeModule": "المالية",
+    "adsModule": "مدير الإعلانات",
+    "adsDashboard": "لوحة الإعلانات",
+    "adsCampaigns": "الحملات",
+    "adsCreatives": "أداء الإعلانات",
+    "adsLeads": "العملاء والوكلاء",
+    "adsConnections": "ربط ميتا",
+    "adsMyLeads": "عملاء الإعلانات",
     "myExpenses": "مصاريفي",
     "myAdvances": "تسبيقاتي"
   },

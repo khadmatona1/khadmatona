@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { Field } from "@/components/ui/field";
 import { ConversationAdminControls } from "@/components/whatsapp/conversation-admin-controls";
+import { ConversationProspectPanel } from "@/components/ads/prospect-panel";
 import { MessageBubble } from "@/components/whatsapp/message-bubble";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -372,6 +373,9 @@ export function ConversationThread({
           onChange={handleConversationChange}
         />
       )}
+
+      {/* Ads Manager: qualification of the prospect behind this conversation (hidden when none). */}
+      <ConversationProspectPanel key={conversation.id} conversationId={conversation.id} />
 
       <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto bg-surface-muted p-4">
         {hasMore && (
