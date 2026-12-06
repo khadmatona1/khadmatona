@@ -490,9 +490,12 @@
     "commercialVisits": "My visits",
     "analytics": "Analytics",
     "rental": "Rental management",
-    "finance": "Financial dashboard",
+    "finance": "Finance & Expenses",
     "commissions": "Commissions",
-    "reports": "Reports"
+    "reports": "Reports",
+    "financeModule": "Finance",
+    "myExpenses": "My expenses",
+    "myAdvances": "My advances"
   },
   "SettingsPage": {
     "title": "Settings",
@@ -2265,15 +2268,15 @@
     "loadError": "Could not load social publishing.",
     "actionError": "The action failed. Please try again.",
     "status": {
-        "none": "Not published",
-        "pending": "Pending",
-        "publishing": "Publishing",
-        "published": "Published",
-        "failed": "Failed"
+      "none": "Not published",
+      "pending": "Pending",
+      "publishing": "Publishing",
+      "published": "Published",
+      "failed": "Failed"
     },
     "accountStatus": {
-        "connected": "Connected",
-        "needs_reconnect": "Needs reconnection"
+      "connected": "Connected",
+      "needs_reconnect": "Needs reconnection"
     },
     "settingsTitle": "Social publishing",
     "settingsSubtitle": "Connect your Meta accounts and choose how your properties are published.",

@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PropertyGallery } from "@/components/properties/property-gallery";
 import { PropertySocialPanel } from "@/components/social/property-social-panel";
+import { PropertyFinancePanel } from "@/components/finance/module/profitability";
+import { useAuth } from "@/lib/auth-context";
 import { PropertyStatusBadge } from "@/components/properties/status-badge";
 import { PropertyApprovalStatusBadge } from "@/components/properties/approval-status-badge";
 import { ApiError } from "@/lib/api";
@@ -26,10 +28,16 @@ const dateFormatter = new Intl.DateTimeFormat("fr-FR", {
 
 export default function PropertyDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   const { id } = use(params);
+  const { tab: initialTab } = use(searchParams);
+  const { user } = useAuth();
+  const canSeeFinance = user?.roles?.some((role) => role === "Admin" || role === "Manager") ?? false;
+  const [tab, setTab] = useState<"details" | "finance">(initialTab === "finance" ? "finance" : "details");
   const t = useTranslations("DashboardProperties");
   const propertyDetail = useTranslations("PropertyDetail");
   const propertyType = useTranslations("PropertyType");
@@ -96,6 +104,21 @@ export default function PropertyDetailPage({
         </Link>
       </div>
 
+      {canSeeFinance && (
+        <nav aria-label="Onglets de la fiche" className="-mx-1 flex gap-1 overflow-x-auto border-b border-border px-1">
+          {([["details", t("details")], ["finance", "Finance & Rentabilité"]] as const).map(([key, label]) => (
+            <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key}
+              className={`-mb-px shrink-0 border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${tab === key ? "border-gold-primary text-gold-primary" : "border-transparent text-text-muted hover:text-text"}`}>
+              {label}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      {canSeeFinance && tab === "finance" ? (
+        <PropertyFinancePanel propertyId={property.id} />
+      ) : (
+      <>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <div className="mb-5">
@@ -144,6 +167,8 @@ export default function PropertyDetailPage({
       <div className="w-full max-w-3xl">
         <PropertySocialPanel propertyId={property.id} />
       </div>
+      </>
+      )}
     </div>
   );
 }

@@ -93,7 +93,7 @@ export function StatementView({ statement, audience = "admin" }: { statement: St
                               <li key={index} className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="text-text">
                                   {format.day(line.date)} · {t(`costSource.${line.source}`)}
-                                  {line.source === "expense" ? ` · ${t(`expenseCategory.${line.category}`)}` : ""}
+                                  {line.source === "expense" ? ` · ${line.category}` : ""}
                                   {line.label ? ` · ${line.label}` : ""}
                                 </span>
                                 <span className="font-mono tabular-nums text-text">

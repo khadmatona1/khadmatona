@@ -1,5 +1,5 @@
-import { FinanceDashboard } from "@/components/finance/finance-dashboard";
+import { FinanceOverviewPage } from "@/components/finance/module/overview-page";
 
 export default function FinancePage() {
-  return <FinanceDashboard />;
+  return <FinanceOverviewPage />;
 }

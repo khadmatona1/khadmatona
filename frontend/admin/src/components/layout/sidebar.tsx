@@ -259,11 +259,16 @@ export function Sidebar({
   const isAdmin = user?.roles?.includes("Admin") ?? false;
   const isCommercial =
     user?.roles?.some((role) => role === "Commercial" || role === "SeniorCommercial") ?? false;
+  const isManager = user?.roles?.includes("Manager") ?? false;
+  const financeItems: NavItem[] = [
+    { href: "/dashboard/finance/depenses", label: t("myExpenses"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
+    { href: "/dashboard/finance/avances", label: t("myAdvances"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
+  ];
 
   const items: NavItem[] = [
     { href: "/dashboard", label: t("overview"), icon: <HomeIcon /> },
     { href: "/dashboard/analytics", label: t("analytics"), icon: <ChartIcon /> },
-    ...(isAdmin ? [{ href: "/dashboard/finance", label: t("finance"), icon: <ChartIcon /> }] : []),
+    ...(isAdmin || isManager ? [{ href: "/dashboard/finance", label: t("finance"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> }] : []),
     { href: "/dashboard/properties", label: t("properties"), icon: <BuildingIcon /> },
     { href: "/dashboard/visits", label: t("visits"), icon: <CalendarIcon /> },
     { href: "/dashboard/rental", label: t("rental"), icon: <KeysIcon /> },
@@ -375,7 +380,13 @@ export function Sidebar({
             {renderGroup(groups("overview"), pick(commercialItems, ["/dashboard/commercial"]))}
             {renderGroup(groups("properties"), pick(commercialItems, ["/dashboard/commercial/properties", "/dashboard/commercial/properties?new=1", "/dashboard/rental"]))}
             {renderGroup(groups("clients"), pick(commercialItems, ["/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]))}
+            {renderGroup(t("financeModule"), financeItems)}
             {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), taskItem])}
+          </nav>
+        ) : isManager && !isAdmin ? (
+          <nav aria-label={groups("navigation")}>
+            {renderGroup(t("financeModule"), pick(items, ["/dashboard/finance"]))}
+            {renderGroup(groups("communication"), [taskItem])}
           </nav>
         ) : (
           <nav aria-label={groups("navigation")}>
