@@ -70,5 +70,10 @@ class PermissionSeeder extends Seeder
         // scoping on `owner_contact_id`, same posture Commercial already has
         // for `commercial_id`.
         Role::findOrCreate('Owner');
+
+        // Manager: validates expenses and advances in the Finance module and
+        // sees every collaborator's figures. Enforced by route `role:` middleware
+        // and FinanceAccess, like the other roles here.
+        Role::findOrCreate('Manager');
     }
 }

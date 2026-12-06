@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Http\Requests;
 
 use App\Modules\Rental\Domain\Enums\ChargedTo;
+use App\Modules\Rental\Domain\Enums\ContractType;
 use App\Modules\Rental\Http\Requests\Concerns\ConvertsMoney;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
@@ -45,7 +46,9 @@ class StoreManagedPropertyRequest extends FormRequest
     protected function termsRules(): array
     {
         return [
+            'contract_type' => ['sometimes', Rule::enum(ContractType::class)],
             'commission_rate' => ['required', 'numeric', 'min:0', 'max:100'],
+            'owner_rent' => ['nullable', 'numeric', 'min:0', 'max:10000000'],
             'cleaning_fee' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
             'cleaning_charged_to' => ['sometimes', Rule::enum(ChargedTo::class)],
             'is_active' => ['sometimes', 'boolean'],
@@ -55,7 +58,7 @@ class StoreManagedPropertyRequest extends FormRequest
 
     protected function moneyFields(): array
     {
-        return ['cleaning_fee'];
+        return ['cleaning_fee', 'owner_rent'];
     }
 
     protected function rateFields(): array

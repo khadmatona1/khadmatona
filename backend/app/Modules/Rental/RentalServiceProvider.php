@@ -2,12 +2,14 @@
 
 namespace App\Modules\Rental;
 
+use App\Core\Support\Contracts\RentalLedger;
 use App\Modules\Rental\Domain\Contracts\BookingRequestRepository;
 use App\Modules\Rental\Domain\Contracts\CleaningRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\ExpenseRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\MaintenanceRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\ManagedPropertyRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\ReservationRepositoryInterface;
+use App\Modules\Rental\Infrastructure\Ledger\EloquentRentalLedger;
 use App\Modules\Rental\Infrastructure\Repositories\EloquentBookingRequestRepository;
 use App\Modules\Rental\Infrastructure\Repositories\EloquentCleaningRepository;
 use App\Modules\Rental\Infrastructure\Repositories\EloquentExpenseRepository;
@@ -35,6 +37,7 @@ class RentalServiceProvider extends ServiceProvider
         $this->app->bind(CleaningRepositoryInterface::class, EloquentCleaningRepository::class);
         $this->app->bind(MaintenanceRepositoryInterface::class, EloquentMaintenanceRepository::class);
         $this->app->bind(ExpenseRepositoryInterface::class, EloquentExpenseRepository::class);
+        $this->app->bind(RentalLedger::class, EloquentRentalLedger::class);
     }
 
     public function boot(): void
