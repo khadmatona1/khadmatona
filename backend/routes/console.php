@@ -14,6 +14,9 @@ Schedule::command('leads:notify-callbacks')->everyMinute()->withoutOverlapping()
 // config('analytics.retention_days'), off-peak.
 Schedule::command('analytics:prune')->dailyAt('03:30')->withoutOverlapping();
 
+// Ads Manager: mirror Meta campaigns, ads and daily insights (no-op until Meta Ads is connected).
+Schedule::command('ads:sync')->everyThirtyMinutes()->withoutOverlapping();
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
