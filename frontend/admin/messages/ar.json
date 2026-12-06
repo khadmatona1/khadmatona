@@ -490,9 +490,12 @@
     "commercialVisits": "زياراتي",
     "analytics": "التحليلات",
     "rental": "التسيير الكرائي",
-    "finance": "لوحة القيادة المالية",
+    "finance": "المالية والمصاريف",
     "commissions": "العمولات",
-    "reports": "التقارير"
+    "reports": "التقارير",
+    "financeModule": "المالية",
+    "myExpenses": "مصاريفي",
+    "myAdvances": "تسبيقاتي"
   },
   "SettingsPage": {
     "title": "الإعدادات",
@@ -2265,15 +2268,15 @@
     "loadError": "تعذر تحميل النشر الاجتماعي.",
     "actionError": "فشل الإجراء. يرجى المحاولة مرة أخرى.",
     "status": {
-        "none": "غير منشور",
-        "pending": "قيد الانتظار",
-        "publishing": "جارٍ النشر",
-        "published": "منشور",
-        "failed": "فشل"
+      "none": "غير منشور",
+      "pending": "قيد الانتظار",
+      "publishing": "جارٍ النشر",
+      "published": "منشور",
+      "failed": "فشل"
     },
     "accountStatus": {
-        "connected": "متصل",
-        "needs_reconnect": "يحتاج إلى إعادة الربط"
+      "connected": "متصل",
+      "needs_reconnect": "يحتاج إلى إعادة الربط"
     },
     "settingsTitle": "النشر الاجتماعي",
     "settingsSubtitle": "اربط حسابات Meta واختر طريقة نشر عقاراتك.",

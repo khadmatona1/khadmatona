@@ -490,9 +490,12 @@
     "commercialVisits": "Mes visites",
     "analytics": "Analytique",
     "rental": "Gestion locative",
-    "finance": "Dashboard financier",
+    "finance": "Finance & Dépenses",
     "commissions": "Commissions",
-    "reports": "Rapports"
+    "reports": "Rapports",
+    "financeModule": "Finance",
+    "myExpenses": "Mes dépenses",
+    "myAdvances": "Mes avances"
   },
   "SettingsPage": {
     "title": "Paramètres",
@@ -2265,15 +2268,15 @@
     "loadError": "Impossible de charger la publication sociale.",
     "actionError": "L'action a échoué. Veuillez réessayer.",
     "status": {
-        "none": "Non publié",
-        "pending": "En attente",
-        "publishing": "Publication en cours",
-        "published": "Publié",
-        "failed": "Échec"
+      "none": "Non publié",
+      "pending": "En attente",
+      "publishing": "Publication en cours",
+      "published": "Publié",
+      "failed": "Échec"
     },
     "accountStatus": {
-        "connected": "Connecté",
-        "needs_reconnect": "À reconnecter"
+      "connected": "Connecté",
+      "needs_reconnect": "À reconnecter"
     },
     "settingsTitle": "Publication sociale",
     "settingsSubtitle": "Connectez vos comptes Meta et choisissez comment vos biens sont publiés.",

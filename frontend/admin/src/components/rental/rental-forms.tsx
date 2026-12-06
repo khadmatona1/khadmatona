@@ -153,7 +153,9 @@ export function ManagedPropertyForm({ existing, onSaved }: { existing?: ManagedP
   const [catalog, setCatalog] = useState<Array<{ id: number; title: string }>>([]);
   const [values, setValues] = useState<ManagedPropertyValues>({
     property_id: existing?.property_id,
+    contract_type: existing?.contract_type ?? "management",
     commission_rate: existing?.commission_rate ?? 20,
+    owner_rent: existing?.owner_rent ?? 0,
     cleaning_fee: existing?.cleaning_fee ?? 0,
     cleaning_charged_to: existing?.cleaning_charged_to ?? "owner",
     is_active: existing?.is_active ?? true,
@@ -213,6 +215,17 @@ export function ManagedPropertyForm({ existing, onSaved }: { existing?: ManagedP
         </div>
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {/* Contract type drives the Finance profitability: lease / sublease keep the
+            stay revenue and pay the owner a fixed rent; management earns the commission. */}
+        <Select label="Type de contrat" value={values.contract_type} onChange={(event) => set("contract_type", event.target.value as ManagedPropertyValues["contract_type"])}>
+          <option value="management">Gestion locative (commission)</option>
+          <option value="lease">Location (loyer fixe au propriétaire)</option>
+          <option value="sublease">Sous-location (loyer fixe au propriétaire)</option>
+          <option value="other">Autre contrat</option>
+        </Select>
+        {values.contract_type === "lease" || values.contract_type === "sublease" ? (
+          <MoneyField label="Loyer mensuel du propriétaire (DH)" value={values.owner_rent} onChange={(v) => set("owner_rent", v)} error={errors.owner_rent} />
+        ) : <span className="hidden sm:block" />}
         <Field
           label={t("fields.commissionRate")}
           type="number"

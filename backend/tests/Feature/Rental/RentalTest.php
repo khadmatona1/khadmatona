@@ -6,6 +6,7 @@ use App\Modules\Property\Domain\Models\Property;
 use App\Modules\Rental\Domain\Models\Cleaning;
 use App\Modules\Rental\Domain\Models\Reservation;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
@@ -237,9 +238,14 @@ test('the monthly statement splits revenue between the owner and KHADMATONA', fu
     $this->actingAs($this->admin)->patchJson("/api/v1/rental/cleanings/{$cleaning}", ['status' => 'done'])->assertOk();
     // A pending cleaning doesn't count yet.
     $this->actingAs($this->admin)->postJson('/api/v1/rental/cleanings', ['rental_property_id' => $managedId, 'scheduled_for' => '2026-10-22', 'cost' => 150, 'charged_to' => 'owner'])->assertStatus(201);
-    $this->actingAs($this->admin)->postJson('/api/v1/rental/expenses', ['rental_property_id' => $managedId, 'category' => 'utilities', 'label' => 'Facture eau', 'amount' => 250, 'incurred_on' => '2026-10-15', 'charged_to' => 'owner'])->assertStatus(201);
-    // KHADMATONA cost: welcome supplies 120.
-    $this->actingAs($this->admin)->postJson('/api/v1/rental/expenses', ['rental_property_id' => $managedId, 'category' => 'supplies', 'label' => 'Kit accueil', 'amount' => 120, 'incurred_on' => '2026-10-05', 'charged_to' => 'khadmatona'])->assertStatus(201);
+    // Other expenses come from Finance's single expense journal.
+    $category = fn (string $slug) => DB::table('finance_expense_categories')->where('slug', $slug)->value('id');
+    $propertyId = $this->managed['property_id'];
+    $expense = ['scope' => 'property', 'property_id' => $propertyId, 'paid_by' => $this->admin->id, 'payment_method' => 'cash', 'funding_source' => 'agency'];
+    $this->actingAs($this->admin)->postJson('/api/v1/finance/expenses', [...$expense, 'category_id' => $category('eau'), 'label' => 'Facture eau', 'amount' => 250, 'paid_on' => '2026-10-15', 'charged_to' => 'owner'])->assertStatus(201);
+    // KHADMATONA cost: welcome supplies 120. A tenant-billed expense counts for neither.
+    $this->actingAs($this->admin)->postJson('/api/v1/finance/expenses', [...$expense, 'category_id' => $category('accessoires'), 'label' => 'Kit accueil', 'amount' => 120, 'paid_on' => '2026-10-05', 'charged_to' => 'agency'])->assertStatus(201);
+    $this->actingAs($this->admin)->postJson('/api/v1/finance/expenses', [...$expense, 'category_id' => $category('reparation'), 'label' => 'Verre cassé', 'amount' => 90, 'paid_on' => '2026-10-06', 'charged_to' => 'tenant'])->assertStatus(201);
 
     $maintenance = $this->actingAs($this->admin)->postJson('/api/v1/rental/maintenance', ['rental_property_id' => $managedId, 'title' => 'Chauffe-eau', 'priority' => 'normal', 'charged_to' => 'owner'])->json('data.id');
     $this->travelTo(Carbon::parse('2026-10-18 12:00:00'));

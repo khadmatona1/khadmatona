@@ -52,6 +52,11 @@ export default function DashboardLayout({
   const isSharedPage = pathname === "/dashboard/profile" || pathname === "/dashboard/tasks";
   const inRentalArea = pathname === "/dashboard/rental" || pathname.startsWith("/dashboard/rental/");
   const canAccessRentalPage = isCommercial && inRentalArea;
+  // Finance: Admin / Manager see everything; commercials only their own
+  // expenses and advances. A Manager-only account lives in the Finance area.
+  const isManager = user?.roles?.includes("Manager") ?? false;
+  const inFinanceArea = pathname === "/dashboard/finance" || pathname.startsWith("/dashboard/finance/");
+  const canAccessOwnFinance = ["/dashboard/finance/depenses", "/dashboard/finance/avances"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   // Only redirect once the session check has actually completed and
   // confirmed there's no one logged in - not while it's still in flight,
@@ -73,12 +78,14 @@ export default function DashboardLayout({
 
     if (isOwner) {
       router.replace("/owner");
-    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage) {
+    } else if (isManager && !isAdmin && !isCommercial) {
+      if (!inFinanceArea) router.replace("/dashboard/finance");
+    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage && !canAccessOwnFinance) {
       router.replace("/dashboard/commercial");
     } else if (!isCommercial && inCommercialArea) {
       router.replace("/dashboard");
     }
-  }, [isLoading, user, isOwner, isCommercial, isAdmin, inCommercialArea, isSharedPage, canAccessRentalPage, router]);
+  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, inCommercialArea, inFinanceArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, router]);
 
   if (isLoading) {
     return <FullScreenSpinner label={t("loading")} />;

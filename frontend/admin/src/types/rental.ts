@@ -26,7 +26,9 @@ export interface ManagedProperty {
   id: number;
   property_id: number;
   property_title: string | null;
+  contract_type: "management" | "lease" | "sublease" | "other";
   commission_rate: number;
+  owner_rent: number;
   cleaning_fee: number;
   cleaning_charged_to: ChargedTo;
   is_active: boolean;
@@ -36,7 +38,9 @@ export interface ManagedProperty {
 
 export interface ManagedPropertyValues {
   property_id?: number;
+  contract_type: ManagedProperty["contract_type"];
   commission_rate: number;
+  owner_rent: number;
   cleaning_fee: number;
   cleaning_charged_to: ChargedTo;
   is_active: boolean;

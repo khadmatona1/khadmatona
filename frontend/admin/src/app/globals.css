@@ -697,3 +697,16 @@ summary {
     color: var(--color-text-muted);
   }
 }
+
+/* Finance module: discreet entrance for KPI tiles and cards. */
+@keyframes finance-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [class*="finance-rise"] {
+    animation: none !important;
+  }
+}

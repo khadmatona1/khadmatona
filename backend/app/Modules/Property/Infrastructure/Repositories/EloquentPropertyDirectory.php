@@ -6,6 +6,7 @@ use App\Core\Media\SocialImageUrl;
 use App\Core\Support\Contracts\PropertyDirectory;
 use App\Modules\Property\Domain\Models\Property;
 use App\Modules\Property\Http\Resources\PropertyResource;
+use Illuminate\Support\Facades\DB;
 
 class EloquentPropertyDirectory implements PropertyDirectory
 {
@@ -50,6 +51,23 @@ class EloquentPropertyDirectory implements PropertyDirectory
             'image_urls' => $property->getMedia('gallery')->map(fn ($media) => SocialImageUrl::for($media))->values()->all(),
             'created_at' => $property->created_at->toIso8601String(),
         ];
+    }
+
+    public function financeCards(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $properties = Property::withTrashed()->with('media')->whereIn('id', $ids)->get(['id', 'title', 'owner_contact_id']);
+        // Contacts by table name only - Contact is a peer module (PROJECT_RULES.md §3).
+        $owners = DB::table('contacts')->whereIn('id', $properties->pluck('owner_contact_id')->filter()->unique())->pluck('name', 'id')->all();
+
+        return $properties->mapWithKeys(fn (Property $property) => [$property->id => [
+            'title' => (string) $property->title,
+            'cover_image' => $property->getFirstMediaUrl('gallery', 'medium') ?: null,
+            'owner_contact_id' => $property->owner_contact_id ? (int) $property->owner_contact_id : null,
+            'owner_name' => $owners[$property->owner_contact_id] ?? null,
+        ]])->all();
     }
 
     public function titles(array $ids): array

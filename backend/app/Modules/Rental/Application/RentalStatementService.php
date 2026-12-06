@@ -2,9 +2,9 @@
 
 namespace App\Modules\Rental\Application;
 
+use App\Core\Support\Contracts\ExpenseLedger;
 use App\Modules\Property\Domain\Contracts\PropertyRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\CleaningRepositoryInterface;
-use App\Modules\Rental\Domain\Contracts\ExpenseRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\MaintenanceRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\ManagedPropertyRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\ReservationRepositoryInterface;
@@ -31,7 +31,8 @@ class RentalStatementService
         private readonly ReservationRepositoryInterface $reservations,
         private readonly CleaningRepositoryInterface $cleanings,
         private readonly MaintenanceRepositoryInterface $maintenance,
-        private readonly ExpenseRepositoryInterface $expenses,
+        // Other expenses live in Finance's single expense journal (each recorded once).
+        private readonly ExpenseLedger $expenses,
         private readonly PropertyRepositoryInterface $properties,
     ) {}
 

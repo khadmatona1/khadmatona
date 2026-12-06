@@ -71,7 +71,7 @@ export function ManagedPropertiesPage() {
                     #{managed.property_id} {managed.property_title}
                   </Link>
                 </TableCell>
-                <TableCell label={t("fields.commissionRate")} className="text-end font-mono tabular-nums">{managed.commission_rate} %</TableCell>
+                <TableCell label={t("fields.commissionRate")} className="text-end font-mono tabular-nums">{managed.contract_type === "lease" || managed.contract_type === "sublease" ? <span className="text-xs font-sans">{managed.contract_type === "lease" ? "Location" : "Sous-location"} · {managed.owner_rent} DH/mois</span> : `${managed.commission_rate} %`}</TableCell>
                 <TableCell label={t("fields.cleaningFee")} className="text-end font-mono tabular-nums">
                   {format.money(managed.cleaning_fee)}
                   <span className="block text-[0.72rem] text-text-muted">{t(`chargedTo.${managed.cleaning_charged_to}`)}</span>
