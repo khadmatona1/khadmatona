@@ -502,7 +502,8 @@
     "adsConnections": "Connexions Meta",
     "adsMyLeads": "Leads publicitaires",
     "myExpenses": "Mes dépenses",
-    "myAdvances": "Mes avances"
+    "myAdvances": "Mes avances",
+    "mySpace": "Mon espace finance"
   },
   "SettingsPage": {
     "title": "Paramètres",

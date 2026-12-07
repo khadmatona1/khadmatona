@@ -60,7 +60,7 @@ export default function DashboardLayout({
   const isMediaBuyer = user?.roles?.includes("MediaBuyer") ?? false;
   const inAdsArea = pathname === "/dashboard/ads" || pathname.startsWith("/dashboard/ads/");
   const canAccessAdsLeads = pathname === "/dashboard/ads/leads";
-  const canAccessOwnFinance = ["/dashboard/finance/depenses", "/dashboard/finance/avances"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  const canAccessOwnFinance = ["/dashboard/finance/mon-espace", "/dashboard/finance/depenses", "/dashboard/finance/avances"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   // Only redirect once the session check has actually completed and
   // confirmed there's no one logged in - not while it's still in flight,

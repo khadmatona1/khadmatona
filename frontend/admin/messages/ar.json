@@ -502,7 +502,8 @@
     "adsConnections": "ربط ميتا",
     "adsMyLeads": "عملاء الإعلانات",
     "myExpenses": "مصاريفي",
-    "myAdvances": "تسبيقاتي"
+    "myAdvances": "تسبيقاتي",
+    "mySpace": "مساحتي المالية"
   },
   "SettingsPage": {
     "title": "الإعدادات",

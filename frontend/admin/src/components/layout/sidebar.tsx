@@ -271,6 +271,7 @@ export function Sidebar({
     { href: "/dashboard/ads/connections", label: t("adsConnections"), icon: adsIcon },
   ];
   const financeItems: NavItem[] = [
+    { href: "/dashboard/finance/mon-espace", label: t("mySpace"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
     { href: "/dashboard/finance/depenses", label: t("myExpenses"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
     { href: "/dashboard/finance/avances", label: t("myAdvances"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
   ];

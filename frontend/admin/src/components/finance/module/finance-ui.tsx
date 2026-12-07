@@ -173,7 +173,7 @@ export function FinanceShell({ title, subtitle, action, children }: { title: str
         ["/dashboard/finance/releves", "Relevés propriétaires"],
         ...(isAdmin ? [["/dashboard/finance/categories", "Catégories"], ["/dashboard/finance/honoraires", "Honoraires & commissions"]] : []),
       ]
-    : [["/dashboard/finance/depenses", "Mes dépenses"], ["/dashboard/finance/avances", "Mes avances"]];
+    : [["/dashboard/finance/mon-espace", "Mon espace"], ["/dashboard/finance/depenses", "Mes dépenses"], ["/dashboard/finance/avances", "Mes avances"]];
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
