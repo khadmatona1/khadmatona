@@ -25,6 +25,7 @@ class UserResource extends JsonResource
             'is_active' => $this->is_active,
             'contact_id' => $this->contact_id,
             'roles' => $this->whenLoaded('roles', fn () => $this->roles->pluck('name')),
+            'can_publish_social' => $this->whenLoaded('roles', fn () => $this->roles->contains('name', 'Admin') || $this->permissions->contains('name', 'manage-social-posts')),
             'email_verified_at' => $this->email_verified_at,
             'created_at' => $this->created_at,
         ];

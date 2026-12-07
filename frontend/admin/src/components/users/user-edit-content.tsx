@@ -77,6 +77,7 @@ export function UserEditContent({
           password_confirmation: "",
           role: user.roles?.[0] ?? "",
           is_active: user.is_active,
+          can_publish_social: user.can_publish_social === true,
           contact_id: user.contact_id,
         }}
         isEditing

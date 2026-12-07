@@ -24,6 +24,7 @@ class StoreUserRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'role' => ['required', 'string', Rule::exists('roles', 'name')],
+            'can_publish_social' => ['sometimes', 'boolean'],
             // Only meaningful (and required) for role=Owner - links the new
             // login back to the seller/landlord Contact it's for. Reaches
             // into Contact's Eloquent model for a validation-only read, the

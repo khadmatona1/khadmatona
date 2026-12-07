@@ -994,7 +994,9 @@
     "inactive": "Deactivated",
     "genericError": "Something went wrong. Please try again.",
     "ownerContact": "Owner contact",
-    "ownerContactPlaceholder": "Search a seller/landlord…"
+    "ownerContactPlaceholder": "Search a seller/landlord…",
+    "canPublishSocial": "Social media: publish to Facebook and Instagram",
+    "canPublishSocialHint": "Lets this user publish listings (and plan posts). Connecting the Meta account stays Admin-only."
   },
   "ContactType": {
     "buyer": "Buyer",

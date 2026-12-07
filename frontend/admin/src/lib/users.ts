@@ -63,6 +63,9 @@ export function updateUser(id: number | string, values: UserFormValues): Promise
   if (values.is_active !== undefined) {
     payload.is_active = values.is_active;
   }
+  if (values.can_publish_social !== undefined) {
+    payload.can_publish_social = values.can_publish_social;
+  }
 
   return api.put<User>(`/api/v1/users/${id}`, payload);
 }

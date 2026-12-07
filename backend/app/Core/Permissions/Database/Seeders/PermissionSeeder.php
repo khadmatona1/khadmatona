@@ -76,6 +76,11 @@ class PermissionSeeder extends Seeder
         // and FinanceAccess, like the other roles here.
         Role::findOrCreate('Manager');
 
+        // Given per user (not per role) from the Users screen: lets a
+        // collaborator publish listings to Facebook / Instagram. Connecting
+        // the Meta account and the social settings stay Admin-only.
+        Permission::findOrCreate('manage-social-posts');
+
         // MediaBuyer (Ads Manager): creates, pauses and analyses campaigns;
         // activations and budget increases stay with the Admin (AdsAccess).
         Role::findOrCreate('MediaBuyer');

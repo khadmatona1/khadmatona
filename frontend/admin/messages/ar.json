@@ -994,7 +994,9 @@
     "inactive": "معطّل",
     "genericError": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
     "ownerContact": "جهة اتصال المالك",
-    "ownerContactPlaceholder": "البحث عن بائع/مؤجر…"
+    "ownerContactPlaceholder": "البحث عن بائع/مؤجر…",
+    "canPublishSocial": "الشبكات الاجتماعية: النشر على فيسبوك وإنستغرام",
+    "canPublishSocialHint": "يسمح لهذا المستخدم بنشر العقارات (وجدولة المنشورات). ربط حساب Meta يبقى للمسؤول فقط."
   },
   "ContactType": {
     "buyer": "مشتري",

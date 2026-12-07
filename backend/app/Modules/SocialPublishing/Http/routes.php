@@ -5,9 +5,8 @@ use App\Modules\SocialPublishing\Http\Controllers\SocialPropertyController;
 use App\Modules\SocialPublishing\Http\Controllers\SocialSettingsController;
 use Illuminate\Support\Facades\Route;
 
-// Admin-only, every route: publishing speaks publicly in the company's name.
+// Settings and the Meta connection: Admin-only.
 Route::middleware(['auth:sanctum', 'role:Admin'])->prefix('social')->group(function () {
-    Route::get('/settings', [SocialSettingsController::class, 'show']);
     Route::put('/settings', [SocialSettingsController::class, 'update']);
 
     Route::post('/connection/authorize', [SocialConnectionController::class, 'authorizeUrl'])->middleware('throttle:10,1');
@@ -15,7 +14,13 @@ Route::middleware(['auth:sanctum', 'role:Admin'])->prefix('social')->group(funct
     Route::post('/connection/page', [SocialConnectionController::class, 'selectPage'])->middleware('throttle:10,1');
     Route::post('/connection/verify', [SocialConnectionController::class, 'verify'])->middleware('throttle:10,1');
     Route::delete('/connection', [SocialConnectionController::class, 'destroy']);
+});
 
+// Publishing a listing: Admins, plus collaborators the Admin granted the
+// per-user 'manage-social-posts' permission (e.g. a community manager).
+Route::middleware(['auth:sanctum', 'role_or_permission:Admin|manage-social-posts'])->prefix('social')->group(function () {
+    // Read-only status (never includes a token) so the publish panel can render.
+    Route::get('/settings', [SocialSettingsController::class, 'show']);
     Route::get('/properties/{propertyId}', [SocialPropertyController::class, 'show'])->whereNumber('propertyId');
     Route::put('/properties/{propertyId}/preferences', [SocialPropertyController::class, 'updatePreferences'])->whereNumber('propertyId');
     Route::post('/properties/{propertyId}/publish', [SocialPropertyController::class, 'publish'])->whereNumber('propertyId')->middleware('throttle:30,1');
