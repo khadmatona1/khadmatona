@@ -210,6 +210,21 @@ export function UserForm({
         </Select>
       )}
 
+      {values.role && values.role !== "Admin" && values.role !== "Owner" && (
+        <label className="flex items-start gap-3 rounded-xl border border-border p-3 text-sm">
+          <input
+            type="checkbox"
+            className="mt-0.5 h-4 w-4 accent-gold-primary"
+            checked={values.can_publish_social === true}
+            onChange={(event) => set("can_publish_social", event.target.checked)}
+          />
+          <span>
+            <span className="block font-semibold text-text">{t("canPublishSocial")}</span>
+            <span className="block text-text-muted">{t("canPublishSocialHint")}</span>
+          </span>
+        </label>
+      )}
+
       <Button type="submit" isLoading={isSubmitting} className="self-start">
         {submitLabel}
       </Button>

@@ -32,12 +32,12 @@ const STATUS_TONES = {
   failed: "error",
 } as const satisfies Record<PublicationStatus, string>;
 
-/** Admin-only (the API enforces it too): renders nothing for anyone else. */
+/** Admins and collaborators allowed to publish (the API enforces it too): renders nothing for anyone else. */
 export function PropertySocialPanel({ propertyId }: { propertyId: number }) {
   const { user } = useAuth();
-  const isAdmin = user?.roles?.includes("Admin") ?? false;
+  const canPublish = (user?.roles?.includes("Admin") ?? false) || user?.can_publish_social === true;
 
-  return isAdmin ? <Panel propertyId={propertyId} /> : null;
+  return canPublish ? <Panel propertyId={propertyId} /> : null;
 }
 
 function Panel({ propertyId }: { propertyId: number }) {

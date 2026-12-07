@@ -4,6 +4,7 @@ namespace App\Core\Auth\Application;
 
 use App\Core\Auth\Domain\Contracts\UserRepositoryInterface;
 use App\Models\User;
+use Spatie\Permission\Models\Permission;
 
 /**
  * Admin editing *someone else's* (or their own) account - mirrors
@@ -18,7 +19,7 @@ class UpdateUserAction
     public function __construct(private readonly UserRepositoryInterface $users) {}
 
     /**
-     * @param  array{name: string, email: string, password?: string|null, role: string, is_active?: bool, contact_id?: int|null}  $data
+     * @param  array{name: string, email: string, password?: string|null, role: string, can_publish_social?: bool, is_active?: bool, contact_id?: int|null}  $data
      */
     public function execute(User $user, array $data): User
     {
@@ -38,6 +39,12 @@ class UpdateUserAction
 
         $user = $this->users->update($user, $attributes);
         $user->syncRoles([$data['role']]);
+
+        if (array_key_exists('can_publish_social', $data)) {
+            $data['can_publish_social']
+                ? $user->givePermissionTo(Permission::findOrCreate('manage-social-posts', 'web'))
+                : $user->revokePermissionTo(Permission::findOrCreate('manage-social-posts', 'web'));
+        }
 
         return $user;
     }

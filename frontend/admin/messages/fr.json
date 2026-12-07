@@ -994,7 +994,9 @@
     "inactive": "Désactivé",
     "genericError": "Une erreur est survenue. Veuillez réessayer.",
     "ownerContact": "Contact propriétaire",
-    "ownerContactPlaceholder": "Rechercher un vendeur/bailleur…"
+    "ownerContactPlaceholder": "Rechercher un vendeur/bailleur…",
+    "canPublishSocial": "Réseaux sociaux : publier sur Facebook et Instagram",
+    "canPublishSocialHint": "Donne accès à la publication des biens (et à la planification des posts). La connexion Meta reste réservée aux administrateurs."
   },
   "ContactType": {
     "buyer": "Acheteur",

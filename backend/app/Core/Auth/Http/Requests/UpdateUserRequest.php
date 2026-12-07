@@ -29,6 +29,7 @@ class UpdateUserRequest extends FormRequest
             // one" (StoreUserRequest's password stays required for create).
             'password' => ['nullable', 'confirmed', Password::defaults()],
             'role' => ['required', 'string', Rule::exists('roles', 'name')],
+            'can_publish_social' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
             // Same rule as StoreUserRequest - see its own comment.
             'contact_id' => [

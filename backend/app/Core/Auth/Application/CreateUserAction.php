@@ -4,6 +4,7 @@ namespace App\Core\Auth\Application;
 
 use App\Core\Auth\Domain\Contracts\UserRepositoryInterface;
 use App\Models\User;
+use Spatie\Permission\Models\Permission;
 
 /**
  * Admin creating *someone else's* account - unlike RegisterUserAction (which
@@ -15,7 +16,7 @@ class CreateUserAction
     public function __construct(private readonly UserRepositoryInterface $users) {}
 
     /**
-     * @param  array{name: string, email: string, password: string, role: string, contact_id?: int|null}  $data
+     * @param  array{name: string, email: string, password: string, role: string, can_publish_social?: bool, contact_id?: int|null}  $data
      */
     public function execute(array $data): User
     {
@@ -28,6 +29,12 @@ class CreateUserAction
         ]);
 
         $user->assignRole($data['role']);
+
+        if (array_key_exists('can_publish_social', $data)) {
+            $data['can_publish_social']
+                ? $user->givePermissionTo(Permission::findOrCreate('manage-social-posts', 'web'))
+                : $user->revokePermissionTo(Permission::findOrCreate('manage-social-posts', 'web'));
+        }
 
         // create() doesn't reflect column defaults the database applied
         // server-side (locale/theme_preference) - refresh so the response
