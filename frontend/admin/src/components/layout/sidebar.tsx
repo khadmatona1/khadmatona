@@ -270,6 +270,13 @@ export function Sidebar({
     { href: "/dashboard/ads/leads", label: t("adsLeads"), icon: adsIcon },
     { href: "/dashboard/ads/connections", label: t("adsConnections"), icon: adsIcon },
   ];
+  // Réseaux sociaux: Instagram planning for Admins and users granted "Réseaux sociaux".
+  const canPublishSocial = isAdmin || user?.can_publish_social === true;
+  const socialIcon = <CalendarIcon />;
+  const socialItems: NavItem[] = [
+    { href: "/dashboard/social", label: t("socialPlanning"), icon: socialIcon },
+    { href: "/dashboard/social/new", label: t("socialNewPost"), icon: <PlusIcon /> },
+  ];
   const financeItems: NavItem[] = [
     { href: "/dashboard/finance/depenses", label: t("myExpenses"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
     { href: "/dashboard/finance/avances", label: t("myAdvances"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
@@ -311,7 +318,6 @@ export function Sidebar({
   const trailingItems: NavItem[] = [
     { href: "/dashboard/users", label: t("users"), icon: <UsersIcon /> },
     { href: "/dashboard/settings", label: t("settings"), icon: <SettingsIcon /> },
-    { href: "/dashboard/settings/social", label: t("socialPublishing"), icon: <SettingsIcon /> },
   ];
 
   // A Commercial account never sees any of the Admin nav above - it gets its
@@ -391,18 +397,21 @@ export function Sidebar({
             {renderGroup(groups("properties"), pick(commercialItems, ["/dashboard/commercial/properties", "/dashboard/commercial/properties?new=1", "/dashboard/rental"]))}
             {renderGroup(groups("clients"), pick(commercialItems, ["/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]))}
             {renderGroup(t("financeModule"), financeItems)}
+            {canPublishSocial && renderGroup(t("socialModule"), socialItems)}
             {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), { href: "/dashboard/ads/leads", label: t("adsMyLeads"), icon: adsIcon }, taskItem])}
           </nav>
         ) : (isManager || isMediaBuyer) && !isAdmin ? (
           <nav aria-label={groups("navigation")}>
             {isManager && renderGroup(t("financeModule"), pick(items, ["/dashboard/finance"]))}
             {renderGroup(t("adsModule"), adsItems)}
+            {canPublishSocial && renderGroup(t("socialModule"), socialItems)}
             {renderGroup(groups("communication"), [taskItem])}
           </nav>
         ) : (
           <nav aria-label={groups("navigation")}>
             {renderGroup(groups("overview"), pick(items, ["/dashboard", "/dashboard/analytics", "/dashboard/finance", "/dashboard/commissions", "/dashboard/reports"]))}
             {renderGroup(t("adsModule"), adsItems)}
+            {renderGroup(t("socialModule"), [...socialItems, { href: "/dashboard/settings/social", label: t("socialPublishing"), icon: <SettingsIcon /> }])}
             {renderGroup(groups("properties"), pick(items, ["/dashboard/properties", "/dashboard/visits", "/dashboard/rental"]))}
             {renderGroup(t("leads"), leadItems)}
             {renderGroup(groups("clients"), [...pick(items, ["/dashboard/contacts", "/dashboard/property-alerts"]), ...commercialLeadItems])}

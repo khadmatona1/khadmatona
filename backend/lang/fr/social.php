@@ -26,6 +26,16 @@ return [
         'invalid_oauth_state' => 'La connexion à Meta a expiré ou est invalide. Veuillez recommencer.',
         'oauth_session_expired' => 'La session de connexion à Meta a expiré. Veuillez recommencer.',
         'page_not_available' => "Cette page n'est pas disponible pour ce compte Facebook.",
+        'post_not_editable' => 'Ce post est déjà publié ou en cours de publication : il ne peut plus être modifié.',
+        'post_publishing' => 'Ce post est en cours de publication : attendez la fin avant de le supprimer.',
+        'too_many_hashtags' => 'Instagram accepte 30 hashtags au maximum.',
+        'schedule_in_past' => 'Choisissez une date et une heure dans le futur.',
+        'invalid_media' => 'Un des médias est introuvable. Téléversez-le à nouveau.',
+        'media_rule_image' => 'Un post Photo contient exactement une image.',
+        'media_rule_carousel' => 'Un carrousel contient de 2 à 10 images.',
+        'media_rule_reel' => 'Un Reel contient exactement une vidéo.',
+        'no_media' => "Ce post n'a aucun média.",
+        'processing_timeout' => "Instagram n'a pas fini de traiter la vidéo à temps. Réessayez, ou utilisez une vidéo plus courte (MP4, 90 s max).",
     ],
 
 ];

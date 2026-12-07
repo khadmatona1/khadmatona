@@ -52,4 +52,10 @@ interface MetaGraphClient
 
     /** @return array{usage: int, total: int|null} */
     public function publishingQuota(string $igUserId, string $token): array;
+
+    /** A Reel (media_type REELS) or a carousel video item (media_type VIDEO). Meta fetches the MP4 itself. */
+    public function createVideoContainer(string $igUserId, string $token, string $videoUrl, ?string $caption, bool $isCarouselItem): string;
+
+    /** The public instagram.com link of a published media, or null if Meta doesn't return it. */
+    public function mediaPermalink(string $mediaId, string $token): ?string;
 }

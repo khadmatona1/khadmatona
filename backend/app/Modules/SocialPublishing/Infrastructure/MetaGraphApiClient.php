@@ -10,6 +10,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * Meta's Graph API over plain HTTP - no vendor SDK, same approach as
@@ -150,6 +151,43 @@ class MetaGraphApiClient implements MetaGraphClient
         );
 
         return $this->requireString($response, 'id', 'instagram_create_container');
+    }
+
+    public function createVideoContainer(string $igUserId, string $token, string $videoUrl, ?string $caption, bool $isCarouselItem): string
+    {
+        $payload = ['video_url' => $videoUrl];
+
+        if ($isCarouselItem) {
+            $payload['media_type'] = 'VIDEO';
+            $payload['is_carousel_item'] = 'true';
+        } else {
+            $payload['media_type'] = 'REELS';
+            $payload['caption'] = (string) $caption;
+            $payload['share_to_feed'] = 'true';
+        }
+
+        $response = $this->send(
+            fn (PendingRequest $http) => $http->withToken($token)->asForm()->post($this->url("{$igUserId}/media"), $payload),
+            'instagram_create_container',
+        );
+
+        return $this->requireString($response, 'id', 'instagram_create_container');
+    }
+
+    public function mediaPermalink(string $mediaId, string $token): ?string
+    {
+        try {
+            $response = $this->send(fn (PendingRequest $http) => $http->withToken($token)->get($this->url($mediaId), [
+                'fields' => 'permalink',
+            ]), 'instagram_permalink');
+        } catch (Throwable) {
+            // The post is live either way; the link is a convenience.
+            return null;
+        }
+
+        $permalink = $response->json('permalink');
+
+        return is_string($permalink) && str_starts_with($permalink, 'https://') ? $permalink : null;
     }
 
     public function createCarouselContainer(string $igUserId, string $token, array $childContainerIds, string $caption): string
