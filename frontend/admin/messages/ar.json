@@ -502,7 +502,10 @@
     "adsConnections": "ربط ميتا",
     "adsMyLeads": "عملاء الإعلانات",
     "myExpenses": "مصاريفي",
-    "myAdvances": "تسبيقاتي"
+    "myAdvances": "تسبيقاتي",
+    "socialModule": "الشبكات الاجتماعية",
+    "socialPlanning": "برمجة إنستغرام",
+    "socialNewPost": "منشور جديد"
   },
   "SettingsPage": {
     "title": "الإعدادات",

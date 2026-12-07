@@ -26,6 +26,16 @@ return [
         'invalid_oauth_state' => 'The Meta connection expired or is invalid. Please start again.',
         'oauth_session_expired' => 'The Meta login session expired. Please start again.',
         'page_not_available' => 'This Page is not available for this Facebook account.',
+        'post_not_editable' => 'This post is already published or being published: it can no longer be edited.',
+        'post_publishing' => 'This post is being published: wait until it finishes before deleting it.',
+        'too_many_hashtags' => 'Instagram accepts at most 30 hashtags.',
+        'schedule_in_past' => 'Pick a date and time in the future.',
+        'invalid_media' => 'One of the media files cannot be found. Upload it again.',
+        'media_rule_image' => 'A Photo post holds exactly one image.',
+        'media_rule_carousel' => 'A carousel holds 2 to 10 images.',
+        'media_rule_reel' => 'A Reel holds exactly one video.',
+        'no_media' => 'This post has no media.',
+        'processing_timeout' => 'Instagram did not finish processing the video in time. Retry, or use a shorter video (MP4, 90 s max).',
     ],
 
 ];

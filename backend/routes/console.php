@@ -17,6 +17,9 @@ Schedule::command('analytics:prune')->dailyAt('03:30')->withoutOverlapping();
 // Ads Manager: mirror Meta campaigns, ads and daily insights (no-op until Meta Ads is connected).
 Schedule::command('ads:sync')->everyThirtyMinutes()->withoutOverlapping();
 
+// Réseaux sociaux: publish the planned Instagram posts whose time has come.
+Schedule::command('social:publish-due')->everyMinute()->withoutOverlapping();
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

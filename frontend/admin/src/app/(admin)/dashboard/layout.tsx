@@ -60,6 +60,9 @@ export default function DashboardLayout({
   const isMediaBuyer = user?.roles?.includes("MediaBuyer") ?? false;
   const inAdsArea = pathname === "/dashboard/ads" || pathname.startsWith("/dashboard/ads/");
   const canAccessAdsLeads = pathname === "/dashboard/ads/leads";
+  // Réseaux sociaux (Instagram planning): Admins and users the Admin ticked for it.
+  const inSocialArea = pathname === "/dashboard/social" || pathname.startsWith("/dashboard/social/");
+  const canAccessSocial = inSocialArea && user?.can_publish_social === true;
   const canAccessOwnFinance = ["/dashboard/finance/depenses", "/dashboard/finance/avances"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   // Only redirect once the session check has actually completed and
@@ -83,13 +86,13 @@ export default function DashboardLayout({
     if (isOwner) {
       router.replace("/owner");
     } else if ((isManager || isMediaBuyer) && !isAdmin && !isCommercial) {
-      if (!(isManager && inFinanceArea) && !inAdsArea) router.replace(isManager ? "/dashboard/finance" : "/dashboard/ads");
-    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage && !canAccessOwnFinance && !canAccessAdsLeads) {
+      if (!(isManager && inFinanceArea) && !inAdsArea && !canAccessSocial) router.replace(isManager ? "/dashboard/finance" : "/dashboard/ads");
+    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage && !canAccessOwnFinance && !canAccessAdsLeads && !canAccessSocial) {
       router.replace("/dashboard/commercial");
     } else if (!isCommercial && inCommercialArea) {
       router.replace("/dashboard");
     }
-  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessAdsLeads, router]);
+  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessAdsLeads, canAccessSocial, router]);
 
   if (isLoading) {
     return <FullScreenSpinner label={t("loading")} />;

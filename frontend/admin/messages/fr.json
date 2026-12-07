@@ -502,7 +502,10 @@
     "adsConnections": "Connexions Meta",
     "adsMyLeads": "Leads publicitaires",
     "myExpenses": "Mes dépenses",
-    "myAdvances": "Mes avances"
+    "myAdvances": "Mes avances",
+    "socialModule": "Réseaux sociaux",
+    "socialPlanning": "Planification Instagram",
+    "socialNewPost": "Nouveau post"
   },
   "SettingsPage": {
     "title": "Paramètres",

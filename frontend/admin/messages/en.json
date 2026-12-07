@@ -502,7 +502,10 @@
     "adsConnections": "Meta connections",
     "adsMyLeads": "Ad leads",
     "myExpenses": "My expenses",
-    "myAdvances": "My advances"
+    "myAdvances": "My advances",
+    "socialModule": "Social media",
+    "socialPlanning": "Instagram planning",
+    "socialNewPost": "New post"
   },
   "SettingsPage": {
     "title": "Settings",
