@@ -1,16 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Building2, Clock, MoreVertical, Phone, UserRound } from "lucide-react";
+import { Ban, Building2, Clock, MoreVertical, Phone, Send, StickyNote, Tag, Trash2, UserRound, X } from "lucide-react";
+import { openPropertyPicker } from "@/components/crm/property-picker";
 import { ConversationProspectPanel } from "@/components/ads/prospect-panel";
 import { CrmStatusBar } from "@/components/crm/crm-status-bar";
 import { ApiError } from "@/lib/api";
 import { WA_GREEN, avatarColor, crmStatus, dateTimeFormatter, initials } from "@/lib/crm";
 import { modal } from "@/lib/modal";
 import { listUsers } from "@/lib/users";
-import { updateConversation } from "@/lib/whatsapp";
+import { addNote, blockConversation, deleteNote, listNotes, sendPropertyCard, updateConversation, updateConversationDetails } from "@/lib/whatsapp";
 import type { User } from "@/types/api";
-import type { WhatsAppConversation } from "@/types/whatsapp";
+import type { ConversationNote, WhatsAppConversation, WhatsAppMessage } from "@/types/whatsapp";
+
+const TAG_SUGGESTIONS = ["Achat", "Location", "Location courte durée", "Appartement", "Villa", "Riad", "Terrain", "Budget < 1 M", "Budget 1–3 M", "Budget > 3 M", "Guéliz", "Hivernage", "Palmeraie", "Targa", "Route de l’Ourika"];
 
 /** The client's file beside the conversation: who it is, where they are in the pipeline, who handles them. */
 export function ClientPanel({
@@ -21,8 +24,13 @@ export function ClientPanel({
   aiAvailable,
   onOpenLead,
   onOpenContact,
+  onMessagesSent,
+  canSend,
 }: {
   conversation: WhatsAppConversation;
+  /** Messages sent from the panel (property card) land in the thread. */
+  onMessagesSent?: (messages: WhatsAppMessage[]) => void;
+  canSend?: boolean;
   onChange: (updated: WhatsAppConversation) => void;
   isAdmin: boolean;
   seesAds: boolean;
@@ -33,6 +41,62 @@ export function ClientPanel({
   const [agents, setAgents] = useState<User[]>([]);
   const [saving, setSaving] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [notes, setNotes] = useState<ConversationNote[]>([]);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [tagDraft, setTagDraft] = useState("");
+
+  useEffect(() => {
+    listNotes(conversation.id).then(setNotes).catch(() => {});
+  }, [conversation.id]);
+
+  async function saveDetails(values: { tags?: string[]; property_id?: number | null }) {
+    setSaving(true);
+    try {
+      onChange(await updateConversationDetails(conversation.id, values));
+    } catch (caught) {
+      modal.error(caught instanceof ApiError ? caught.message : "Modification impossible.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const tags = conversation.tags ?? [];
+  function addTag(raw: string) {
+    const tag = raw.trim().slice(0, 40);
+    setTagDraft("");
+    if (!tag || tags.includes(tag) || tags.length >= 12) return;
+    saveDetails({ tags: [...tags, tag] });
+  }
+
+  async function submitNote() {
+    const body = noteDraft.trim();
+    if (!body) return;
+    try {
+      const note = await addNote(conversation.id, body);
+      setNotes((n) => [note, ...n]);
+      setNoteDraft("");
+    } catch (caught) {
+      modal.error(caught instanceof ApiError ? caught.message : "La note n’a pas pu être enregistrée.");
+    }
+  }
+
+  function sendCard(propertyId: number) {
+    return sendPropertyCard(conversation.id, propertyId).then((sent) => {
+      onMessagesSent?.(sent);
+      onChange({ ...conversation, property_id: propertyId });
+    });
+  }
+
+  function block() {
+    modal.confirm({
+      message: "Bloquer ce numéro ? Ses messages n’arriveront plus dans le CRM (un admin peut le débloquer).",
+      confirmLabel: "Bloquer",
+      cancelLabel: "Annuler",
+      onConfirm: async () => {
+        onChange(await blockConversation(conversation.id, "Spam"));
+      },
+    });
+  }
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -175,12 +239,149 @@ export function ClientPanel({
         )}
       </div>
 
+      <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+        <h3 className="flex items-center gap-2 text-base font-bold text-text">
+          <Tag className="h-4 w-4 text-text-muted" aria-hidden="true" /> Tags
+        </h3>
+        <div className="flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-[#EFF6FF] px-2.5 py-1 text-xs font-bold text-[#1D4ED8]">
+              {tag}
+              <button type="button" aria-label={`Retirer ${tag}`} disabled={saving} onClick={() => saveDetails({ tags: tags.filter((t) => t !== tag) })}>
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          ))}
+          {tags.length === 0 && <span className="text-xs text-text-muted">Aucun tag.</span>}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            addTag(tagDraft);
+          }}
+        >
+          <input
+            list={`tag-suggestions-${conversation.id}`}
+            value={tagDraft}
+            maxLength={40}
+            onChange={(e) => setTagDraft(e.target.value)}
+            placeholder="Ajouter un tag (Achat, budget, quartier…)"
+            className="w-full rounded-xl border border-border bg-surface-muted px-3 py-2 text-sm outline-none focus:border-[#2563EB] focus:bg-surface"
+          />
+          <datalist id={`tag-suggestions-${conversation.id}`}>
+            {TAG_SUGGESTIONS.filter((t) => !tags.includes(t)).map((t) => (
+              <option key={t} value={t} />
+            ))}
+          </datalist>
+        </form>
+        <div className="flex flex-wrap gap-1">
+          {TAG_SUGGESTIONS.filter((t) => !tags.includes(t)).slice(0, 6).map((t) => (
+            <button key={t} type="button" onClick={() => addTag(t)} className="rounded-full border border-dashed border-border px-2 py-0.5 text-[0.7rem] text-text-muted hover:text-text">
+              + {t}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+        <h3 className="flex items-center gap-2 text-base font-bold text-text">
+          <Building2 className="h-4 w-4 text-text-muted" aria-hidden="true" /> Bien recherché
+        </h3>
+        {conversation.property_id ? (
+          <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted p-3">
+            <p className="text-sm font-bold text-text">{conversation.property_title ?? `Bien #${conversation.property_id}`}</p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={!canSend}
+                onClick={() => sendCard(conversation.property_id!).catch((e) => modal.error(e instanceof ApiError ? e.message : "Envoi impossible."))}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                style={{ background: WA_GREEN }}
+              >
+                <Send className="h-3.5 w-3.5" aria-hidden="true" /> Envoyer la fiche
+              </button>
+              <button
+                type="button"
+                onClick={() => openPropertyPicker("Lier un autre bien", "Lier", (p) => saveDetails({ property_id: p.id }))}
+                className="rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-text"
+              >
+                Changer
+              </button>
+              <button type="button" onClick={() => saveDetails({ property_id: null })} className="px-1 text-xs text-text-muted underline">
+                Retirer
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => openPropertyPicker("Lier un bien au client", "Lier", (p) => saveDetails({ property_id: p.id }))}
+            className="rounded-xl border border-dashed border-border px-3 py-2.5 text-start text-sm text-text-muted hover:text-text"
+          >
+            + Lier un bien à ce client
+          </button>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-2.5 border-t border-border pt-4">
+        <h3 className="flex items-center gap-2 text-base font-bold text-text">
+          <StickyNote className="h-4 w-4 text-text-muted" aria-hidden="true" /> Notes internes
+        </h3>
+        <p className="-mt-1.5 text-[0.7rem] text-text-muted">Visibles par l’équipe uniquement, jamais envoyées au client.</p>
+        <div className="flex gap-2">
+          <textarea
+            value={noteDraft}
+            onChange={(e) => setNoteDraft(e.target.value)}
+            rows={2}
+            maxLength={2000}
+            dir="auto"
+            placeholder="Ex. veut visiter samedi avec son mari"
+            className="min-h-[2.75rem] w-full resize-y rounded-xl border border-border bg-[#FFFBEB] px-3 py-2 text-sm outline-none focus:border-[#D97706]"
+          />
+          <button
+            type="button"
+            onClick={submitNote}
+            disabled={!noteDraft.trim()}
+            className="self-end rounded-lg bg-[#D97706] px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+          >
+            Ajouter
+          </button>
+        </div>
+        {notes.map((note) => (
+          <div key={note.id} className="rounded-xl bg-[#FFFBEB] px-3 py-2 text-sm">
+            <p dir="auto" className="whitespace-pre-wrap text-text">{note.body}</p>
+            <p className="mt-1 flex items-center justify-between text-[0.68rem] text-[#92400E]">
+              <span>
+                {note.author ?? "—"} · {dateTimeFormatter.format(new Date(note.created_at))}
+              </span>
+              {note.can_delete && (
+                <button
+                  type="button"
+                  aria-label="Supprimer la note"
+                  onClick={() => deleteNote(note.id).then(() => setNotes((n) => n.filter((x) => x.id !== note.id))).catch(() => {})}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </p>
+          </div>
+        ))}
+      </div>
+
       {/* Ads source: admin / media buyer only, never the commercials. */}
       {seesAds && (
         <div className="overflow-hidden rounded-xl border border-border">
           <ConversationProspectPanel key={conversation.id} conversationId={conversation.id} />
         </div>
       )}
+
+      <button
+        type="button"
+        onClick={block}
+        className="inline-flex items-center justify-center gap-2 rounded-xl border border-[#FECACA] px-3 py-2 text-xs font-bold text-[#B91C1C] hover:bg-[#FEF2F2]"
+      >
+        <Ban className="h-4 w-4" aria-hidden="true" /> Bloquer ce numéro (spam)
+      </button>
     </aside>
   );
 }

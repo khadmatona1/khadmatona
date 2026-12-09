@@ -13,6 +13,7 @@ import { MessageBubble } from "@/components/whatsapp/message-bubble";
 import { CrmStatusBar } from "@/components/crm/crm-status-bar";
 import { QuickReplyBar } from "@/components/crm/quick-replies";
 import { ClientPanel } from "@/components/crm/client-panel";
+import { openPropertyPicker } from "@/components/crm/property-picker";
 import { WA_GREEN, avatarColor, initials } from "@/lib/crm";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -23,6 +24,7 @@ import {
   listMessages,
   listWhatsAppTemplates,
   markConversationRead,
+  sendPropertyCard,
   sendWhatsAppMedia,
   sendWhatsAppMessage,
   sendWhatsAppTemplate,
@@ -509,6 +511,23 @@ export function ConversationThread({
                     {uploadProgress !== null ? <span className="text-xs font-bold">{uploadProgress}%</span> : <Paperclip className="h-5 w-5" />}
                   </button>
                   {fileInput}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openPropertyPicker("Envoyer la fiche d’un bien", "Envoyer", async (p) => {
+                        const sent = await sendPropertyCard(conversationId, p.id);
+                        stickToBottom.current = true;
+                        setMessages((current) => mergeMessages(current, sent));
+                        reloadRef.current();
+                      })
+                    }
+                    disabled={!canSend}
+                    aria-label="Envoyer la fiche d’un bien"
+                    title="Envoyer un bien (photos + prix + lien)"
+                    className="flex h-9 min-w-9 items-center justify-center rounded-full text-text-muted hover:bg-surface disabled:opacity-50"
+                  >
+                    <Building2 className="h-5 w-5" />
+                  </button>
                   <textarea
                     ref={composerRef}
                     value={draft}
@@ -559,6 +578,11 @@ export function ConversationThread({
             aiAvailable={status?.ai_enabled === true}
             onOpenLead={onOpenLead}
             onOpenContact={onOpenContact}
+            canSend={canSend}
+            onMessagesSent={(sent) => {
+              stickToBottom.current = true;
+              setMessages((current) => mergeMessages(current, sent));
+            }}
           />
         </div>
       </div>

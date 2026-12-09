@@ -9,6 +9,7 @@ use App\Modules\WhatsApp\Domain\Enums\MessageDirection;
 use App\Modules\WhatsApp\Domain\Enums\MessageSenderType;
 use App\Modules\WhatsApp\Domain\Enums\MessageStatus;
 use App\Modules\WhatsApp\Domain\Events\WhatsAppMessageReceived;
+use App\Modules\WhatsApp\Domain\Models\BlacklistedNumber;
 use App\Modules\WhatsApp\Domain\Models\Message;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -85,6 +86,10 @@ class InboundWebhookProcessor
 
         if ($this->messages->findByWaMessageId($waMessageId)) {
             return; // duplicate delivery
+        }
+
+        if (BlacklistedNumber::has($from)) {
+            return; // spam number blocked from the CRM
         }
 
         $conversation = $this->conversationService->findOrCreate($from, $names[$from] ?? null, null, $businessNumber);

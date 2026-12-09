@@ -51,6 +51,10 @@ class Conversation extends Model
         'remind_at',
         'reminded_at',
         'callback_note',
+        'tags',
+        'property_id',
+        'blocked_at',
+        'unanswered_alerted_at',
     ];
 
     protected function casts(): array
@@ -65,7 +69,16 @@ class Conversation extends Model
             'callback_at' => 'datetime',
             'remind_at' => 'datetime',
             'reminded_at' => 'datetime',
+            'tags' => 'array',
+            'property_id' => 'integer',
+            'blocked_at' => 'datetime',
+            'unanswered_alerted_at' => 'datetime',
         ];
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(ConversationNote::class)->latest();
     }
 
     public function messages(): HasMany

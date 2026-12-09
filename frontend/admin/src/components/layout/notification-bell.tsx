@@ -116,6 +116,11 @@ export function NotificationBell() {
       return;
     }
 
+    if (data.type === "whatsapp_unanswered") {
+      openConversationModal((data as Extract<NotificationData, { type: "whatsapp_unanswered" }>).conversation_id);
+      return;
+    }
+
     if (data.type === "whatsapp_callback_due") {
       openConversationModal((data as Extract<NotificationData, { type: "whatsapp_callback_due" }>).conversation_id);
       return;
@@ -213,6 +218,10 @@ export function NotificationBell() {
                 notification.data.type === "whatsapp_message"
                   ? (notification.data as Extract<NotificationData, { type: "whatsapp_message" }>)
                   : null;
+              const unanswered =
+                notification.data.type === "whatsapp_unanswered"
+                  ? (notification.data as Extract<NotificationData, { type: "whatsapp_unanswered" }>)
+                  : null;
               const crmCallback =
                 notification.data.type === "whatsapp_callback_due"
                   ? (notification.data as Extract<NotificationData, { type: "whatsapp_callback_due" }>)
@@ -257,6 +266,12 @@ export function NotificationBell() {
                             name: whatsapp.contact_name ?? whatsapp.phone ?? "",
                             preview: whatsapp.preview,
                           })}
+                        </p>
+                      ) : unanswered ? (
+                        <p className="text-text">
+                          <span className="font-semibold text-[#DC2626]">Sans réponse depuis 15 min</span> :{" "}
+                          {unanswered.contact_name ?? unanswered.phone ?? ""}
+                          {unanswered.assigned_user_name && <span className="block text-xs text-text-muted">Commerciale : {unanswered.assigned_user_name}</span>}
                         </p>
                       ) : crmCallback ? (
                         <p className="text-text">

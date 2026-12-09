@@ -5,7 +5,11 @@ import { useTranslations } from "next-intl";
 import clsx from "clsx";
 import {
   Activity,
+  Ban,
   BarChart3,
+  Download,
+  MoreHorizontal,
+  Timer,
   CalendarClock,
   CheckCircle2,
   MessageCircle,
@@ -24,11 +28,11 @@ import { LeadDetailContent } from "@/components/leads/lead-detail-content";
 import { ConversationThread } from "@/components/whatsapp/conversation-thread";
 import { StartConversationContent } from "@/components/whatsapp/start-conversation-content";
 import { modal } from "@/lib/modal";
-import { getCrmCounts, getWhatsAppStatus, listConversations } from "@/lib/whatsapp";
+import { downloadCrmExport, getCrmCounts, getWhatsAppStatus, listConversations, listCrmTags } from "@/lib/whatsapp";
 import { CRM_STATUSES, WA_GREEN, avatarColor, crmStatus, dateTimeFormatter, initials } from "@/lib/crm";
 import { useAuth } from "@/lib/auth-context";
 import { listUsers } from "@/lib/users";
-import { openCreativesCrm, openNumbersManager } from "@/components/crm/admin-tools";
+import { openBlacklist, openCreativesCrm, openNumbersManager, openTeamStats } from "@/components/crm/admin-tools";
 import type { CrmStatus, WhatsAppConversation, WhatsAppStatus } from "@/types/whatsapp";
 import type { User } from "@/types/api";
 
@@ -89,6 +93,9 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [tag, setTag] = useState("");
+  const [tags, setTags] = useState<{ tag: string; count: number }[]>([]);
+  const [menu, setMenu] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -113,18 +120,21 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
 
     async function load() {
       try {
-        const [result, crmCounts] = await Promise.all([
+        const [result, crmCounts, tagList] = await Promise.all([
           listConversations({
             perPage,
             search,
             unreadOnly,
             crmStatus: tab === "all" ? undefined : tab,
             assignedUserId: agentId || undefined,
+            tag: tag || undefined,
           }),
           getCrmCounts(agentId || undefined).catch(() => null),
+          listCrmTags().catch(() => null),
         ]);
         if (cancelled) return;
         if (crmCounts) setCounts(crmCounts.counts);
+        if (tagList) setTags(tagList);
         setConversations(result.conversations);
         setNow(Date.now());
         setTotal(result.pagination.total);
@@ -146,7 +156,7 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
       cancelled = true;
       clearInterval(interval);
     };
-  }, [perPage, search, unreadOnly, tab, agentId]);
+  }, [perPage, search, unreadOnly, tab, agentId, tag]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -156,6 +166,15 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
   }, [isAdmin]);
 
   function handleConversationChange(updated: WhatsAppConversation) {
+    if (updated.blocked_at) {
+      // Blocked as spam: it leaves the inbox.
+      setSelectedId(null);
+      reloadRef.current();
+      return;
+    }
+    if (updated.tags) {
+      listCrmTags().then(setTags).catch(() => {});
+    }
     setConversations((current) => {
       const before = current.find((c) => c.id === updated.id);
       if (before && before.crm_status !== updated.crm_status) {
@@ -230,9 +249,43 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
               <button type="button" className={control} onClick={openCreativesCrm}>
                 <BarChart3 className="h-4 w-4 text-text-muted" aria-hidden="true" /> Créatives
               </button>
+              <button type="button" className={control} onClick={openTeamStats}>
+                <Timer className="h-4 w-4 text-text-muted" aria-hidden="true" /> Équipe
+              </button>
               <button type="button" className={control} onClick={openNumbersManager}>
                 <Smartphone className="h-4 w-4 text-text-muted" aria-hidden="true" /> Numéros WhatsApp
               </button>
+              <div className="relative">
+                <button type="button" className={control} onClick={() => setMenu((v) => !v)} aria-label="Plus" aria-expanded={menu}>
+                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                </button>
+                {menu && (
+                  <div className="absolute end-0 z-20 mt-1 w-56 overflow-hidden rounded-xl border border-border bg-surface py-1 text-sm shadow-lg">
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2 px-3 py-2.5 text-start hover:bg-surface-muted"
+                      onClick={() => {
+                        setMenu(false);
+                        downloadCrmExport({ assignedUserId: agentId, crmStatus: tab === "all" ? undefined : tab }).catch((e) =>
+                          modal.error(e instanceof Error ? e.message : "L’export a échoué."),
+                        );
+                      }}
+                    >
+                      <Download className="h-4 w-4 text-text-muted" aria-hidden="true" /> Export Excel
+                    </button>
+                    <button
+                      type="button"
+                      className="flex w-full items-center gap-2 px-3 py-2.5 text-start hover:bg-surface-muted"
+                      onClick={() => {
+                        setMenu(false);
+                        openBlacklist();
+                      }}
+                    >
+                      <Ban className="h-4 w-4 text-text-muted" aria-hidden="true" /> Numéros bloqués
+                    </button>
+                  </div>
+                )}
+              </div>
             </>
           )}
           <button
@@ -375,6 +428,27 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
               >
                 Non lues
               </button>
+              {tags.length > 0 && (
+                <select
+                  aria-label="Filtrer par tag"
+                  value={tag}
+                  onChange={(e) => {
+                    setTag(e.target.value);
+                    setSelectedId(null);
+                  }}
+                  className={clsx(
+                    "rounded-full border px-2.5 py-1 text-xs font-bold outline-none",
+                    tag ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]" : "border-border bg-surface text-text-muted",
+                  )}
+                >
+                  <option value="">Tous les tags</option>
+                  {tags.map((t) => (
+                    <option key={t.tag} value={t.tag}>
+                      {t.tag} ({t.count})
+                    </option>
+                  ))}
+                </select>
+              )}
               {tab !== "all" && (
                 <button
                   type="button"
@@ -398,7 +472,7 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
               <div className="p-6 text-center">
                 <p className="font-semibold text-text">{t("noConversationsTitle")}</p>
                 <p className="mt-1 text-sm text-text-muted">
-                  {search || unreadOnly || tab !== "all" ? t("noConversationsSearch") : t("noConversations")}
+                  {search || unreadOnly || tag || tab !== "all" ? t("noConversationsSearch") : t("noConversations")}
                 </p>
               </div>
             ) : (
@@ -467,6 +541,11 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
                                 {dateTimeFormatter.format(new Date(conversation.callback_at))}
                               </span>
                             )}
+                            {(conversation.tags ?? []).slice(0, 2).map((t) => (
+                              <span key={t} className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[0.62rem] font-semibold text-[#1D4ED8]">
+                                {t}
+                              </span>
+                            ))}
                             {isAdmin && conversation.assigned_user_name && (
                               <span className="truncate text-[0.66rem] text-text-muted">· {conversation.assigned_user_name}</span>
                             )}

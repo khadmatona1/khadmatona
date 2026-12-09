@@ -2,6 +2,7 @@
 
 namespace App\Modules\WhatsApp\Http\Resources;
 
+use App\Core\Support\Contracts\PropertyDirectory;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -42,6 +43,10 @@ class ConversationResource extends JsonResource
             'remind_mode' => $this->remind_mode,
             'remind_at' => $this->remind_at,
             'callback_note' => $this->callback_note,
+            'tags' => array_values($this->tags ?? []),
+            'property_id' => $this->property_id,
+            'property_title' => $this->property_id ? (app(PropertyDirectory::class)->titles([$this->property_id])[$this->property_id] ?? null) : null,
+            'blocked_at' => $this->blocked_at,
             'created_at' => $this->created_at,
         ];
     }

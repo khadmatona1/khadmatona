@@ -9,9 +9,9 @@ import { ApiError } from "@/lib/api";
 import { CRM_STATUSES } from "@/lib/crm";
 import { modal } from "@/lib/modal";
 import { listUsers } from "@/lib/users";
-import { deleteWhatsAppNumber, listWhatsAppNumbers, saveWhatsAppNumber } from "@/lib/whatsapp";
+import { deleteWhatsAppNumber, getTeamStats, listBlacklist, listWhatsAppNumbers, saveWhatsAppNumber, unblockNumber } from "@/lib/whatsapp";
 import type { User } from "@/types/api";
-import type { WhatsAppNumber } from "@/types/whatsapp";
+import type { BlacklistEntry, TeamAgentStats, WhatsAppNumber } from "@/types/whatsapp";
 
 /* ---------------------------------------------------------------- Numbers */
 
@@ -71,7 +71,7 @@ function NumbersManager() {
   const input = "rounded-md border border-border-strong bg-surface px-3 py-2 text-sm font-normal text-text";
 
   return (
-    <div className="flex w-full max-w-2xl flex-col gap-4">
+    <div className="ads-light flex w-full max-w-2xl flex-col gap-4 rounded-xl bg-white p-1 text-[#1A1D23]">
       <div>
         <h2 className="font-display text-xl font-semibold text-text">Numéros WhatsApp</h2>
         <p className="mt-1 text-sm text-text-muted">
@@ -274,7 +274,7 @@ function CreativesCrm() {
     `rounded-full px-3 py-1.5 text-xs font-semibold ${active ? "bg-text text-surface" : "bg-surface-muted text-text-muted hover:text-text"}`;
 
   return (
-    <div className="flex w-[min(72rem,92vw)] flex-col gap-4">
+    <div className="ads-light flex w-full min-w-0 flex-col gap-4 rounded-xl bg-white p-1 text-[#1A1D23]">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-semibold text-text">Créatives et campagnes</h2>
@@ -376,4 +376,152 @@ function CreativesCrm() {
 
 export function openCreativesCrm() {
   modal.custom({ content: <CreativesCrm /> });
+}
+
+/* ------------------------------------------------------------------ Team */
+
+const TEAM_STATUSES = CRM_STATUSES.filter((s) => ["reporte", "suivi", "qualifie", "disqualifie"].includes(s.value));
+
+function TeamStats() {
+  const [days, setDays] = useState(30);
+  const [result, setResult] = useState<{ days: number; agents: TeamAgentStats[] } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getTeamStats(days)
+      .then((r) => !cancelled && setResult(r))
+      .catch(() => !cancelled && setResult({ days, agents: [] }));
+    return () => {
+      cancelled = true;
+    };
+  }, [days]);
+
+  const agents = result?.days === days ? result.agents : null;
+  const speed = (m: number | null) => (m === null ? "—" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`);
+
+  return (
+    <div className="ads-light flex w-full min-w-0 flex-col gap-4 rounded-xl bg-white p-1 text-[#1A1D23]">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-semibold">Équipe : rapidité et résultats</h2>
+          <p className="mt-1 text-sm text-text-muted">
+            Temps entre le premier message du client et la première réponse. L’admin est alerté quand un client attend plus de 15 minutes.
+          </p>
+        </div>
+        <div className="flex gap-1.5">
+          {PERIODS.map((p) => (
+            <button
+              key={p.days}
+              type="button"
+              onClick={() => setDays(p.days)}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${days === p.days ? "bg-text text-surface" : "bg-surface-muted text-text-muted"}`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full text-sm">
+          <thead className="bg-surface-muted text-left text-xs text-text-muted">
+            <tr>
+              <th className="px-3 py-2">Commerciale</th>
+              <th className="px-3 py-2 text-right">Conversations</th>
+              <th className="px-3 py-2 text-right">1re réponse (moyenne)</th>
+              <th className="px-3 py-2 text-right">Répondu en 15 min</th>
+              <th className="px-3 py-2 text-right">Clients qui attendent</th>
+              {TEAM_STATUSES.map((s) => (
+                <th key={s.value} className="px-2 py-2 text-right" style={{ color: s.color }}>
+                  {s.short}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {agents === null && (
+              <tr>
+                <td colSpan={TEAM_STATUSES.length + 5} className="px-3 py-4 text-text-muted">Chargement…</td>
+              </tr>
+            )}
+            {agents?.length === 0 && (
+              <tr>
+                <td colSpan={TEAM_STATUSES.length + 5} className="px-3 py-4 text-text-muted">Aucune conversation sur cette période.</td>
+              </tr>
+            )}
+            {agents?.map((a) => (
+              <tr key={a.user_id} className="border-t border-border">
+                <td className="px-3 py-2 font-semibold">{a.name}</td>
+                <td className="px-3 py-2 text-right">{num(a.conversations)}</td>
+                <td
+                  className="px-3 py-2 text-right font-bold"
+                  style={{ color: a.avg_first_reply_minutes === null ? undefined : a.avg_first_reply_minutes <= 15 ? "#16A34A" : a.avg_first_reply_minutes <= 60 ? "#D97706" : "#DC2626" }}
+                >
+                  {speed(a.avg_first_reply_minutes)}
+                </td>
+                <td className="px-3 py-2 text-right">{a.replied_within_15 === null ? "—" : `${a.replied_within_15} %`}</td>
+                <td className="px-3 py-2 text-right font-bold" style={{ color: a.waiting_now > 0 ? "#DC2626" : undefined }}>
+                  {a.waiting_now}
+                </td>
+                {TEAM_STATUSES.map((s) => (
+                  <td key={s.value} className="px-2 py-2 text-right text-text-muted">
+                    {num(a.statuses[s.value] ?? 0)}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+export function openTeamStats() {
+  modal.custom({ content: <TeamStats /> });
+}
+
+/* ------------------------------------------------------------- Blacklist */
+
+function Blacklist() {
+  const [entries, setEntries] = useState<BlacklistEntry[] | null>(null);
+  const load = useCallback(() => {
+    listBlacklist().then(setEntries).catch(() => setEntries([]));
+  }, []);
+  useEffect(load, [load]);
+
+  return (
+    <div className="ads-light flex w-full min-w-0 flex-col gap-4 rounded-xl bg-white p-1 text-[#1A1D23]">
+      <div>
+        <h2 className="font-display text-xl font-semibold">Numéros bloqués</h2>
+        <p className="mt-1 text-sm text-text-muted">Les messages de ces numéros n’arrivent plus dans le CRM. Débloquer les fait réapparaître.</p>
+      </div>
+      <ul className="max-h-[60vh] overflow-y-auto rounded-lg border border-border">
+        {entries === null && <li className="p-3 text-sm text-text-muted">Chargement…</li>}
+        {entries?.length === 0 && <li className="p-3 text-sm text-text-muted">Aucun numéro bloqué.</li>}
+        {entries?.map((e) => (
+          <li key={e.id} className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">
+                {e.contact_name ?? "—"} <bdi dir="ltr" className="font-normal text-text-muted">+{e.wa_id}</bdi>
+              </p>
+              <p className="text-xs text-text-muted">
+                {e.reason ?? "Spam"} · bloqué par {e.blocked_by ?? "—"}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => unblockNumber(e.id).then(load).catch(() => modal.error("Déblocage impossible."))}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold"
+            >
+              Débloquer
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function openBlacklist() {
+  modal.custom({ content: <Blacklist /> });
 }

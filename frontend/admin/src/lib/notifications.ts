@@ -31,6 +31,14 @@ export type NotificationData =
       note: string | null;
     }
   | {
+      type: "whatsapp_unanswered";
+      conversation_id: number;
+      contact_name: string | null;
+      phone: string | null;
+      assigned_user_name: string | null;
+      waiting_since: string | null;
+    }
+  | {
       type: "visit_assigned";
       visit_id: number;
       property_title: string | null;
