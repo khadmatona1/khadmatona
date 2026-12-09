@@ -230,7 +230,7 @@ export function PostComposer({ postId }: { postId?: number }) {
             </div>
             <p className="text-xs text-text-muted">
               {isStory
-                ? "Une photo (recadrée en plein écran 9:16) ou une vidéo MP4 verticale de 3 à 60 secondes. Une Story disparaît après 24 h."
+                ? "Une photo (recadrée en plein écran 9:16) ou une vidéo MP4 verticale (coupée à 59 secondes si elle est plus longue). Une Story disparaît après 24 h."
                 : type === "reel"
                 ? "Vidéo MP4 verticale (9:16), 3 à 90 secondes, 100 Mo max."
                 : "JPG, PNG ou WebP jusqu'à 8 Mo. Les images sont recadrées au format choisi."}

@@ -166,9 +166,29 @@ test('a Story is published as STORIES: a video as is, a photo cropped full scree
         ->and($create)->not->toHaveKey('caption');
     expect(H::sentTo('/IG1/media_publish'))->toHaveCount(1);
 })->with([
-    'video' => [[video()], 'video_url', 'https://res.cloudinary.com/demo/video/upload/c_limit,w_1080/vc_h264,ac_aac,q_auto/khadmatona/social-posts/vid.mp4'],
+    'video, cut to 59 s' => [[video()], 'video_url', 'https://res.cloudinary.com/demo/video/upload/du_59/c_limit,w_1080/vc_h264,ac_aac,q_auto/khadmatona/social-posts/vid.mp4'],
     'photo' => [[image()], 'image_url', 'https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,ar_9:16,w_1080/cs_srgb,f_jpg,q_auto:good/khadmatona/social-posts/abc'],
 ]);
+
+test('a video is handed to Meta only once Cloudinary has finished building it', function () {
+    Bus::fake([PublishSocialPostJob::class]);
+    H::connectAccounts();
+    H::fakeMeta(['res.cloudinary.com/*' => Http::sequence()
+        ->push('', 200, ['Cache-Control' => 'private, no-transform, no-cache, no-store'])
+        ->push('', 200, ['Cache-Control' => 'private, no-transform, max-age=2592000'])]);
+
+    $id = $this->actingAs($this->amina)->postJson('/api/v1/social/posts', [
+        'type' => 'story', 'media' => [video()], 'action' => 'publish_now',
+    ])->assertCreated()->json('data.id');
+
+    $publisher = app(SocialPostPublisher::class);
+    expect($publisher->run($id))->toBe(SocialPostPublisher::PROCESSING_RECHECK_SECONDS);
+    expect(H::sentTo('/IG1/media'))->toHaveCount(0);
+
+    $this->travel(31)->seconds();
+    expect($publisher->run($id))->toBeNull();
+    expect(SocialPost::find($id)->status->value)->toBe('published');
+});
 
 test('a rejected post fails with a readable reason and can be retried', function () {
     H::connectAccounts();
