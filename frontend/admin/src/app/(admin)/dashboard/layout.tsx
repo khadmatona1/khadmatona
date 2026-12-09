@@ -56,10 +56,9 @@ export default function DashboardLayout({
   // expenses and advances. A Manager-only account lives in the Finance area.
   const isManager = user?.roles?.includes("Manager") ?? false;
   const inFinanceArea = pathname === "/dashboard/finance" || pathname.startsWith("/dashboard/finance/");
-  // Ads Manager: Media Buyer and Manager work there; commercials only see their own ad leads.
+  // Ads Manager: Media Buyer and Manager work there. Commercials see nothing of it.
   const isMediaBuyer = user?.roles?.includes("MediaBuyer") ?? false;
   const inAdsArea = pathname === "/dashboard/ads" || pathname.startsWith("/dashboard/ads/");
-  const canAccessAdsLeads = pathname === "/dashboard/ads/leads";
   // Réseaux sociaux (Instagram planning): Admins and users the Admin ticked for it.
   const inSocialArea = pathname === "/dashboard/social" || pathname.startsWith("/dashboard/social/");
   const canAccessSocial = inSocialArea && user?.can_publish_social === true;
@@ -87,12 +86,12 @@ export default function DashboardLayout({
       router.replace("/owner");
     } else if ((isManager || isMediaBuyer) && !isAdmin && !isCommercial) {
       if (!(isManager && inFinanceArea) && !inAdsArea && !canAccessSocial) router.replace(isManager ? "/dashboard/finance" : "/dashboard/ads");
-    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage && !canAccessOwnFinance && !canAccessAdsLeads && !canAccessSocial) {
+    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage && !canAccessOwnFinance && !canAccessSocial) {
       router.replace("/dashboard/commercial");
     } else if (!isCommercial && inCommercialArea) {
       router.replace("/dashboard");
     }
-  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessAdsLeads, canAccessSocial, router]);
+  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessSocial, router]);
 
   if (isLoading) {
     return <FullScreenSpinner label={t("loading")} />;

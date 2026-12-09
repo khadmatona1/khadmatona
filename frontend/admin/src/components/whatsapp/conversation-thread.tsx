@@ -147,6 +147,8 @@ export function ConversationThread({
   const t = useTranslations("WhatsAppThread");
   const { user } = useAuth();
   const isAdmin = user?.roles?.includes("Admin") ?? false;
+  // Ads qualification is for Admin / Manager / Media Buyer: commercials see nothing of the Ads Manager.
+  const seesAds = user?.roles?.some((role) => role === "Admin" || role === "Manager" || role === "MediaBuyer") ?? false;
 
   const [conversation, setConversation] = useState<WhatsAppConversation | null>(null);
   const [messages, setMessages] = useState<WhatsAppMessage[]>([]);
@@ -375,7 +377,7 @@ export function ConversationThread({
       )}
 
       {/* Ads Manager: qualification of the prospect behind this conversation (hidden when none). */}
-      <ConversationProspectPanel key={conversation.id} conversationId={conversation.id} />
+      {seesAds && <ConversationProspectPanel key={conversation.id} conversationId={conversation.id} />}
 
       <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto bg-surface-muted p-4">
         {hasMore && (
