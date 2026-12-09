@@ -38,7 +38,9 @@ class MetaConnectionService
     public function completeLogin(User $user, string $code, string $state): AdConnection
     {
         $this->ensureConfigured();
-        if (Cache::pull('ads.oauth.'.hash('sha256', $state)) !== $user->id) {
+        // Redis hands numeric values back as strings, so compare as ints.
+        $owner = Cache::pull('ads.oauth.'.hash('sha256', $state));
+        if ($owner === null || (int) $owner !== (int) $user->id) {
             throw new AdsException('La session de connexion Meta a expiré. Recommencez.', 422, 'invalid_oauth_state');
         }
         $token = $this->call(fn () => $this->meta->exchangeCode($code, $this->redirectUri()));

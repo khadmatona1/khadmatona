@@ -7,6 +7,7 @@ use App\Modules\WhatsApp\Application\InboundWebhookProcessor;
 use App\Modules\WhatsApp\Domain\Events\WhatsAppMessageReceived;
 use App\Modules\WhatsApp\Domain\Models\Message;
 use Illuminate\Http\Client\Request as HttpRequest;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
@@ -32,6 +33,7 @@ beforeEach(function () {
         $path = explode('?', substr($url, strpos($url, $graph) + strlen($graph)))[0];
 
         return match (true) {
+            $path === 'oauth/access_token' => Http::response(['access_token' => str_repeat('u', 40), 'expires_in' => 5184000]),
             $path === 'me/permissions' => Http::response(['data' => [
                 ['permission' => 'ads_management', 'status' => 'granted'], ['permission' => 'ads_read', 'status' => 'granted'],
                 ['permission' => 'business_management', 'status' => 'granted'], ['permission' => 'leads_retrieval', 'status' => 'declined'],
@@ -97,6 +99,18 @@ beforeEach(function () {
         return AdProspect::where('conversation_id', $conversationId)->first();
     };
     $this->dash = fn () => $this->actingAs($this->admin)->getJson("/api/v1/ads/dashboard?from={$this->today}&to={$this->today}")->assertOk()->json('data');
+});
+
+test('the Facebook login callback accepts the state even when the cache returns the user id as a string (Redis)', function () {
+    $url = $this->actingAs($this->admin)->getJson('/api/v1/ads/connection/auth-url')->assertOk()->json('data.url');
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+    // RedisStore gives numbers back as strings.
+    Cache::put('ads.oauth.'.hash('sha256', $query['state']), (string) $this->admin->id, 600);
+
+    $status = $this->actingAs($this->admin)->postJson('/api/v1/ads/connection/callback', ['code' => 'abc', 'state' => $query['state']])->assertOk()->json('data');
+    expect($status['connected'])->toBeTrue()->and($status['connection']['token_type'])->toBe('user');
+    // Single use.
+    $this->actingAs($this->admin)->postJson('/api/v1/ads/connection/callback', ['code' => 'abc', 'state' => $query['state']])->assertStatus(422);
 });
 
 test('the admin connects Meta with a system token and sees accounts, assets and permissions', function () {
