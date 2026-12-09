@@ -91,6 +91,8 @@ return [
         'redirect_uri' => env('META_SOCIAL_REDIRECT_URI'),
         // Ads Manager Lead Ads webhook (/api/v1/webhooks/meta-ads) handshake token.
         'webhook_verify_token' => env('META_ADS_WEBHOOK_VERIFY_TOKEN'),
+        // Ads Manager Facebook Login permissions (comma separated); see MetaAdsClient::scopes().
+        'ads_scopes' => env('META_ADS_SCOPES'),
     ],
 
     // Homepage "Nos clients parlent de nous" testimonials section - see
