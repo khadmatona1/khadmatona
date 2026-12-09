@@ -19,19 +19,28 @@ class ConversationService
     public function __construct(
         private readonly ConversationRepositoryInterface $conversations,
         private readonly CustomerDirectory $directory,
+        private readonly BusinessNumbers $numbers,
     ) {}
 
     /**
      * @param  string  $waId  Customer's number, digits only (Meta's wa_id).
      * @param  User|null  $starter  The staff member opening the thread, null for an inbound-initiated one.
+     * @param  string|null  $businessNumber  Our number the customer wrote to (inbound); by default the
+     *                                       starter's own number, else the configured one.
      */
-    public function findOrCreate(string $waId, ?string $profileName = null, ?User $starter = null): Conversation
+    public function findOrCreate(string $waId, ?string $profileName = null, ?User $starter = null, ?string $businessNumber = null): Conversation
     {
-        $existing = $this->conversations->findByWaId($waId);
+        $businessNumber ??= $this->numbers->numberOf($starter?->id);
+        $existing = $this->conversations->findByWaId($waId, $businessNumber);
 
         if ($existing) {
-            if (filled($profileName) && $existing->contact_name !== $profileName) {
-                $existing->update(['contact_name' => $profileName]);
+            $changes = array_filter([
+                'contact_name' => filled($profileName) && $existing->contact_name !== $profileName ? $profileName : null,
+                // A thread from before numbers were tracked adopts the number it is now used with.
+                'business_phone_number_id' => $existing->business_phone_number_id === null ? $businessNumber : null,
+            ], fn ($v) => $v !== null);
+            if ($changes !== []) {
+                $existing->update($changes);
             }
 
             return $existing;
@@ -45,12 +54,14 @@ class ConversationService
         $lead = $e164 ? $this->directory->findLeadByPhone($e164, $restrictTo) : null;
         $contact = $e164 ? $this->directory->findContactByPhone($e164, $restrictTo) : null;
 
-        $assignedUserId = $restrictTo ?? $lead['commercial_id'] ?? $contact['commercial_id'] ?? null;
+        // The commercial who owns the number the customer wrote to answers first.
+        $assignedUserId = $restrictTo ?? $this->numbers->ownerOf($businessNumber) ?? $lead['commercial_id'] ?? $contact['commercial_id'] ?? null;
 
         try {
             /** @var Conversation */
             return $this->conversations->create([
                 'wa_id' => $waId,
+                'business_phone_number_id' => $businessNumber,
                 'phone' => $e164,
                 'contact_name' => $profileName,
                 'lead_id' => $lead['id'] ?? null,
@@ -59,7 +70,7 @@ class ConversationService
             ]);
         } catch (UniqueConstraintViolationException) {
             // Two webhook deliveries raced to create the same thread.
-            return $this->conversations->findByWaId($waId) ?? throw new \LogicException('Conversation vanished after a unique violation.');
+            return $this->conversations->findByWaId($waId, $businessNumber) ?? throw new \LogicException('Conversation vanished after a unique violation.');
         }
     }
 }

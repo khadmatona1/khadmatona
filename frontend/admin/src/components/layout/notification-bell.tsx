@@ -116,6 +116,11 @@ export function NotificationBell() {
       return;
     }
 
+    if (data.type === "whatsapp_callback_due") {
+      openConversationModal((data as Extract<NotificationData, { type: "whatsapp_callback_due" }>).conversation_id);
+      return;
+    }
+
     if (data.type === "whatsapp_message") {
       openConversationModal((data as Extract<NotificationData, { type: "whatsapp_message" }>).conversation_id);
       return;
@@ -208,6 +213,10 @@ export function NotificationBell() {
                 notification.data.type === "whatsapp_message"
                   ? (notification.data as Extract<NotificationData, { type: "whatsapp_message" }>)
                   : null;
+              const crmCallback =
+                notification.data.type === "whatsapp_callback_due"
+                  ? (notification.data as Extract<NotificationData, { type: "whatsapp_callback_due" }>)
+                  : null;
               const visitAssigned =
                 notification.data.type === "visit_assigned"
                   ? (notification.data as Extract<NotificationData, { type: "visit_assigned" }>)
@@ -248,6 +257,20 @@ export function NotificationBell() {
                             name: whatsapp.contact_name ?? whatsapp.phone ?? "",
                             preview: whatsapp.preview,
                           })}
+                        </p>
+                      ) : crmCallback ? (
+                        <p className="text-text">
+                          <span className="font-semibold text-[#D97706]">Rappel</span> : {crmCallback.contact_name ?? crmCallback.phone ?? ""}
+                          {crmCallback.callback_at && (
+                            <>
+                              {" "}
+                              le{" "}
+                              {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Casablanca" }).format(
+                                new Date(crmCallback.callback_at),
+                              )}
+                            </>
+                          )}
+                          {crmCallback.note && <span className="block text-xs text-text-muted">{crmCallback.note}</span>}
                         </p>
                       ) : visitAssigned ? (
                         <p className="text-text">

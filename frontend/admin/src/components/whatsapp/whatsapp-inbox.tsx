@@ -12,8 +12,13 @@ import { ConversationThread } from "@/components/whatsapp/conversation-thread";
 import { StartConversationContent } from "@/components/whatsapp/start-conversation-content";
 import { WhatsAppSetupNotice } from "@/components/whatsapp/whatsapp-setup-notice";
 import { modal } from "@/lib/modal";
-import { getWhatsAppStatus, listConversations } from "@/lib/whatsapp";
-import type { WhatsAppConversation, WhatsAppStatus } from "@/types/whatsapp";
+import { getCrmCounts, getWhatsAppStatus, listConversations } from "@/lib/whatsapp";
+import { CRM_STATUSES, crmStatus, dateTimeFormatter } from "@/lib/crm";
+import { useAuth } from "@/lib/auth-context";
+import { listUsers } from "@/lib/users";
+import { openCreativesCrm, openNumbersManager } from "@/components/crm/admin-tools";
+import type { CrmStatus, WhatsAppConversation, WhatsAppStatus } from "@/types/whatsapp";
+import type { User } from "@/types/api";
 
 const POLL_INTERVAL_MS = 10_000;
 const PAGE_SIZE = 30;
@@ -46,8 +51,14 @@ function initials(name: string): string {
  * Commercial only those assigned to them - the API enforces that, this just
  * renders whatever it returns.
  */
-export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: string }) {
+export function WhatsAppInbox({ title, subtitle, crm = false }: { title: string; subtitle: string; crm?: boolean }) {
   const t = useTranslations("DashboardWhatsApp");
+  const { user } = useAuth();
+  const isAdmin = user?.roles?.includes("Admin") ?? false;
+  const [tab, setTab] = useState<CrmStatus>("nouveau");
+  const [counts, setCounts] = useState<Partial<Record<CrmStatus, number>>>({});
+  const [agentId, setAgentId] = useState("");
+  const [agents, setAgents] = useState<User[]>([]);
   const [status, setStatus] = useState<WhatsAppStatus | null>(null);
   const [conversations, setConversations] = useState<WhatsAppConversation[]>([]);
   const [total, setTotal] = useState(0);
@@ -84,7 +95,17 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
 
     async function load() {
       try {
-        const result = await listConversations({ perPage, search, unreadOnly });
+        const [result, crmCounts] = await Promise.all([
+          listConversations({
+            perPage,
+            search,
+            unreadOnly,
+            crmStatus: crm ? tab : undefined,
+            assignedUserId: crm && agentId ? agentId : undefined,
+          }),
+          crm ? getCrmCounts(agentId || undefined).catch(() => null) : Promise.resolve(null),
+        ]);
+        if (crmCounts && !cancelled) setCounts(crmCounts.counts);
         if (cancelled) return;
         setConversations(result.conversations);
         setTotal(result.pagination.total);
@@ -106,10 +127,24 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
       cancelled = true;
       clearInterval(interval);
     };
-  }, [perPage, search, unreadOnly]);
+  }, [perPage, search, unreadOnly, crm, tab, agentId]);
+
+  useEffect(() => {
+    if (!crm || !isAdmin) return;
+    Promise.all([listUsers({ role: "Commercial", perPage: 100 }), listUsers({ role: "SeniorCommercial", perPage: 100 })])
+      .then(([a, b]) => setAgents([...a.users, ...b.users]))
+      .catch(() => {});
+  }, [crm, isAdmin]);
 
   function handleConversationChange(updated: WhatsAppConversation) {
-    setConversations((current) => current.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)));
+    setConversations((current) => {
+      const before = current.find((c) => c.id === updated.id);
+      if (crm && before && before.crm_status !== updated.crm_status) {
+        // Moved to another tab: refresh the counters (the thread stays open).
+        reloadRef.current();
+      }
+      return current.map((c) => (c.id === updated.id ? { ...c, ...updated } : c));
+    });
   }
 
   function handleStart() {
@@ -134,15 +169,70 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
           <h1 className="font-display text-2xl font-semibold text-text sm:text-3xl">{title}</h1>
           <p className="mt-1 text-sm text-text-muted">{subtitle}</p>
         </div>
-        <Button className="w-full sm:w-auto" onClick={handleStart}>
-          <Plus className="me-1 h-4 w-4" aria-hidden="true" />
-          {t("newConversation")}
-        </Button>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+          {crm && isAdmin && (
+            <>
+              <select
+                aria-label="Commerciale"
+                value={agentId}
+                onChange={(e) => setAgentId(e.target.value)}
+                className="min-h-[42px] rounded-md border border-border-strong bg-surface px-3 text-sm text-text"
+              >
+                <option value="">Toutes les commerciales</option>
+                {agents.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+              <Button variant="secondary" onClick={openCreativesCrm}>
+                Créatives
+              </Button>
+              <Button variant="secondary" onClick={openNumbersManager}>
+                Numéros WhatsApp
+              </Button>
+            </>
+          )}
+          <Button className="w-full sm:w-auto" onClick={handleStart}>
+            <Plus className="me-1 h-4 w-4" aria-hidden="true" />
+            {t("newConversation")}
+          </Button>
+        </div>
       </div>
+
+      {crm && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+          {CRM_STATUSES.map((s) => {
+            const active = tab === s.value;
+            return (
+              <button
+                key={s.value}
+                type="button"
+                onClick={() => {
+                  setTab(s.value);
+                  setSelectedId(null);
+                  setIsLoading(true);
+                }}
+                aria-pressed={active}
+                className="flex min-h-[64px] items-center gap-2.5 rounded-xl border-2 px-3 py-2 text-start transition-colors"
+                style={{ borderColor: active ? s.color : "var(--color-border, #E4E4E7)", background: active ? s.color : undefined, color: active ? "#fff" : undefined }}
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold" style={{ color: active ? "#fff" : s.color }}>
+                    {s.label}
+                  </span>
+                  <span className={clsx("block truncate text-[0.7rem]", active ? "text-white/85" : "text-text-muted")}>{s.hint}</span>
+                </span>
+                <span className="text-2xl font-extrabold tabular-nums">{counts[s.value] ?? 0}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {status && <WhatsAppSetupNotice status={status} />}
 
-      <div className="grid h-[calc(100vh-15rem)] min-h-[28rem] grid-cols-1 gap-4 lg:grid-cols-[21rem_1fr]">
+      <div className={clsx("grid min-h-[32rem] grid-cols-1 gap-4 lg:grid-cols-[21rem_1fr]", crm ? "h-[calc(100vh-11rem)]" : "h-[calc(100vh-15rem)]")}>
         <Card className={clsx("flex min-h-0 flex-col overflow-hidden !p-0", selectedId !== null && "max-lg:hidden")}>
           <div className="flex flex-col gap-2 border-b border-border p-3">
             <form
@@ -229,7 +319,12 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
                               </span>
                             )}
                           </span>
-                          {conversation.assigned_user_name && (
+                          {crm && conversation.crm_status === "reporte" && conversation.callback_at && (
+                            <span className="mt-1 block truncate text-[0.68rem] font-semibold" style={{ color: crmStatus("reporte").color }}>
+                              Rappel {dateTimeFormatter.format(new Date(conversation.callback_at))}
+                            </span>
+                          )}
+                          {conversation.assigned_user_name && (isAdmin || !crm) && (
                             <span className="mt-0.5 block truncate text-[0.68rem] text-text-muted">
                               {conversation.assigned_user_name}
                             </span>
@@ -262,6 +357,7 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
           ) : (
             <ConversationThread
               key={selectedId}
+              crm={crm}
               conversationId={selectedId}
               onConversationChange={handleConversationChange}
               onBack={() => setSelectedId(null)}

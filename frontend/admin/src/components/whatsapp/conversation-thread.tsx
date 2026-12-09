@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Building2, Send, User as UserIcon } from "lucide-react";
+import { ArrowLeft, Building2, Mail, MessageCircle, Paperclip, Phone, Send, User as UserIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -10,6 +10,8 @@ import { Field } from "@/components/ui/field";
 import { ConversationAdminControls } from "@/components/whatsapp/conversation-admin-controls";
 import { ConversationProspectPanel } from "@/components/ads/prospect-panel";
 import { MessageBubble } from "@/components/whatsapp/message-bubble";
+import { CrmStatusBar } from "@/components/crm/crm-status-bar";
+import { QuickReplyBar } from "@/components/crm/quick-replies";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { modal } from "@/lib/modal";
@@ -19,8 +21,10 @@ import {
   listMessages,
   listWhatsAppTemplates,
   markConversationRead,
+  sendWhatsAppMedia,
   sendWhatsAppMessage,
   sendWhatsAppTemplate,
+  uploadWhatsAppMedia,
 } from "@/lib/whatsapp";
 import type { WhatsAppConversation, WhatsAppMessage, WhatsAppStatus, WhatsAppTemplate } from "@/types/whatsapp";
 
@@ -135,8 +139,11 @@ export function ConversationThread({
   onBack,
   onOpenLead,
   onOpenContact,
+  crm = false,
 }: {
   conversationId: number;
+  /** CRM mode: pipeline statuses, étiquettes, photos/videos, call / SMS buttons. */
+  crm?: boolean;
   /** Keeps a surrounding list (inbox) in sync with unread count/preview/assignment changes. */
   onConversationChange?: (conversation: WhatsAppConversation) => void;
   /** Mobile: return from the thread to the conversation list. */
@@ -161,6 +168,9 @@ export function ConversationThread({
   const [isSending, setIsSending] = useState(false);
   const [isLoadingOlder, setIsLoadingOlder] = useState(false);
 
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const stickToBottom = useRef(true);
   // The polling effect publishes its own loader here so event handlers can
@@ -314,6 +324,23 @@ export function ConversationThread({
     onConversationChange?.(updated);
   }
 
+  /** CRM: a photo or video from the device, the typed text as its caption. */
+  async function handleFile(file: File) {
+    setUploadProgress(0);
+    try {
+      const media = await uploadWhatsAppMedia(file, (r) => setUploadProgress(Math.round(r * 100)));
+      const message = await sendWhatsAppMedia(conversationId, media, draft.trim());
+      stickToBottom.current = true;
+      setMessages((current) => mergeMessages(current, [message]));
+      setDraft("");
+    } catch (caught) {
+      modal.error(caught instanceof Error ? caught.message : t("sendFailed"));
+      reloadRef.current();
+    } finally {
+      setUploadProgress(null);
+    }
+  }
+
   if (isLoading) {
     return <p className="p-6 text-sm text-text-muted">{t("loading")}</p>;
   }
@@ -352,7 +379,30 @@ export function ConversationThread({
               : t("windowClosedShort")}
           </p>
         </div>
-        <div className="flex shrink-0 gap-1.5">
+        <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
+          {crm && (
+            <>
+              <button
+                type="button"
+                onClick={() => composerRef.current?.focus()}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#16A34A] px-3 text-xs font-semibold text-white"
+              >
+                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> WhatsApp
+              </button>
+              <a
+                href={`tel:${conversation.phone ?? `+${conversation.wa_id}`}`}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 text-xs font-semibold text-white"
+              >
+                <Phone className="h-3.5 w-3.5" aria-hidden="true" /> Appel
+              </a>
+              <a
+                href={`sms:${conversation.phone ?? `+${conversation.wa_id}`}`}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border-strong px-3 text-xs font-semibold text-text"
+              >
+                <Mail className="h-3.5 w-3.5" aria-hidden="true" /> SMS
+              </a>
+            </>
+          )}
           {conversation.lead_id && onOpenLead && (
             <Button size="sm" variant="secondary" onClick={() => onOpenLead(conversation.lead_id!)}>
               <Building2 className="me-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -367,6 +417,8 @@ export function ConversationThread({
           )}
         </div>
       </div>
+
+      {crm && <CrmStatusBar key={conversation.id} conversation={conversation} onChange={handleConversationChange} />}
 
       {isAdmin && (
         <ConversationAdminControls
@@ -427,8 +479,44 @@ export function ConversationThread({
           }}
         />
       ) : (
-        <div className="flex items-end gap-2 border-t border-border p-3">
+        <div className="border-t border-border">
+        {crm && (
+          <QuickReplyBar
+            conversationId={conversationId}
+            disabled={!canSend}
+            onSent={(sent) => {
+              stickToBottom.current = true;
+              setMessages((current) => mergeMessages(current, sent));
+            }}
+          />
+        )}
+        <div className="flex items-end gap-2 p-3">
+          {crm && (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => fileRef.current?.click()}
+                disabled={!canSend || uploadProgress !== null}
+                aria-label="Envoyer une photo ou une vidéo"
+                className="!px-3"
+              >
+                {uploadProgress !== null ? <span className="text-xs">{uploadProgress}%</span> : <Paperclip className="h-4 w-4" aria-hidden="true" />}
+              </Button>
+              <input
+                ref={fileRef}
+                type="file"
+                hidden
+                accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) handleFile(file);
+                  event.target.value = "";
+                }}
+              />
+            </>
+          )}
           <textarea
+            ref={composerRef}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -447,6 +535,7 @@ export function ConversationThread({
           <Button onClick={handleSend} isLoading={isSending} disabled={!draft.trim() || !canSend} aria-label={t("send")}>
             <Send className="h-4 w-4" aria-hidden="true" />
           </Button>
+        </div>
         </div>
       )}
     </div>

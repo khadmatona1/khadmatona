@@ -3,6 +3,7 @@
 namespace App\Modules\WhatsApp\Http\Filters;
 
 use App\Core\Support\QueryFilters\BaseQueryFilter;
+use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
 use Illuminate\Database\Eloquent\Builder;
 use Spatie\QueryBuilder\AllowedFilter;
@@ -11,22 +12,9 @@ class ConversationFilter extends BaseQueryFilter
 {
     protected function subject(): Builder
     {
-        $query = Conversation::query();
-
         // Admin sees every thread; a Commercial/SeniorCommercial only the
-        // ones assigned to them. The last branch is defense-in-depth - every
-        // route using this filter already requires one of those roles.
-        $user = $this->request->user();
-
-        if ($user?->hasRole('Admin')) {
-            return $query;
-        }
-
-        if ($user?->hasAnyRole(['Commercial', 'SeniorCommercial'])) {
-            return $query->where('assigned_user_id', $user->id);
-        }
-
-        return $query->whereRaw('1 = 0');
+        // ones assigned to them (defense-in-depth: the routes already require one of those roles).
+        return Conversation::query()->visibleTo($this->request->user());
     }
 
     /**
@@ -38,6 +26,10 @@ class ConversationFilter extends BaseQueryFilter
             'lead_id',
             'contact_id',
             'assigned_user_id',
+            AllowedFilter::callback('crm_status', function ($query, $value) {
+                $values = array_values(array_intersect((array) $value, CrmStatus::values()));
+                $query->whereIn('crm_status', $values === [] ? ['-'] : $values);
+            }),
             AllowedFilter::callback('unread', function ($query, $value) {
                 if (filter_var($value, FILTER_VALIDATE_BOOLEAN)) {
                     $query->where('unread_count', '>', 0);

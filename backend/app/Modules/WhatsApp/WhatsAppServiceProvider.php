@@ -2,6 +2,7 @@
 
 namespace App\Modules\WhatsApp;
 
+use App\Modules\WhatsApp\Application\Console\SendCallbackReminders;
 use App\Modules\WhatsApp\Application\Listeners\AttemptAutoReply;
 use App\Modules\WhatsApp\Application\Listeners\NotifyStaffOfInboundMessage;
 use App\Modules\WhatsApp\Domain\Contracts\AutoReplyStrategy;
@@ -11,6 +12,8 @@ use App\Modules\WhatsApp\Domain\Contracts\MessageRepositoryInterface;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
 use App\Modules\WhatsApp\Domain\Events\WhatsAppMessageReceived;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
+use App\Modules\WhatsApp\Domain\Models\QuickReply;
+use App\Modules\WhatsApp\Domain\Models\WhatsAppNumber;
 use App\Modules\WhatsApp\Http\Middleware\VerifyMetaSignature;
 use App\Modules\WhatsApp\Http\Policies\ConversationPolicy;
 use App\Modules\WhatsApp\Infrastructure\DatabaseCustomerDirectory;
@@ -24,6 +27,7 @@ use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -53,11 +57,17 @@ class WhatsAppServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
 
         Gate::policy(Conversation::class, ConversationPolicy::class);
+        Route::model('quickReply', QuickReply::class);
+        Route::model('number', WhatsAppNumber::class);
 
         $router->aliasMiddleware('whatsapp.signature', VerifyMetaSignature::class);
 
         Event::listen(WhatsAppMessageReceived::class, NotifyStaffOfInboundMessage::class);
         Event::listen(WhatsAppMessageReceived::class, AttemptAutoReply::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SendCallbackReminders::class]);
+        }
 
         // Meta delivers from a shared pool and can burst (a status callback
         // per message) - far looser than the public capture limiters; the

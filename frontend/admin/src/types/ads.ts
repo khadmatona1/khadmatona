@@ -60,6 +60,7 @@ export interface CampaignRow {
   service: ServiceKey | null; allocation: Allocation; property_id: number | null; created_in_app: boolean;
   spend_cents: number; spend_mad_cents: number; conversations: number; impressions: number; clicks: number;
   prospects: number; qualified: number; converted: number; revenue_cents: number; cost_per_qualified_cents: number | null; roas: number | null;
+  disqualified?: number; messages_received?: number; crm?: Partial<Record<string, number>>;
   pending_requests: { id: number; type: "activate" | "budget"; payload: Record<string, number> }[];
 }
 
@@ -82,6 +83,7 @@ export interface CreativeRow {
   launched_at: string | null; spend_mad_cents: number; conversations: number; impressions: number; clicks: number; prospects: number; qualified: number; disqualified: number;
   appointments: number; visits: number; converted: number; revenue_cents: number; cost_per_message_cents: number | null; cost_per_qualified_cents: number | null;
   qualification_rate: number | null; conversion_rate: number | null; roas: number | null; reliable: boolean; commercial_score: number | null;
+  messages_received?: number; crm?: Partial<Record<string, number>>;
 }
 
 export interface AgentRow {

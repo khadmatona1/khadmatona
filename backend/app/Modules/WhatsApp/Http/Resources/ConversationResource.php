@@ -34,6 +34,14 @@ class ConversationResource extends JsonResource
             // it flips, only an approved template can be sent.
             'window_open' => $this->isWindowOpen(),
             'window_expires_at' => $this->windowExpiresAt(),
+            'business_phone_number_id' => $this->business_phone_number_id,
+            'crm_status' => $this->crm_status?->value ?? 'nouveau',
+            'crm_status_changed_at' => $this->crm_status_changed_at,
+            'disqualification_reason' => $this->disqualification_reason,
+            'callback_at' => $this->callback_at,
+            'remind_mode' => $this->remind_mode,
+            'remind_at' => $this->remind_at,
+            'callback_note' => $this->callback_note,
             'created_at' => $this->created_at,
         ];
     }

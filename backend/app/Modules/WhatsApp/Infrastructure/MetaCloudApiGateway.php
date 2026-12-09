@@ -24,7 +24,7 @@ class MetaCloudApiGateway implements WhatsAppGateway
 {
     public function isConfigured(): bool
     {
-        return filled($this->config('access_token')) && filled($this->config('phone_number_id'));
+        return filled($this->config('access_token')) && $this->phoneNumberId() !== null;
     }
 
     public function canReceiveWebhooks(): bool
@@ -32,11 +32,22 @@ class MetaCloudApiGateway implements WhatsAppGateway
         return filled($this->config('app_secret')) && filled($this->config('verify_token'));
     }
 
+    /** Set on a copy by using(): a commercial's own number instead of the configured one. */
+    private ?string $sender = null;
+
     public function phoneNumberId(): ?string
     {
-        $id = $this->config('phone_number_id');
+        $id = $this->sender ?? $this->config('phone_number_id');
 
         return filled($id) ? (string) $id : null;
+    }
+
+    public function using(?string $phoneNumberId): static
+    {
+        $copy = clone $this;
+        $copy->sender = filled($phoneNumberId) ? $phoneNumberId : null;
+
+        return $copy;
     }
 
     public function verifyToken(): ?string
@@ -83,6 +94,16 @@ class MetaCloudApiGateway implements WhatsAppGateway
         }
 
         return $this->sendMessage(['to' => $toWaId, 'type' => 'template', 'template' => $template]);
+    }
+
+    public function sendMedia(string $toWaId, string $kind, string $link, ?string $caption = null): array
+    {
+        $media = ['link' => $link];
+        if (filled($caption)) {
+            $media['caption'] = $caption;
+        }
+
+        return $this->sendMessage(['to' => $toWaId, 'type' => $kind === 'video' ? 'video' : 'image', $kind === 'video' ? 'video' : 'image' => $media]);
     }
 
     public function markRead(string $waMessageId): void

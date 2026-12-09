@@ -23,6 +23,14 @@ export type NotificationData =
       callback_at: string | null;
     }
   | {
+      type: "whatsapp_callback_due";
+      conversation_id: number;
+      contact_name: string | null;
+      phone: string | null;
+      callback_at: string | null;
+      note: string | null;
+    }
+  | {
       type: "visit_assigned";
       visit_id: number;
       property_title: string | null;

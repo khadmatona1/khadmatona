@@ -21,6 +21,12 @@ interface WhatsAppGateway
 
     public function phoneNumberId(): ?string;
 
+    /**
+     * The same gateway sending from another business number (a commercial's
+     * own number). Null keeps the configured default number.
+     */
+    public function using(?string $phoneNumberId): static;
+
     /** The token Meta echoes during webhook subscription (GET challenge). */
     public function verifyToken(): ?string;
 
@@ -28,7 +34,7 @@ interface WhatsAppGateway
     public function validSignature(string $rawBody, ?string $signatureHeader): bool;
 
     /**
-     * @return array{id: string}  Meta's message id (wamid...)
+     * @return array{id: string} Meta's message id (wamid...)
      *
      * @throws WhatsAppNotConfiguredException
      * @throws WhatsAppRequestFailedException
@@ -43,6 +49,17 @@ interface WhatsAppGateway
      * @throws WhatsAppRequestFailedException
      */
     public function sendTemplate(string $toWaId, string $name, string $language, array $bodyParams = []): array;
+
+    /**
+     * A photo or video by public HTTPS link (Meta downloads it).
+     *
+     * @param  'image'|'video'  $kind
+     * @return array{id: string}
+     *
+     * @throws WhatsAppNotConfiguredException
+     * @throws WhatsAppRequestFailedException
+     */
+    public function sendMedia(string $toWaId, string $kind, string $link, ?string $caption = null): array;
 
     /** Tells Meta an inbound message was read (blue ticks for the customer). Best-effort. */
     public function markRead(string $waMessageId): void;

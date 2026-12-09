@@ -7,5 +7,5 @@ use App\Modules\WhatsApp\Domain\Models\Conversation;
 
 interface ConversationRepositoryInterface extends RepositoryInterface
 {
-    public function findByWaId(string $waId): ?Conversation;
+    public function findByWaId(string $waId, ?string $businessNumber = null): ?Conversation;
 }

@@ -42,7 +42,7 @@ class WhatsAppMessenger
      */
     public function sendText(Conversation $conversation, string $body, MessageSenderType $sender, ?User $user = null): Message
     {
-        $this->ensureConfigured();
+        $this->ensureConfigured($conversation);
 
         if (! $conversation->isWindowOpen()) {
             throw ConversationWindowClosedException::make();
@@ -53,7 +53,7 @@ class WhatsAppMessenger
             ['type' => 'text', 'body' => $body, 'payload' => null],
             $sender,
             $user,
-            fn () => $this->gateway->sendText($conversation->wa_id, $body),
+            fn () => $this->gatewayFor($conversation)->sendText($conversation->wa_id, $body),
         );
     }
 
@@ -68,7 +68,7 @@ class WhatsAppMessenger
      */
     public function sendTemplate(Conversation $conversation, string $name, string $language, array $params, MessageSenderType $sender, ?User $user = null): Message
     {
-        $this->ensureConfigured();
+        $this->ensureConfigured($conversation);
 
         return $this->deliver(
             $conversation,
@@ -79,8 +79,46 @@ class WhatsAppMessenger
             ],
             $sender,
             $user,
-            fn () => $this->gateway->sendTemplate($conversation->wa_id, $name, $language, $params),
+            fn () => $this->gatewayFor($conversation)->sendTemplate($conversation->wa_id, $name, $language, $params),
         );
+    }
+
+    /**
+     * A photo or video (public HTTPS link Meta downloads), optionally with a
+     * caption - like free text, only within the 24h window.
+     *
+     * @param  'image'|'video'  $kind
+     * @param  array<string, mixed>  $media  What the back-office needs to show it again (kind, source, ref, preview_url).
+     *
+     * @throws WhatsAppNotConfiguredException
+     * @throws ConversationWindowClosedException
+     * @throws WhatsAppRequestFailedException
+     */
+    public function sendMedia(Conversation $conversation, string $kind, string $link, ?string $caption, array $media, MessageSenderType $sender, ?User $user = null): Message
+    {
+        $this->ensureConfigured($conversation);
+
+        if (! $conversation->isWindowOpen()) {
+            throw ConversationWindowClosedException::make();
+        }
+
+        return $this->deliver(
+            $conversation,
+            [
+                'type' => $kind,
+                'body' => (string) ($caption ?? ''),
+                'payload' => ['link' => $link, 'caption' => $caption, 'media' => $media],
+            ],
+            $sender,
+            $user,
+            fn () => $this->gatewayFor($conversation)->sendMedia($conversation->wa_id, $kind, $link, $caption),
+        );
+    }
+
+    /** Replies go out from the number the customer wrote to. */
+    private function gatewayFor(Conversation $conversation): WhatsAppGateway
+    {
+        return $this->gateway->using($conversation->business_phone_number_id);
     }
 
     /**
@@ -132,13 +170,13 @@ class WhatsAppMessenger
     {
         $this->conversations->update($conversation, [
             'last_message_at' => now(),
-            'last_message_preview' => Str::limit($content['body'], 100),
+            'last_message_preview' => Str::limit($content['body'] !== '' ? $content['body'] : '['.$content['type'].']', 100),
         ]);
     }
 
-    private function ensureConfigured(): void
+    private function ensureConfigured(Conversation $conversation): void
     {
-        if (! $this->gateway->isConfigured()) {
+        if (! $this->gatewayFor($conversation)->isConfigured()) {
             throw WhatsAppNotConfiguredException::make();
         }
     }

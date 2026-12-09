@@ -31,6 +31,7 @@ class InboundWebhookProcessor
         private readonly ConversationService $conversationService,
         private readonly ConversationRepositoryInterface $conversations,
         private readonly MessageRepositoryInterface $messages,
+        private readonly BusinessNumbers $numbers,
     ) {}
 
     /**
@@ -47,8 +48,9 @@ class InboundWebhookProcessor
                 $value = $change['value'] ?? [];
                 $phoneNumberId = $value['metadata']['phone_number_id'] ?? null;
 
-                // The app may be subscribed for several numbers; only handle ours.
-                if ($this->gateway->phoneNumberId() !== null && $phoneNumberId !== $this->gateway->phoneNumberId()) {
+                // The app may be subscribed for several numbers; only handle ours
+                // (the configured one and the commercials' linked numbers).
+                if ($this->gateway->phoneNumberId() !== null && ! $this->numbers->isKnown($phoneNumberId)) {
                     Log::info('whatsapp.webhook.ignored_other_number', ['phone_number_id' => $phoneNumberId]);
 
                     continue;
@@ -58,7 +60,7 @@ class InboundWebhookProcessor
                     ->mapWithKeys(fn (array $c) => [(string) ($c['wa_id'] ?? '') => $c['profile']['name'] ?? null]);
 
                 foreach ($value['messages'] ?? [] as $raw) {
-                    $this->storeInbound($raw, $names->all());
+                    $this->storeInbound($raw, $names->all(), is_string($phoneNumberId) ? $phoneNumberId : null);
                 }
 
                 foreach ($value['statuses'] ?? [] as $raw) {
@@ -72,7 +74,7 @@ class InboundWebhookProcessor
      * @param  array<string, mixed>  $raw
      * @param  array<string, ?string>  $names
      */
-    private function storeInbound(array $raw, array $names): void
+    private function storeInbound(array $raw, array $names, ?string $businessNumber = null): void
     {
         $waMessageId = $raw['id'] ?? null;
         $from = preg_replace('/\D/', '', (string) ($raw['from'] ?? ''));
@@ -85,7 +87,7 @@ class InboundWebhookProcessor
             return; // duplicate delivery
         }
 
-        $conversation = $this->conversationService->findOrCreate($from, $names[$from] ?? null);
+        $conversation = $this->conversationService->findOrCreate($from, $names[$from] ?? null, null, $businessNumber);
         $type = (string) ($raw['type'] ?? 'unsupported');
         [$body, $payload] = $this->extract($type, $raw);
         $occurredAt = isset($raw['timestamp']) ? Carbon::createFromTimestamp((int) $raw['timestamp']) : now();

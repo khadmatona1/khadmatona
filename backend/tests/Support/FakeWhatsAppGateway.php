@@ -46,6 +46,31 @@ class FakeWhatsAppGateway implements WhatsAppGateway
         return $this->phoneNumberId;
     }
 
+    /** The business number the last send went out from (null = default). */
+    public ?string $sentFrom = null;
+
+    /** @var array<int, array{to: string, kind: string, link: string, caption: ?string, from: ?string}> */
+    public array $mediaSent = [];
+
+    private ?string $sender = null;
+
+    public function using(?string $phoneNumberId): static
+    {
+        // Same object (tests inspect it), remembering the sender for the next send.
+        $this->sender = $phoneNumberId;
+
+        return $this;
+    }
+
+    public function sendMedia(string $toWaId, string $kind, string $link, ?string $caption = null): array
+    {
+        $this->guard();
+        $this->sentFrom = $this->sender;
+        $this->mediaSent[] = ['to' => $toWaId, 'kind' => $kind, 'link' => $link, 'caption' => $caption, 'from' => $this->sender];
+
+        return ['id' => 'wamid.FAKE'.++$this->counter];
+    }
+
     public function verifyToken(): ?string
     {
         return 'verify-me';
@@ -59,6 +84,7 @@ class FakeWhatsAppGateway implements WhatsAppGateway
     public function sendText(string $toWaId, string $body): array
     {
         $this->guard();
+        $this->sentFrom = $this->sender;
         $this->texts[] = ['to' => $toWaId, 'body' => $body];
 
         return ['id' => 'wamid.FAKE'.++$this->counter];
