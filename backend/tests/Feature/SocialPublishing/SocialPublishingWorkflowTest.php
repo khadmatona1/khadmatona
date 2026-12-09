@@ -369,6 +369,20 @@ test('a forged or reused OAuth state is refused', function () {
     Http::assertNothingSent();
 });
 
+test('an OAuth state read back as a string (Redis) still matches its Admin', function () {
+    config(['services.meta_social.app_id' => 'APP', 'services.meta_social.app_secret' => 'SHH']);
+    Http::fake([
+        'graph.facebook.com/*/oauth/access_token*' => Http::sequence()->push(['access_token' => 'short'])->push(['access_token' => 'long']),
+        'graph.facebook.com/*/me/accounts*' => Http::response(['data' => []]),
+    ]);
+    $this->actingAs($this->admin);
+
+    // RedisStore stores numbers raw and returns them as strings.
+    \Illuminate\Support\Facades\Cache::put('social.oauth.state.'.hash('sha256', 'redis-state'), (string) $this->admin->id, 600);
+
+    $this->postJson('/api/v1/social/connection/callback', ['code' => 'c', 'state' => 'redis-state'])->assertOk();
+});
+
 test('connecting without app credentials reports not configured', function () {
     config(['services.meta_social.app_id' => null, 'services.meta_social.app_secret' => null]);
 
