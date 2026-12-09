@@ -1,4 +1,4 @@
-export type PostType = "image" | "carousel" | "reel";
+export type PostType = "image" | "carousel" | "reel" | "story";
 export type PostStatus = "draft" | "scheduled" | "publishing" | "published" | "failed";
 export type PostAction = "draft" | "schedule" | "publish_now";
 export type PostCrop = "4:5" | "1:1";

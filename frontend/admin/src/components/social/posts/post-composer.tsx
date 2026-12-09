@@ -19,6 +19,7 @@ const TYPES: { id: PostType; label: string; help: string }[] = [
   { id: "image", label: "Photo", help: "1 image" },
   { id: "carousel", label: "Carrousel", help: "2 à 10 images" },
   { id: "reel", label: "Reel", help: "1 vidéo verticale" },
+  { id: "story", label: "Story", help: "1 photo ou 1 vidéo" },
 ];
 
 const MAX_CAPTION = 2200;
@@ -73,14 +74,17 @@ export function PostComposer({ postId }: { postId?: number }) {
 
   const hashtags = (caption.match(/#[\p{L}\p{N}_]+/gu) ?? []).length;
   const editable = !existing || ["draft", "scheduled", "failed"].includes(existing.status);
-  const accept = type === "reel" ? "video/mp4,video/quicktime" : "image/jpeg,image/png,image/webp";
+  const IMAGES = "image/jpeg,image/png,image/webp";
+  const VIDEOS = "video/mp4,video/quicktime";
+  const accept = type === "reel" ? VIDEOS : type === "story" ? `${IMAGES},${VIDEOS}` : IMAGES;
+  const isStory = type === "story";
   const slotsLeft = maxMedia(type) - media.length - uploads.length;
 
   function changeType(next: PostType) {
     if (next === type) return;
-    const wantsVideo = next === "reel";
-    // Keep what still fits the new type.
-    setMedia((current) => current.filter((item) => (item.kind === "video") === wantsVideo).slice(0, maxMedia(next)));
+    // Keep what still fits the new type (a Story takes a photo or a video).
+    const fits = (item: PostMedia) => next === "story" || (item.kind === "video") === (next === "reel");
+    setMedia((current) => current.filter(fits).slice(0, maxMedia(next)));
     setType(next);
   }
 
@@ -89,7 +93,7 @@ export function PostComposer({ postId }: { postId?: number }) {
     const picked = Array.from(files).slice(0, Math.max(0, slotsLeft));
     for (const file of picked) {
       const isVideo = file.type.startsWith("video/");
-      if (isVideo !== (type === "reel")) { modal.error(type === "reel" ? "Un Reel se fait avec une vidéo." : "Ce type de post se fait avec des images."); continue; }
+      if (type !== "story" && isVideo !== (type === "reel")) { modal.error(type === "reel" ? "Un Reel se fait avec une vidéo." : "Ce type de post se fait avec des images."); continue; }
       if (file.size > (isVideo ? MAX_VIDEO_BYTES : MAX_IMAGE_BYTES)) { modal.error(`${file.name} est trop lourd (max ${isVideo ? "100" : "8"} Mo).`); continue; }
 
       const id = `${file.name}-${Date.now()}-${Math.random()}`;
@@ -120,7 +124,7 @@ export function PostComposer({ postId }: { postId?: number }) {
     setError(null);
     setSaving(action);
     const values = {
-      type, caption, crop, media, action,
+      type, caption: isStory ? "" : caption, crop, media, action,
       scheduled_at: action === "schedule" ? moroccoLocalToIso(scheduledAt) : null,
     };
     try {
@@ -167,7 +171,7 @@ export function PostComposer({ postId }: { postId?: number }) {
         <fieldset disabled={!editable || saving !== null} className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
           <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
             <h2 className="text-base font-semibold text-text">1. Type de publication</h2>
-            <div role="radiogroup" aria-label="Type" className="grid grid-cols-3 gap-2.5">
+            <div role="radiogroup" aria-label="Type" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {TYPES.map((option) => (
                 <button key={option.id} type="button" role="radio" aria-checked={type === option.id} onClick={() => changeType(option.id)}
                   className={clsx("flex min-h-11 flex-col items-start gap-0.5 rounded-xl px-3.5 py-3 text-start", type === option.id ? "border-2 border-gold-primary bg-gold-primary/10" : "border border-border hover:border-gold-primary")}>
@@ -181,7 +185,7 @@ export function PostComposer({ postId }: { postId?: number }) {
           <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-semibold text-text">2. Médias</h2>
-              {type !== "reel" && (
+              {type !== "reel" && !isStory && (
                 <label className="flex items-center gap-2 text-sm text-text-muted">
                   Cadrage
                   <select value={crop} onChange={(e) => setCrop(e.target.value as PostCrop)} className="min-h-10 rounded-md border border-border-strong bg-surface px-2 text-text">
@@ -225,7 +229,9 @@ export function PostComposer({ postId }: { postId?: number }) {
               <input ref={fileInput} type="file" accept={accept} multiple={type === "carousel"} className="hidden" onChange={(e) => addFiles(e.target.files)} />
             </div>
             <p className="text-xs text-text-muted">
-              {type === "reel"
+              {isStory
+                ? "Une photo (recadrée en plein écran 9:16) ou une vidéo MP4 verticale de 3 à 60 secondes. Une Story disparaît après 24 h."
+                : type === "reel"
                 ? "Vidéo MP4 verticale (9:16), 3 à 90 secondes, 100 Mo max."
                 : "JPG, PNG ou WebP jusqu'à 8 Mo. Les images sont recadrées au format choisi."}
               {type === "carousel" && " Utilisez les flèches pour changer l'ordre."}
@@ -234,6 +240,9 @@ export function PostComposer({ postId }: { postId?: number }) {
 
           <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-5">
             <h2 className="text-base font-semibold text-text"><label htmlFor="post-caption">3. Légende</label></h2>
+            {isStory ? (
+              <p className="text-sm text-text-muted">Instagram n&apos;affiche pas de légende sur une Story : mettez le texte directement dans l&apos;image ou la vidéo.</p>
+            ) : (<>
             <textarea id="post-caption" rows={7} value={caption} maxLength={MAX_CAPTION} onChange={(e) => setCaption(e.target.value)}
               placeholder="Décrivez le bien ou le message, puis ajoutez vos hashtags…"
               className="w-full resize-y rounded-xl border border-border-strong bg-surface p-3 text-sm leading-relaxed text-text" />
@@ -241,6 +250,7 @@ export function PostComposer({ postId }: { postId?: number }) {
               <span className={hashtags > MAX_HASHTAGS ? "font-semibold text-red-600" : "text-text-muted"}>{hashtags} hashtag{hashtags > 1 ? "s" : ""} / {MAX_HASHTAGS} max</span>
               <span className="text-text-muted">{caption.length} / {MAX_CAPTION} caractères</span>
             </div>
+            </>)}
           </section>
 
           <section className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
@@ -286,19 +296,21 @@ export function PostComposer({ postId }: { postId?: number }) {
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-ink text-sm font-bold text-gold-secondary">K</span>
               <span className="text-sm font-semibold text-text">khadmatona</span>
             </div>
-            <div className={clsx("relative w-full bg-surface-muted", type === "reel" ? "aspect-[9/14]" : crop === "1:1" ? "aspect-square" : "aspect-[4/5]")}>
+            <div className={clsx("relative w-full bg-surface-muted", type === "reel" || isStory ? "aspect-[9/16]" : crop === "1:1" ? "aspect-square" : "aspect-[4/5]")}>
               {firstPreview
                 // eslint-disable-next-line @next/next/no-img-element -- Cloudinary thumbnail
                 ? <img src={firstPreview} alt="" className="h-full w-full object-cover" />
                 : <span className="flex h-full items-center justify-center text-xs text-text-muted">Ajoutez un média</span>}
               <span className="absolute end-2.5 top-2.5 rounded-lg bg-ink/70 px-2 py-0.5 text-xs text-white">
-                {type === "reel" ? "Reel" : type === "carousel" ? `1/${Math.max(media.length, 1)}` : "Photo"}
+                {type === "reel" ? "Reel" : isStory ? "Story" : type === "carousel" ? `1/${Math.max(media.length, 1)}` : "Photo"}
               </span>
             </div>
-            <p className="px-3.5 py-3 text-sm leading-snug whitespace-pre-line text-text">
-              <strong>khadmatona</strong> {caption.length > 160 ? `${caption.slice(0, 160)}… ` : caption}
-              {caption.length > 160 && <span className="text-text-muted">plus</span>}
-            </p>
+            {!isStory && (
+              <p className="px-3.5 py-3 text-sm leading-snug whitespace-pre-line text-text">
+                <strong>khadmatona</strong> {caption.length > 160 ? `${caption.slice(0, 160)}… ` : caption}
+                {caption.length > 160 && <span className="text-text-muted">plus</span>}
+              </p>
+            )}
           </div>
           <p className="rounded-xl bg-gold-primary/10 p-3 text-xs leading-relaxed text-text">
             Le post est publié automatiquement sur le compte Instagram connecté par l&apos;Admin. Vous pouvez le modifier ou le supprimer jusqu&apos;à l&apos;heure prévue.

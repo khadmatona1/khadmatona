@@ -174,6 +174,18 @@ class MetaGraphApiClient implements MetaGraphClient
         return $this->requireString($response, 'id', 'instagram_create_container');
     }
 
+    public function createStoryContainer(string $igUserId, string $token, string $mediaUrl, bool $isVideo): string
+    {
+        $payload = ['media_type' => 'STORIES', $isVideo ? 'video_url' : 'image_url' => $mediaUrl];
+
+        $response = $this->send(
+            fn (PendingRequest $http) => $http->withToken($token)->asForm()->post($this->url("{$igUserId}/media"), $payload),
+            'instagram_create_container',
+        );
+
+        return $this->requireString($response, 'id', 'instagram_create_container');
+    }
+
     public function mediaPermalink(string $mediaId, string $token): ?string
     {
         try {

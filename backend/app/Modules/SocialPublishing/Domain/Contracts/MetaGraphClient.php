@@ -56,6 +56,9 @@ interface MetaGraphClient
     /** A Reel (media_type REELS) or a carousel video item (media_type VIDEO). Meta fetches the MP4 itself. */
     public function createVideoContainer(string $igUserId, string $token, string $videoUrl, ?string $caption, bool $isCarouselItem): string;
 
+    /** A Story (media_type STORIES): one photo or one video, no caption. Meta fetches the file itself. */
+    public function createStoryContainer(string $igUserId, string $token, string $mediaUrl, bool $isVideo): string;
+
     /** The public instagram.com link of a published media, or null if Meta doesn't return it. */
     public function mediaPermalink(string $mediaId, string $token): ?string;
 }

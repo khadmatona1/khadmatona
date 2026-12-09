@@ -140,7 +140,9 @@ class SocialPostPublisher
         $igUserId = $account->external_id;
         $token = $account->access_token;
         $caption = (string) $post->caption;
-        $urls = array_map(fn (array $item) => $this->media->publishUrl($item, $post->crop), $post->media);
+        // A Story is always full screen, whatever crop the post carries.
+        $crop = $post->type === PostType::Story ? '9:16' : $post->crop;
+        $urls = array_map(fn (array $item) => $this->media->publishUrl($item, $crop), $post->media);
 
         if ($urls === []) {
             throw PublishFailure::permanent('no_media');
@@ -149,6 +151,7 @@ class SocialPostPublisher
         return match ($post->type) {
             PostType::Reel => $this->meta->createVideoContainer($igUserId, $token, $urls[0], $caption, false),
             PostType::Image => $this->meta->createImageContainer($igUserId, $token, $urls[0], $caption, false),
+            PostType::Story => $this->meta->createStoryContainer($igUserId, $token, $urls[0], $post->media[0]['kind'] === 'video'),
             PostType::Carousel => $this->meta->createCarouselContainer(
                 $igUserId,
                 $token,

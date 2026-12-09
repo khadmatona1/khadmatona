@@ -34,6 +34,7 @@ return [
         'media_rule_image' => 'Un post Photo contient exactement une image.',
         'media_rule_carousel' => 'Un carrousel contient de 2 à 10 images.',
         'media_rule_reel' => 'Un Reel contient exactement une vidéo.',
+        'media_rule_story' => 'Une Story contient exactement une photo ou une vidéo.',
         'no_media' => "Ce post n'a aucun média.",
         'processing_timeout' => "Instagram n'a pas fini de traiter la vidéo à temps. Réessayez, ou utilisez une vidéo plus courte (MP4, 90 s max).",
     ],

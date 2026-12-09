@@ -32,7 +32,7 @@ export const STATUS_DOT: Record<PostStatus, string> = {
   failed: "bg-red-600",
 };
 
-export const TYPE_LABELS: Record<PostType, string> = { image: "Photo", carousel: "Carrousel", reel: "Reel" };
+export const TYPE_LABELS: Record<PostType, string> = { image: "Photo", carousel: "Carrousel", reel: "Reel", story: "Story" };
 
 /** Admins, and collaborators the Admin ticked "Réseaux sociaux" for. */
 export function useCanPublishSocial(): boolean {
