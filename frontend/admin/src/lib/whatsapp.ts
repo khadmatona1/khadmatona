@@ -7,6 +7,9 @@ import type {
   RemindMode,
   StartConversationValues,
   WhatsAppNumber,
+  ConversationNote,
+  BlacklistEntry,
+  TeamAgentStats,
   WhatsAppConversation,
   WhatsAppMessage,
   WhatsAppStatus,
@@ -30,6 +33,7 @@ export interface ListConversationsParams {
   leadId?: number | string;
   crmStatus?: CrmStatus | CrmStatus[];
   assignedUserId?: number | string;
+  tag?: string;
 }
 
 export async function listConversations(
@@ -44,6 +48,7 @@ export async function listConversations(
     query.set("filter[crm_status]", Array.isArray(params.crmStatus) ? params.crmStatus.join(",") : params.crmStatus);
   }
   if (params.assignedUserId) query.set("filter[assigned_user_id]", String(params.assignedUserId));
+  if (params.tag) query.set("filter[tag]", params.tag);
 
   const envelope = await api.getWithMeta<WhatsAppConversation[]>(`${BASE}/conversations?${query.toString()}`);
 
@@ -256,4 +261,68 @@ export function saveWhatsAppNumber(
 
 export function deleteWhatsAppNumber(id: number): Promise<void> {
   return api.delete<void>(`${BASE}/numbers/${id}`);
+}
+
+/* ---------- CRM extras ---------- */
+
+export function updateConversationDetails(id: number, values: { tags?: string[]; property_id?: number | null }): Promise<WhatsAppConversation> {
+  return api.put<WhatsAppConversation>(`${BASE}/conversations/${id}/details`, values);
+}
+
+export function listCrmTags(): Promise<{ tag: string; count: number }[]> {
+  return api.get<{ tag: string; count: number }[]>(`${BASE}/crm/tags`);
+}
+
+export function listNotes(conversationId: number): Promise<ConversationNote[]> {
+  return api.get<ConversationNote[]>(`${BASE}/conversations/${conversationId}/notes`);
+}
+
+export function addNote(conversationId: number, body: string): Promise<ConversationNote> {
+  return api.post<ConversationNote>(`${BASE}/conversations/${conversationId}/notes`, { body });
+}
+
+export function deleteNote(id: number): Promise<void> {
+  return api.delete<void>(`${BASE}/notes/${id}`);
+}
+
+export function blockConversation(id: number, reason?: string): Promise<WhatsAppConversation> {
+  return api.post<WhatsAppConversation>(`${BASE}/conversations/${id}/block`, { reason: reason || null });
+}
+
+export function listBlacklist(): Promise<BlacklistEntry[]> {
+  return api.get<BlacklistEntry[]>(`${BASE}/blacklist`);
+}
+
+export function unblockNumber(entryId: number): Promise<void> {
+  return api.delete<void>(`${BASE}/blacklist/${entryId}`);
+}
+
+export function searchCrmProperties(search: string): Promise<{ id: number; title: string }[]> {
+  return api.get<{ id: number; title: string }[]>(`${BASE}/crm/properties?search=${encodeURIComponent(search)}`);
+}
+
+export function sendPropertyCard(conversationId: number, propertyId: number): Promise<WhatsAppMessage[]> {
+  return api.post<WhatsAppMessage[]>(`${BASE}/conversations/${conversationId}/property-card`, { property_id: propertyId });
+}
+
+export function getTeamStats(days = 30): Promise<{ days: number; agents: TeamAgentStats[] }> {
+  return api.get<{ days: number; agents: TeamAgentStats[] }>(`${BASE}/crm/team?days=${days}`);
+}
+
+/** Downloads the CSV (opens in Excel) with the session cookie. */
+export async function downloadCrmExport(filters: { assignedUserId?: string; crmStatus?: string } = {}): Promise<void> {
+  const query = new URLSearchParams();
+  if (filters.assignedUserId) query.set("assigned_user_id", filters.assignedUserId);
+  if (filters.crmStatus) query.set("crm_status", filters.crmStatus);
+  const response = await fetch(`${BASE}/crm/export?${query.toString()}`, { credentials: "include", headers: { Accept: "text/csv" } });
+  if (!response.ok) throw new Error("L’export a échoué.");
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `crm-whatsapp-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }

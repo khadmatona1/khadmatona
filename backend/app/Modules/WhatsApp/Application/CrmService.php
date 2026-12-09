@@ -85,7 +85,7 @@ class CrmService
      */
     public function counts(?User $user, ?int $assignedUserId = null): array
     {
-        $rows = Conversation::query()->visibleTo($user)
+        $rows = Conversation::query()->visibleTo($user)->whereNull('blocked_at')
             ->when($assignedUserId, fn (Builder $q) => $q->where('assigned_user_id', $assignedUserId))
             ->selectRaw('crm_status, COUNT(*) as n')->groupBy('crm_status')->pluck('n', 'crm_status');
 

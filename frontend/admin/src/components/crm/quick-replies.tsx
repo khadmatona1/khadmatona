@@ -245,7 +245,8 @@ export function QuickReplyBar({
               disabled={disabled || sending !== null}
               onClick={() => send(reply)}
               title={reply.body ?? reply.label}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-border bg-surface-muted px-3 text-xs font-semibold text-text hover:border-border-strong disabled:opacity-50"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border px-3 text-xs font-bold text-[#1A1D23] transition-colors hover:brightness-95 disabled:opacity-60"
+              style={{ background: `${color}1F`, borderColor: `${color}66` }}
             >
               <span className="h-2 w-2 rounded-full" style={{ background: color }} aria-hidden="true" />
               {sending === reply.id ? "Envoi…" : reply.label}

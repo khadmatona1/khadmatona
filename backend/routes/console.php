@@ -22,6 +22,7 @@ Schedule::command('social:publish-due')->everyMinute()->withoutOverlapping();
 
 // WhatsApp CRM: "Reporté" conversations remind their commercial (the day before by default).
 Schedule::command('whatsapp:remind-callbacks')->everyMinute()->withoutOverlapping();
+Schedule::command('whatsapp:alert-unanswered')->everyFiveMinutes()->withoutOverlapping();
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

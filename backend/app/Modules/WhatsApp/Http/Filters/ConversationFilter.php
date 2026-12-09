@@ -14,7 +14,14 @@ class ConversationFilter extends BaseQueryFilter
     {
         // Admin sees every thread; a Commercial/SeniorCommercial only the
         // ones assigned to them (defense-in-depth: the routes already require one of those roles).
-        return Conversation::query()->visibleTo($this->request->user());
+        $query = Conversation::query()->visibleTo($this->request->user());
+
+        // Blocked numbers (blacklist) leave the inbox; an Admin can list them with filter[blocked]=1.
+        $blocked = filter_var($this->request->input('filter.blocked'), FILTER_VALIDATE_BOOLEAN);
+
+        return $blocked && $this->request->user()?->hasRole('Admin')
+            ? $query->whereNotNull('blocked_at')
+            : $query->whereNull('blocked_at');
     }
 
     /**
@@ -29,6 +36,12 @@ class ConversationFilter extends BaseQueryFilter
             AllowedFilter::callback('crm_status', function ($query, $value) {
                 $values = array_values(array_intersect((array) $value, CrmStatus::values()));
                 $query->whereIn('crm_status', $values === [] ? ['-'] : $values);
+            }),
+            AllowedFilter::callback('blocked', fn () => null),
+            AllowedFilter::callback('tag', function ($query, $value) {
+                foreach ((array) $value as $tag) {
+                    $query->whereJsonContains('tags', (string) $tag);
+                }
             }),
             AllowedFilter::callback('unread', function ($query, $value) {
                 if (filter_var($value, FILTER_VALIDATE_BOOLEAN)) {

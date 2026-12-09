@@ -2,6 +2,7 @@
 
 namespace App\Modules\WhatsApp;
 
+use App\Modules\WhatsApp\Application\Console\AlertUnansweredConversations;
 use App\Modules\WhatsApp\Application\Console\SendCallbackReminders;
 use App\Modules\WhatsApp\Application\Listeners\AttemptAutoReply;
 use App\Modules\WhatsApp\Application\Listeners\NotifyStaffOfInboundMessage;
@@ -11,7 +12,9 @@ use App\Modules\WhatsApp\Domain\Contracts\CustomerDirectory;
 use App\Modules\WhatsApp\Domain\Contracts\MessageRepositoryInterface;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
 use App\Modules\WhatsApp\Domain\Events\WhatsAppMessageReceived;
+use App\Modules\WhatsApp\Domain\Models\BlacklistedNumber;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
+use App\Modules\WhatsApp\Domain\Models\ConversationNote;
 use App\Modules\WhatsApp\Domain\Models\QuickReply;
 use App\Modules\WhatsApp\Domain\Models\WhatsAppNumber;
 use App\Modules\WhatsApp\Http\Middleware\VerifyMetaSignature;
@@ -59,6 +62,8 @@ class WhatsAppServiceProvider extends ServiceProvider
         Gate::policy(Conversation::class, ConversationPolicy::class);
         Route::model('quickReply', QuickReply::class);
         Route::model('number', WhatsAppNumber::class);
+        Route::model('note', ConversationNote::class);
+        Route::model('entry', BlacklistedNumber::class);
 
         $router->aliasMiddleware('whatsapp.signature', VerifyMetaSignature::class);
 
@@ -66,7 +71,7 @@ class WhatsAppServiceProvider extends ServiceProvider
         Event::listen(WhatsAppMessageReceived::class, AttemptAutoReply::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendCallbackReminders::class]);
+            $this->commands([SendCallbackReminders::class, AlertUnansweredConversations::class]);
         }
 
         // Meta delivers from a shared pool and can burst (a status callback

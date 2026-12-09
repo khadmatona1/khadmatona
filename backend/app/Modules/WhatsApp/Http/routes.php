@@ -2,6 +2,7 @@
 
 use App\Modules\WhatsApp\Http\Controllers\ConversationController;
 use App\Modules\WhatsApp\Http\Controllers\CrmController;
+use App\Modules\WhatsApp\Http\Controllers\CrmExtrasController;
 use App\Modules\WhatsApp\Http\Controllers\MessageController;
 use App\Modules\WhatsApp\Http\Controllers\MessageMediaController;
 use App\Modules\WhatsApp\Http\Controllers\NumberController;
@@ -52,6 +53,16 @@ Route::middleware(['auth:sanctum', 'role:Admin|Commercial|SeniorCommercial'])->p
     Route::delete('/quick-replies/{quickReply}', [QuickReplyController::class, 'destroy'])->whereNumber('quickReply');
     Route::post('/conversations/{conversation}/quick-replies/{quickReply}', [QuickReplyController::class, 'send'])
         ->whereNumber('quickReply')->middleware('throttle:30,1');
+
+    // CRM extras: tags, linked property (+ its card), internal notes, spam blocking.
+    Route::put('/conversations/{conversation}/details', [CrmExtrasController::class, 'updateDetails'])->middleware('throttle:60,1');
+    Route::get('/crm/tags', [CrmExtrasController::class, 'tags']);
+    Route::get('/conversations/{conversation}/notes', [CrmExtrasController::class, 'notes']);
+    Route::post('/conversations/{conversation}/notes', [CrmExtrasController::class, 'storeNote'])->middleware('throttle:60,1');
+    Route::delete('/notes/{note}', [CrmExtrasController::class, 'destroyNote'])->whereNumber('note');
+    Route::post('/conversations/{conversation}/block', [CrmExtrasController::class, 'block'])->middleware('throttle:30,1');
+    Route::get('/crm/properties', [CrmExtrasController::class, 'properties']);
+    Route::post('/conversations/{conversation}/property-card', [CrmExtrasController::class, 'sendProperty'])->middleware('throttle:30,1');
 });
 
 Route::middleware(['auth:sanctum', 'role:Admin'])->prefix('whatsapp')->group(function () {
@@ -62,4 +73,9 @@ Route::middleware(['auth:sanctum', 'role:Admin'])->prefix('whatsapp')->group(fun
     Route::post('/numbers', [NumberController::class, 'store']);
     Route::put('/numbers/{number}', [NumberController::class, 'update'])->whereNumber('number');
     Route::delete('/numbers/{number}', [NumberController::class, 'destroy'])->whereNumber('number');
+
+    Route::get('/crm/team', [CrmExtrasController::class, 'team']);
+    Route::get('/crm/export', [CrmExtrasController::class, 'export'])->middleware('throttle:10,1');
+    Route::get('/blacklist', [CrmExtrasController::class, 'blacklist']);
+    Route::delete('/blacklist/{entry}', [CrmExtrasController::class, 'unblock'])->whereNumber('entry');
 });

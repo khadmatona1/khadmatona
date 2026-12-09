@@ -27,6 +27,10 @@ export interface WhatsAppConversation {
   remind_mode: RemindMode | null;
   remind_at: string | null;
   callback_note: string | null;
+  tags?: string[];
+  property_id?: number | null;
+  property_title?: string | null;
+  blocked_at?: string | null;
   created_at: string;
 }
 
@@ -114,4 +118,31 @@ export interface StartConversationValues {
   templateName?: string;
   templateLanguage?: string;
   params?: string[];
+}
+
+export interface ConversationNote {
+  id: number;
+  body: string;
+  author: string | null;
+  can_delete: boolean;
+  created_at: string;
+}
+
+export interface BlacklistEntry {
+  id: number;
+  wa_id: string;
+  reason: string | null;
+  contact_name: string | null;
+  blocked_by: string | null;
+  created_at: string;
+}
+
+export interface TeamAgentStats {
+  user_id: number;
+  name: string;
+  conversations: number;
+  statuses: Record<CrmStatus, number>;
+  avg_first_reply_minutes: number | null;
+  replied_within_15: number | null;
+  waiting_now: number;
 }
