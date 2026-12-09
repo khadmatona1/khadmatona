@@ -130,7 +130,7 @@ class MetaConnectionService
     public function status(): array
     {
         $c = $this->connection();
-        $required = ['ads_management', 'ads_read', 'business_management', 'pages_show_list', 'leads_retrieval', 'whatsapp_business_management', 'pages_manage_ads'];
+        $required = MetaAdsClient::scopes();
 
         return [
             'configured' => $this->meta->isConfigured(),

@@ -16,10 +16,20 @@ use Illuminate\Support\Facades\Log;
 class MetaAdsClient
 {
     /** Permissions the module asks for in the Facebook login. */
-    public const SCOPES = [
-        'ads_management', 'ads_read', 'business_management', 'pages_show_list', 'pages_read_engagement',
-        'pages_manage_ads', 'pages_manage_metadata', 'leads_retrieval', 'whatsapp_business_management', 'instagram_basic',
-    ];
+    /**
+     * Permissions asked at Facebook Login. Meta rejects the whole dialog when one scope is not
+     * enabled on the app (use cases), so the list is configurable: META_ADS_SCOPES adds e.g.
+     * leads_retrieval or whatsapp_business_management once those use cases are added to the app.
+     */
+    public const DEFAULT_SCOPES = 'ads_management,ads_read,business_management,pages_show_list,pages_read_engagement';
+
+    /** @return list<string> */
+    public static function scopes(): array
+    {
+        $raw = (string) (config('services.meta_social.ads_scopes') ?: self::DEFAULT_SCOPES);
+
+        return array_values(array_filter(array_map('trim', explode(',', $raw))));
+    }
 
     public function isConfigured(): bool
     {
@@ -33,7 +43,7 @@ class MetaAdsClient
             'redirect_uri' => $redirectUri,
             'state' => $state,
             'response_type' => 'code',
-            'scope' => implode(',', self::SCOPES),
+            'scope' => implode(',', self::scopes()),
         ]);
     }
 

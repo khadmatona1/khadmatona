@@ -100,6 +100,9 @@ beforeEach(function () {
 });
 
 test('the admin connects Meta with a system token and sees accounts, assets and permissions', function () {
+    // Only the scopes enabled on the Meta app are asked and listed (META_ADS_SCOPES).
+    expect(\App\Modules\AdsManager\Infrastructure\MetaAdsClient::scopes())->not->toContain('leads_retrieval');
+    config(['services.meta_social.ads_scopes' => 'ads_management, ads_read,leads_retrieval']);
     $this->actingAs($this->buyer)->postJson('/api/v1/ads/connection/token', ['access_token' => str_repeat('t', 40)])->assertStatus(403);
     ($this->connect)();
 
