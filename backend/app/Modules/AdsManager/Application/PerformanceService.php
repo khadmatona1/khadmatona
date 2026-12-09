@@ -97,6 +97,9 @@ class PerformanceService
             'negotiations' => $prospects->filter(fn ($p) => in_array($p->status, ['negotiation', 'converted'], true))->count(),
             'converted' => $prospects->whereNotNull('converted_at')->count(),
             'revenue_cents' => (int) $prospects->whereNotNull('converted_at')->sum('revenue_cents'),
+            // Where the commercials put these conversations in the WhatsApp CRM (nouveau, pas_de_reponse_1, ...).
+            'crm' => $conversationIds->isEmpty() ? (object) [] : (object) DB::table('whatsapp_conversations')->whereIn('id', $conversationIds)
+                ->selectRaw('crm_status, COUNT(*) as n')->groupBy('crm_status')->pluck('n', 'crm_status')->map(fn ($n) => (int) $n)->all(),
         ];
     }
 
@@ -171,6 +174,7 @@ class PerformanceService
                     'spend_cents' => (int) ($s->spend ?? 0), 'spend_mad_cents' => $mad, 'conversations' => (int) ($s->conv ?? 0),
                     'impressions' => (int) ($s->imp ?? 0), 'clicks' => (int) ($s->clicks ?? 0),
                     'prospects' => $crm['prospects'], 'qualified' => $crm['qualified'], 'converted' => $crm['converted'], 'revenue_cents' => $crm['revenue_cents'],
+                    'disqualified' => $crm['disqualified'], 'messages_received' => $crm['messages_received'], 'crm' => $crm['crm'],
                     'cost_per_qualified_cents' => $crm['qualified'] ? (int) round($mad / $crm['qualified']) : null,
                     'roas' => $mad ? round($crm['revenue_cents'] / $mad, 2) : null,
                     'pending_requests' => ($pending[$c->id] ?? collect())->map(fn ($r) => ['id' => $r->id, 'type' => $r->type, 'payload' => $r->payload])->values()->all(),
@@ -208,6 +212,7 @@ class PerformanceService
                 'spend_mad_cents' => $mad, 'conversations' => $conv, 'impressions' => (int) $s->sum('imp'), 'clicks' => (int) $s->sum('clicks'),
                 'prospects' => $crm['prospects'], 'qualified' => $crm['qualified'], 'disqualified' => $crm['disqualified'],
                 'appointments' => $crm['appointments'], 'visits' => $crm['visits'], 'converted' => $crm['converted'], 'revenue_cents' => $crm['revenue_cents'],
+                'messages_received' => $crm['messages_received'], 'crm' => $crm['crm'],
                 'cost_per_message_cents' => $conv ? (int) round($mad / $conv) : null,
                 'cost_per_qualified_cents' => $cpq !== null ? (int) round($cpq) : null,
                 'qualification_rate' => $crm['prospects'] ? round($rate * 100, 1) : null,

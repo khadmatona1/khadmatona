@@ -4,6 +4,8 @@ namespace App\Modules\WhatsApp\Domain\Models;
 
 use App\Models\User;
 use App\Modules\WhatsApp\Database\Factories\ConversationFactory;
+use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -30,6 +32,7 @@ class Conversation extends Model
 
     protected $fillable = [
         'wa_id',
+        'business_phone_number_id',
         'phone',
         'contact_name',
         'lead_id',
@@ -40,6 +43,14 @@ class Conversation extends Model
         'last_message_at',
         'last_inbound_at',
         'last_message_preview',
+        'crm_status',
+        'crm_status_changed_at',
+        'disqualification_reason',
+        'callback_at',
+        'remind_mode',
+        'remind_at',
+        'reminded_at',
+        'callback_note',
     ];
 
     protected function casts(): array
@@ -49,12 +60,31 @@ class Conversation extends Model
             'unread_count' => 'integer',
             'last_message_at' => 'datetime',
             'last_inbound_at' => 'datetime',
+            'crm_status' => CrmStatus::class,
+            'crm_status_changed_at' => 'datetime',
+            'callback_at' => 'datetime',
+            'remind_at' => 'datetime',
+            'reminded_at' => 'datetime',
         ];
     }
 
     public function messages(): HasMany
     {
         return $this->hasMany(Message::class);
+    }
+
+    /** Admin sees every thread; a Commercial/SeniorCommercial only those assigned to them. */
+    public function scopeVisibleTo(Builder $query, ?User $user): Builder
+    {
+        if ($user?->hasRole('Admin')) {
+            return $query;
+        }
+
+        if ($user?->hasAnyRole(['Commercial', 'SeniorCommercial'])) {
+            return $query->where('assigned_user_id', $user->id);
+        }
+
+        return $query->whereRaw('1 = 0');
     }
 
     public function assignedUser(): BelongsTo

@@ -67,7 +67,7 @@ class ConversationController
         $conversation = $this->conversations->update($conversation, ['unread_count' => 0]);
 
         if ($latestInbound !== null) {
-            $this->gateway->markRead($latestInbound);
+            $this->gateway->using($conversation->business_phone_number_id)->markRead($latestInbound);
         }
 
         $request->user()->unreadNotifications()

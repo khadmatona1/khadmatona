@@ -13,8 +13,15 @@ class EloquentConversationRepository extends BaseRepository implements Conversat
         return Conversation::class;
     }
 
-    public function findByWaId(string $waId): ?Conversation
+    /**
+     * The thread with that customer on that business number; a thread from
+     * before numbers were tracked (no number) matches any of them.
+     */
+    public function findByWaId(string $waId, ?string $businessNumber = null): ?Conversation
     {
-        return Conversation::where('wa_id', $waId)->first();
+        return Conversation::where('wa_id', $waId)
+            ->where(fn ($q) => $q->where('business_phone_number_id', $businessNumber)->orWhereNull('business_phone_number_id'))
+            ->orderByRaw('business_phone_number_id is null')
+            ->first();
     }
 }

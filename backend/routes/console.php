@@ -20,6 +20,9 @@ Schedule::command('ads:sync')->everyThirtyMinutes()->withoutOverlapping();
 // Réseaux sociaux: publish the planned Instagram posts whose time has come.
 Schedule::command('social:publish-due')->everyMinute()->withoutOverlapping();
 
+// WhatsApp CRM: "Reporté" conversations remind their commercial (the day before by default).
+Schedule::command('whatsapp:remind-callbacks')->everyMinute()->withoutOverlapping();
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

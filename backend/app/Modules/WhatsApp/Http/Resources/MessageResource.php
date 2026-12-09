@@ -31,6 +31,12 @@ class MessageResource extends JsonResource
             'has_media' => $this->mediaId() !== null,
             'media_mime' => $this->mediaId() !== null ? ($this->payload['mime_type'] ?? null) : null,
             'media_filename' => $this->mediaId() !== null ? ($this->payload['filename'] ?? null) : null,
+            // Photos and videos we sent: a link Cloudinary (or our storage) serves directly.
+            'outbound_media' => is_array($this->payload['media'] ?? null) ? [
+                'kind' => $this->payload['media']['kind'] ?? $this->type,
+                'preview_url' => $this->payload['media']['preview_url'] ?? null,
+                'url' => $this->payload['link'] ?? null,
+            ] : null,
             'status' => $this->status->value,
             'error_code' => $this->error_code,
             'error_message' => $this->error_message,

@@ -1,8 +1,11 @@
 <?php
 
 use App\Modules\WhatsApp\Http\Controllers\ConversationController;
+use App\Modules\WhatsApp\Http\Controllers\CrmController;
 use App\Modules\WhatsApp\Http\Controllers\MessageController;
 use App\Modules\WhatsApp\Http\Controllers\MessageMediaController;
+use App\Modules\WhatsApp\Http\Controllers\NumberController;
+use App\Modules\WhatsApp\Http\Controllers\QuickReplyController;
 use App\Modules\WhatsApp\Http\Controllers\StartConversationController;
 use App\Modules\WhatsApp\Http\Controllers\StatusController;
 use App\Modules\WhatsApp\Http\Controllers\TemplateController;
@@ -35,8 +38,28 @@ Route::middleware(['auth:sanctum', 'role:Admin|Commercial|SeniorCommercial'])->p
     Route::post('/conversations/{conversation}/templates', [MessageController::class, 'storeTemplate'])->middleware('throttle:30,1');
 
     Route::get('/messages/{message}/media', MessageMediaController::class);
+
+    // CRM: pipeline status + callback reminder, photos/videos, étiquettes.
+    Route::get('/crm/counts', [CrmController::class, 'counts']);
+    Route::put('/conversations/{conversation}/crm', [CrmController::class, 'updateStatus'])->middleware('throttle:60,1');
+    Route::post('/conversations/{conversation}/media', [CrmController::class, 'sendMedia'])->middleware('throttle:30,1');
+    Route::post('/media/upload-ticket', [CrmController::class, 'uploadTicket'])->middleware('throttle:60,1');
+    Route::post('/media/upload', [CrmController::class, 'upload'])->middleware('throttle:30,1');
+
+    Route::get('/quick-replies', [QuickReplyController::class, 'index']);
+    Route::post('/quick-replies', [QuickReplyController::class, 'store'])->middleware('throttle:30,1');
+    Route::put('/quick-replies/{quickReply}', [QuickReplyController::class, 'update'])->whereNumber('quickReply');
+    Route::delete('/quick-replies/{quickReply}', [QuickReplyController::class, 'destroy'])->whereNumber('quickReply');
+    Route::post('/conversations/{conversation}/quick-replies/{quickReply}', [QuickReplyController::class, 'send'])
+        ->whereNumber('quickReply')->middleware('throttle:30,1');
 });
 
 Route::middleware(['auth:sanctum', 'role:Admin'])->prefix('whatsapp')->group(function () {
     Route::patch('/conversations/{conversation}', [ConversationController::class, 'update']);
+
+    // Each commercial's own WhatsApp Business number.
+    Route::get('/numbers', [NumberController::class, 'index']);
+    Route::post('/numbers', [NumberController::class, 'store']);
+    Route::put('/numbers/{number}', [NumberController::class, 'update'])->whereNumber('number');
+    Route::delete('/numbers/{number}', [NumberController::class, 'destroy'])->whereNumber('number');
 });
