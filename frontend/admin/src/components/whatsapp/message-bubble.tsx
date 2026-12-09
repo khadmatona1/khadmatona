@@ -45,8 +45,8 @@ export function MessageBubble({ message }: { message: WhatsAppMessage }) {
     <div className={clsx("flex", outbound ? "justify-end" : "justify-start")}>
       <div
         className={clsx(
-          "max-w-[85%] rounded-lg px-3 py-2 text-sm shadow-sm sm:max-w-[70%]",
-          outbound ? "bg-gold-primary/15 text-text" : "border border-border bg-surface text-text",
+          "max-w-[85%] rounded-xl px-3 py-2 text-sm shadow-sm sm:max-w-[70%]",
+          outbound ? "rounded-tr-sm bg-[#D9FDD3] text-[#111B21]" : "rounded-tl-sm bg-surface text-text",
           message.status === "failed" && "border border-error/40",
         )}
       >

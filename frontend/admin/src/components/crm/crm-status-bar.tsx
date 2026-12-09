@@ -38,9 +38,12 @@ function reminderPreview(local: string, mode: RemindMode): string | null {
 export function CrmStatusBar({
   conversation,
   onChange,
+  layout = "bar",
 }: {
   conversation: WhatsAppConversation;
   onChange: (updated: WhatsAppConversation) => void;
+  /** "panel": a coloured status picker for the client file (narrow column). */
+  layout?: "bar" | "panel";
 }) {
   const [pending, setPending] = useState<CrmStatus | null>(null);
   const [saving, setSaving] = useState(false);
@@ -75,8 +78,29 @@ export function CrmStatusBar({
 
   const preview = reminderPreview(callbackLocal, mode);
 
+  const currentStatus = CRM_STATUSES.find((s) => s.value === (pending ?? current)) ?? CRM_STATUSES[0];
+
   return (
-    <div className="border-b border-border">
+    <div className={layout === "bar" ? "border-b border-border" : "flex flex-col gap-2"}>
+      {layout === "panel" ? (
+        <div className="flex items-center gap-3">
+          <span className="w-24 shrink-0 text-sm font-semibold text-text-muted">Statut</span>
+          <select
+            aria-label="Statut du client"
+            value={pending ?? current}
+            disabled={saving}
+            onChange={(e) => pick(e.target.value as CrmStatus)}
+            className="min-h-[42px] w-full rounded-xl border-2 px-3 text-sm font-bold outline-none"
+            style={{ borderColor: currentStatus.color, background: currentStatus.soft, color: currentStatus.color }}
+          >
+            {CRM_STATUSES.map((s) => (
+              <option key={s.value} value={s.value} style={{ color: "#1A1D23", background: "#fff" }}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : (
       <div className="flex flex-wrap gap-1.5 px-4 py-2.5" role="group" aria-label="Statut du client">
         {CRM_STATUSES.map((s) => {
           const active = current === s.value;
@@ -100,9 +124,10 @@ export function CrmStatusBar({
           );
         })}
       </div>
+      )}
 
       {current === "reporte" && conversation.callback_at && pending !== "reporte" && (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-[#FFFBEB] px-4 py-2 text-xs text-[#78350F]">
+        <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 bg-[#FFFBEB] px-4 py-2 text-xs text-[#78350F] ${layout === "panel" ? "rounded-xl" : ""}`}>
           <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
           <span>
             À rappeler <b>{dateTimeFormatter.format(new Date(conversation.callback_at))}</b>
@@ -116,7 +141,7 @@ export function CrmStatusBar({
       )}
 
       {pending === "reporte" && (
-        <div className="flex flex-col gap-2.5 bg-[#FFFBEB] px-4 py-3 text-sm text-[#78350F]">
+        <div className={`flex flex-col gap-2.5 bg-[#FFFBEB] px-4 py-3 text-sm text-[#78350F] ${layout === "panel" ? "rounded-xl" : ""}`}>
           <div className="flex flex-wrap items-end gap-3">
             <label className="flex flex-col gap-1 text-xs font-semibold">
               Le client a dit de rappeler le
@@ -181,7 +206,7 @@ export function CrmStatusBar({
       )}
 
       {pending === "disqualifie" && (
-        <div className="flex flex-wrap items-end gap-3 bg-[#F4F4F5] px-4 py-3 text-sm">
+        <div className={`flex flex-wrap items-end gap-3 bg-[#F4F4F5] px-4 py-3 text-sm ${layout === "panel" ? "rounded-xl" : ""}`}>
           <label className="flex flex-col gap-1 text-xs font-semibold text-text">
             Pourquoi ?
             <select

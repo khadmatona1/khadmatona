@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Building2, Mail, MessageCircle, Paperclip, Phone, Send, User as UserIcon } from "lucide-react";
+import { ArrowLeft, Building2, MessageCircle, MessageSquareText, Paperclip, Phone, Send, Smile, User as UserIcon } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -12,6 +12,8 @@ import { ConversationProspectPanel } from "@/components/ads/prospect-panel";
 import { MessageBubble } from "@/components/whatsapp/message-bubble";
 import { CrmStatusBar } from "@/components/crm/crm-status-bar";
 import { QuickReplyBar } from "@/components/crm/quick-replies";
+import { ClientPanel } from "@/components/crm/client-panel";
+import { WA_GREEN, avatarColor, initials } from "@/lib/crm";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { modal } from "@/lib/modal";
@@ -39,15 +41,6 @@ function mergeMessages(current: WhatsAppMessage[], incoming: WhatsAppMessage[]):
   return [...byId.values()].sort((a, b) => a.id - b.id);
 }
 
-function initials(name: string): string {
-  return name
-    .split(" ")
-    .map((part) => part[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
-}
 
 /**
  * Outside the 24h customer-service window WhatsApp only delivers approved
@@ -353,6 +346,225 @@ export function ConversationThread({
   const canSend = status?.configured === true;
   const days = messages.map((m) => dayFormatter.format(new Date(m.occurred_at)));
 
+
+  const messageList = (
+    <>
+      {hasMore && (
+        <div className="mb-3 flex justify-center">
+          <Button size="sm" variant="secondary" onClick={handleLoadOlder} isLoading={isLoadingOlder}>
+            {t("loadOlder")}
+          </Button>
+        </div>
+      )}
+
+      {messages.length === 0 ? (
+        <p className="py-10 text-center text-sm text-text-muted">{t("empty")}</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {messages.map((message, index) => {
+            const day = days[index];
+            const showDay = index === 0 || days[index - 1] !== day;
+
+            return (
+              <div key={message.id} className="flex flex-col gap-2">
+                {showDay && (
+                  <p className="my-1 self-center rounded-lg bg-surface px-3 py-1 text-[0.72rem] font-semibold text-text-muted capitalize shadow-sm">
+                    {day}
+                  </p>
+                )}
+                <MessageBubble message={message} />
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+
+  const templateSender =
+    windowClosed && status ? (
+      <TemplateSender
+        conversationId={conversationId}
+        status={status}
+        templates={templates}
+        onSent={(message) => {
+          stickToBottom.current = true;
+          setMessages((current) => mergeMessages(current, [message]));
+          reloadRef.current();
+        }}
+      />
+    ) : null;
+
+  const fileInput = (
+    <input
+      ref={fileRef}
+      type="file"
+      hidden
+      accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
+      onChange={(event) => {
+        const file = event.target.files?.[0];
+        if (file) handleFile(file);
+        event.target.value = "";
+      }}
+    />
+  );
+
+  if (crm) {
+    const color = avatarColor(displayName);
+    const phone = conversation.phone ?? `+${conversation.wa_id}`;
+    const iconButton =
+      "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-surface shadow-sm transition-colors hover:bg-surface-muted";
+
+    return (
+      <div className="flex h-full min-h-0 gap-4">
+        <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label={t("back")}
+                className="rounded-md p-1.5 text-text-muted hover:bg-surface-muted lg:hidden"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+            )}
+            <span
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+              style={{ background: color.bg, color: color.fg }}
+            >
+              {initials(displayName) || "#"}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold text-text">{displayName}</p>
+              <p className="flex items-center gap-1.5 truncate text-xs text-text-muted">
+                <MessageCircle className="h-3.5 w-3.5 shrink-0" style={{ color: WA_GREEN }} aria-hidden="true" />
+                <bdi dir="ltr">{phone}</bdi>
+                <span className="hidden sm:inline">
+                  {" · "}
+                  {conversation.window_open && conversation.window_expires_at
+                    ? t("windowOpenUntil", { time: timeFormatter.format(new Date(conversation.window_expires_at)) })
+                    : t("windowClosedShort")}
+                </span>
+              </p>
+            </div>
+            <a href={`tel:${phone}`} className={iconButton} title="Appeler" aria-label="Appeler">
+              <Phone className="h-5 w-5" style={{ color: WA_GREEN }} aria-hidden="true" />
+            </a>
+            <a href={`sms:${phone}`} className={iconButton} title="Envoyer un SMS" aria-label="Envoyer un SMS">
+              <MessageSquareText className="h-5 w-5 text-[#2563EB]" aria-hidden="true" />
+            </a>
+          </div>
+
+          {/* Narrow screens: no client file column, so the status sits under the header. */}
+          <div className="xl:hidden">
+            <CrmStatusBar key={conversation.id} conversation={conversation} onChange={handleConversationChange} />
+            {isAdmin && (
+              <ConversationAdminControls
+                conversation={conversation}
+                aiAvailable={status?.ai_enabled === true}
+                onChange={handleConversationChange}
+              />
+            )}
+          </div>
+
+          <div
+            ref={scrollRef}
+            onScroll={handleScroll}
+            className="min-h-0 flex-1 overflow-y-auto p-4"
+            style={{
+              backgroundColor: "#EFEAE2",
+              backgroundImage: "radial-gradient(rgba(17,27,33,0.06) 1px, transparent 1px)",
+              backgroundSize: "18px 18px",
+            }}
+          >
+            {messageList}
+          </div>
+
+          {(canSend && templateSender) || (
+            <div className="border-t border-border bg-surface">
+              {status && !canSend && (
+                <p className="mx-3 mt-2.5 rounded-lg bg-[#FFFBEB] px-3 py-1.5 text-xs font-semibold text-[#92400E]">
+                  Aperçu : l’envoi sera possible dès que le numéro WhatsApp sera connecté.
+                </p>
+              )}
+              <QuickReplyBar
+                conversationId={conversationId}
+                disabled={!canSend}
+                onSent={(sent) => {
+                  stickToBottom.current = true;
+                  setMessages((current) => mergeMessages(current, sent));
+                }}
+              />
+              <div className="flex items-end gap-2 p-3">
+                <div className="flex min-w-0 flex-1 items-end gap-1 rounded-2xl border border-border bg-surface-muted px-2 py-1.5 focus-within:border-[#16A34A]">
+                  <button
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                    disabled={!canSend || uploadProgress !== null}
+                    aria-label="Envoyer une photo ou une vidéo"
+                    title="Photo ou vidéo"
+                    className="flex h-9 min-w-9 items-center justify-center rounded-full text-text-muted hover:bg-surface disabled:opacity-50"
+                  >
+                    {uploadProgress !== null ? <span className="text-xs font-bold">{uploadProgress}%</span> : <Paperclip className="h-5 w-5" />}
+                  </button>
+                  {fileInput}
+                  <textarea
+                    ref={composerRef}
+                    value={draft}
+                    onChange={(event) => setDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !event.shiftKey) {
+                        event.preventDefault();
+                        handleSend();
+                      }
+                    }}
+                    rows={1}
+                    maxLength={4096}
+                    dir="auto"
+                    placeholder="Écrire un message…"
+                    aria-label={t("composerPlaceholder")}
+                    disabled={!canSend}
+                    className="max-h-40 min-h-9 w-full resize-none bg-transparent px-1 py-1.5 text-[0.95rem] text-text outline-none disabled:opacity-60"
+                  />
+                  <EmojiPicker
+                    disabled={!canSend}
+                    onPick={(emoji) => {
+                      setDraft((d) => d + emoji);
+                      composerRef.current?.focus();
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSend}
+                  disabled={!draft.trim() || !canSend || isSending}
+                  aria-label={t("send")}
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-md transition-opacity disabled:opacity-50"
+                  style={{ background: WA_GREEN }}
+                >
+                  <Send className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <div className="hidden w-[21rem] shrink-0 xl:flex">
+          <ClientPanel
+            conversation={conversation}
+            onChange={handleConversationChange}
+            isAdmin={isAdmin}
+            seesAds={seesAds}
+            aiAvailable={status?.ai_enabled === true}
+            onOpenLead={onOpenLead}
+            onOpenContact={onOpenContact}
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-3 border-b border-border px-4 py-3">
@@ -380,29 +592,6 @@ export function ConversationThread({
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
-          {crm && (
-            <>
-              <button
-                type="button"
-                onClick={() => composerRef.current?.focus()}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#16A34A] px-3 text-xs font-semibold text-white"
-              >
-                <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> WhatsApp
-              </button>
-              <a
-                href={`tel:${conversation.phone ?? `+${conversation.wa_id}`}`}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 text-xs font-semibold text-white"
-              >
-                <Phone className="h-3.5 w-3.5" aria-hidden="true" /> Appel
-              </a>
-              <a
-                href={`sms:${conversation.phone ?? `+${conversation.wa_id}`}`}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border-strong px-3 text-xs font-semibold text-text"
-              >
-                <Mail className="h-3.5 w-3.5" aria-hidden="true" /> SMS
-              </a>
-            </>
-          )}
           {conversation.lead_id && onOpenLead && (
             <Button size="sm" variant="secondary" onClick={() => onOpenLead(conversation.lead_id!)}>
               <Building2 className="me-1 h-3.5 w-3.5" aria-hidden="true" />
@@ -418,8 +607,6 @@ export function ConversationThread({
         </div>
       </div>
 
-      {crm && <CrmStatusBar key={conversation.id} conversation={conversation} onChange={handleConversationChange} />}
-
       {isAdmin && (
         <ConversationAdminControls
           conversation={conversation}
@@ -432,89 +619,15 @@ export function ConversationThread({
       {seesAds && <ConversationProspectPanel key={conversation.id} conversationId={conversation.id} />}
 
       <div ref={scrollRef} onScroll={handleScroll} className="min-h-0 flex-1 overflow-y-auto bg-surface-muted p-4">
-        {hasMore && (
-          <div className="mb-3 flex justify-center">
-            <Button size="sm" variant="secondary" onClick={handleLoadOlder} isLoading={isLoadingOlder}>
-              {t("loadOlder")}
-            </Button>
-          </div>
-        )}
-
-        {messages.length === 0 ? (
-          <p className="py-10 text-center text-sm text-text-muted">{t("empty")}</p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {messages.map((message, index) => {
-              const day = days[index];
-              const showDay = index === 0 || days[index - 1] !== day;
-
-              return (
-                <div key={message.id} className="flex flex-col gap-2">
-                  {showDay && (
-                    <p className="my-1 self-center rounded-full bg-surface px-3 py-0.5 text-[0.7rem] font-semibold text-text-muted capitalize">
-                      {day}
-                    </p>
-                  )}
-                  <MessageBubble message={message} />
-                </div>
-              );
-            })}
-          </div>
-        )}
+        {messageList}
       </div>
 
       {status && !canSend ? (
         <div className="border-t border-border p-4">
           <Alert tone="info">{t("notConfiguredComposer")}</Alert>
         </div>
-      ) : windowClosed && status ? (
-        <TemplateSender
-          conversationId={conversationId}
-          status={status}
-          templates={templates}
-          onSent={(message) => {
-            stickToBottom.current = true;
-            setMessages((current) => mergeMessages(current, [message]));
-            reloadRef.current();
-          }}
-        />
-      ) : (
-        <div className="border-t border-border">
-        {crm && (
-          <QuickReplyBar
-            conversationId={conversationId}
-            disabled={!canSend}
-            onSent={(sent) => {
-              stickToBottom.current = true;
-              setMessages((current) => mergeMessages(current, sent));
-            }}
-          />
-        )}
-        <div className="flex items-end gap-2 p-3">
-          {crm && (
-            <>
-              <Button
-                variant="secondary"
-                onClick={() => fileRef.current?.click()}
-                disabled={!canSend || uploadProgress !== null}
-                aria-label="Envoyer une photo ou une vidéo"
-                className="!px-3"
-              >
-                {uploadProgress !== null ? <span className="text-xs">{uploadProgress}%</span> : <Paperclip className="h-4 w-4" aria-hidden="true" />}
-              </Button>
-              <input
-                ref={fileRef}
-                type="file"
-                hidden
-                accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) handleFile(file);
-                  event.target.value = "";
-                }}
-              />
-            </>
-          )}
+      ) : templateSender ?? (
+        <div className="flex items-end gap-2 border-t border-border p-3">
           <textarea
             ref={composerRef}
             value={draft}
@@ -536,6 +649,42 @@ export function ConversationThread({
             <Send className="h-4 w-4" aria-hidden="true" />
           </Button>
         </div>
+      )}
+    </div>
+  );
+}
+
+const EMOJIS = ["😊", "🙏", "👍", "👋", "🙂", "😉", "😍", "🤝", "✅", "📍", "🏠", "🏡", "🔑", "📞", "📅", "⏰", "💰", "📸", "🎥", "✨", "🌟", "❤️", "👌", "💯"];
+
+function EmojiPicker({ onPick, disabled }: { onPick: (emoji: string) => void; disabled?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        disabled={disabled}
+        aria-label="Emoji"
+        aria-expanded={open}
+        className="flex h-9 w-9 items-center justify-center rounded-full text-text-muted hover:bg-surface disabled:opacity-50"
+      >
+        <Smile className="h-5 w-5" />
+      </button>
+      {open && (
+        <div className="absolute end-0 bottom-11 z-20 grid w-64 grid-cols-8 gap-1 rounded-2xl border border-border bg-surface p-2 shadow-xl">
+          {EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => {
+                onPick(emoji);
+                setOpen(false);
+              }}
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-lg hover:bg-surface-muted"
+            >
+              {emoji}
+            </button>
+          ))}
         </div>
       )}
     </div>
