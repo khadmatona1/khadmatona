@@ -34,6 +34,7 @@ return [
         'media_rule_image' => 'A Photo post holds exactly one image.',
         'media_rule_carousel' => 'A carousel holds 2 to 10 images.',
         'media_rule_reel' => 'A Reel holds exactly one video.',
+        'media_rule_story' => 'A Story holds exactly one photo or one video.',
         'no_media' => 'This post has no media.',
         'processing_timeout' => 'Instagram did not finish processing the video in time. Retry, or use a shorter video (MP4, 90 s max).',
     ],

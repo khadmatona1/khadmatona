@@ -79,6 +79,7 @@ test('Instagram media rules are checked on save', function (string $type, array 
     'carousel of one' => ['carousel', [image()], 'media_rule_carousel'],
     'reel without video' => ['reel', [image()], 'media_rule_reel'],
     'photo with two images' => ['image', [image('a'), image('b')], 'media_rule_image'],
+    'story with two files' => ['story', [image('a'), video()], 'media_rule_story'],
     'foreign media' => ['image', [['kind' => 'image', 'source' => 'cloudinary', 'ref' => 'other-folder/x']], 'invalid_media'],
 ]);
 
@@ -146,6 +147,28 @@ test('a Reel waits for Instagram to process the video, then publishes once', fun
     expect($containers)->toHaveCount(1)
         ->and(H::sentTo('/IG1/media_publish'))->toHaveCount(1);
 });
+
+test('a Story is published as STORIES: a video as is, a photo cropped full screen', function (array $media, string $field, string $url) {
+    Bus::fake([PublishSocialPostJob::class]);
+    H::connectAccounts();
+    H::fakeMeta(['graph.facebook.com/*/CONTAINER*' => Http::response(['status_code' => 'FINISHED'])]);
+
+    $id = $this->actingAs($this->amina)->postJson('/api/v1/social/posts', [
+        'type' => 'story', 'media' => $media, 'action' => 'publish_now',
+    ])->assertCreated()->assertJsonPath('data.type', 'story')->json('data.id');
+
+    expect(app(SocialPostPublisher::class)->run($id))->toBeNull();
+    expect(SocialPost::find($id)->status->value)->toBe('published');
+
+    $create = H::sentTo('/IG1/media')[0]->data();
+    expect($create['media_type'])->toBe('STORIES')
+        ->and($create[$field])->toBe($url)
+        ->and($create)->not->toHaveKey('caption');
+    expect(H::sentTo('/IG1/media_publish'))->toHaveCount(1);
+})->with([
+    'video' => [[video()], 'video_url', 'https://res.cloudinary.com/demo/video/upload/c_limit,w_1080/vc_h264,ac_aac,q_auto/khadmatona/social-posts/vid.mp4'],
+    'photo' => [[image()], 'image_url', 'https://res.cloudinary.com/demo/image/upload/c_fill,g_auto,ar_9:16,w_1080/cs_srgb,f_jpg,q_auto:good/khadmatona/social-posts/abc'],
+]);
 
 test('a rejected post fails with a readable reason and can be retried', function () {
     H::connectAccounts();

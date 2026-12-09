@@ -7,4 +7,5 @@ enum PostType: string
     case Image = 'image';
     case Carousel = 'carousel';
     case Reel = 'reel';
+    case Story = 'story';
 }

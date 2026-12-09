@@ -22,13 +22,14 @@ class PostMediaStore
 
     private const LOCAL_DIR = 'social-posts';
 
-    /** Instagram: JPEG, sRGB, aspect ratio between 4:5 and 1.91:1. */
+    /** Instagram: JPEG, sRGB, aspect ratio between 4:5 and 1.91:1 (9:16 for Stories). */
     private const IMAGE_TRANSFORMATIONS = [
+        '9:16' => 'c_fill,g_auto,ar_9:16,w_1080/cs_srgb,f_jpg,q_auto:good',
         '4:5' => 'c_fill,g_auto,ar_4:5,w_1080/cs_srgb,f_jpg,q_auto:good',
         '1:1' => 'c_fill,g_auto,ar_1:1,w_1080/cs_srgb,f_jpg,q_auto:good',
     ];
 
-    /** Reels: MP4, H.264 + AAC, at most 1080 wide. */
+    /** Reels and video Stories: MP4, H.264 + AAC, at most 1080 wide. */
     private const VIDEO_TRANSFORMATION = 'c_limit,w_1080/vc_h264,ac_aac,q_auto';
 
     public function usesCloudinary(): bool

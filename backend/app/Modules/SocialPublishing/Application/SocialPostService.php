@@ -192,12 +192,14 @@ class SocialPostService
             PostType::Reel => $images > 0 || $videos > 1,
             PostType::Image => $videos > 0 || $images > 1,
             PostType::Carousel => $videos > 0 || $images > 10,
+            PostType::Story => count($media) > 1,
         };
 
         $incomplete = match ($type) {
             PostType::Reel => $videos !== 1,
             PostType::Image => $images !== 1,
             PostType::Carousel => $images < 2,
+            PostType::Story => count($media) !== 1,
         };
 
         if ($wrongKind || ($complete && $incomplete)) {
