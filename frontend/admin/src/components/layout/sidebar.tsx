@@ -262,7 +262,7 @@ export function Sidebar({
   const isManager = user?.roles?.includes("Manager") ?? false;
   const isMediaBuyer = user?.roles?.includes("MediaBuyer") ?? false;
   const adsIcon = <Megaphone className="h-4 w-4 shrink-0" />;
-  // Ads Manager: Admin, Media Buyer and Manager. Commercials only reach their own ad leads.
+  // Ads Manager: Admin, Media Buyer and Manager only. Commercials see nothing of it.
   const adsItems: NavItem[] = [
     { href: "/dashboard/ads", label: t("adsDashboard"), icon: adsIcon },
     { href: "/dashboard/ads/campaigns", label: t("adsCampaigns"), icon: adsIcon },
@@ -398,7 +398,7 @@ export function Sidebar({
             {renderGroup(groups("clients"), pick(commercialItems, ["/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]))}
             {renderGroup(t("financeModule"), financeItems)}
             {canPublishSocial && renderGroup(t("socialModule"), socialItems)}
-            {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), { href: "/dashboard/ads/leads", label: t("adsMyLeads"), icon: adsIcon }, taskItem])}
+            {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), taskItem])}
           </nav>
         ) : (isManager || isMediaBuyer) && !isAdmin ? (
           <nav aria-label={groups("navigation")}>
