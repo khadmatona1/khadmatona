@@ -19,7 +19,53 @@ export interface WhatsAppConversation {
   /** Free-form replies are only allowed while true (24h customer-service window). */
   window_open: boolean;
   window_expires_at: string | null;
+  business_phone_number_id?: string | null;
+  crm_status: CrmStatus;
+  crm_status_changed_at: string | null;
+  disqualification_reason: string | null;
+  callback_at: string | null;
+  remind_mode: RemindMode | null;
+  remind_at: string | null;
+  callback_note: string | null;
   created_at: string;
+}
+
+export type CrmStatus =
+  | "nouveau"
+  | "pas_de_reponse_1"
+  | "pas_de_reponse_2"
+  | "reporte"
+  | "suivi"
+  | "qualifie"
+  | "disqualifie";
+
+export type RemindMode = "veille" | "jour" | "heure";
+
+export interface MediaItem {
+  kind: "image" | "video";
+  source: "cloudinary" | "local";
+  ref: string;
+  preview_url: string;
+}
+
+export interface QuickReply {
+  id: number;
+  label: string;
+  color: string;
+  body: string | null;
+  media: MediaItem[];
+  shared: boolean;
+  author: string | null;
+  can_edit: boolean;
+}
+
+export interface WhatsAppNumber {
+  id: number;
+  phone_number_id: string;
+  display_phone: string | null;
+  label: string | null;
+  user_id: number | null;
+  user_name: string | null;
 }
 
 export interface WhatsAppMessage {
@@ -35,6 +81,8 @@ export interface WhatsAppMessage {
   has_media: boolean;
   media_mime: string | null;
   media_filename: string | null;
+  /** Photos and videos sent from the CRM, served directly (Cloudinary). */
+  outbound_media?: { kind: string; preview_url: string | null; url: string | null } | null;
   status: WhatsAppMessageStatus;
   error_code: string | null;
   error_message: string | null;

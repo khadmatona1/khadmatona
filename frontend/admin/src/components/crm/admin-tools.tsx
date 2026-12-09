@@ -1,0 +1,379 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { money, num } from "@/components/ads/ads-ui";
+import { getCampaigns, getCreatives } from "@/lib/ads";
+import { ApiError } from "@/lib/api";
+import { CRM_STATUSES } from "@/lib/crm";
+import { modal } from "@/lib/modal";
+import { listUsers } from "@/lib/users";
+import { deleteWhatsAppNumber, listWhatsAppNumbers, saveWhatsAppNumber } from "@/lib/whatsapp";
+import type { User } from "@/types/api";
+import type { WhatsAppNumber } from "@/types/whatsapp";
+
+/* ---------------------------------------------------------------- Numbers */
+
+type NumberForm = { id?: number; phone_number_id: string; display_phone: string; label: string; user_id: string };
+const EMPTY: NumberForm = { phone_number_id: "", display_phone: "", label: "", user_id: "" };
+
+function NumbersManager() {
+  const [numbers, setNumbers] = useState<WhatsAppNumber[] | null>(null);
+  const [users, setUsers] = useState<User[]>([]);
+  const [form, setForm] = useState<NumberForm>(EMPTY);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    listWhatsAppNumbers().then(setNumbers).catch(() => setNumbers([]));
+  }, []);
+
+  useEffect(() => {
+    load();
+    Promise.all([listUsers({ role: "Commercial", perPage: 100 }), listUsers({ role: "SeniorCommercial", perPage: 100 })])
+      .then(([a, b]) => setUsers([...a.users, ...b.users]))
+      .catch(() => {});
+  }, [load]);
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    try {
+      await saveWhatsAppNumber(
+        {
+          phone_number_id: form.phone_number_id.trim(),
+          display_phone: form.display_phone.trim() || undefined,
+          label: form.label.trim() || undefined,
+          user_id: form.user_id ? Number(form.user_id) : null,
+        },
+        form.id,
+      );
+      setForm(EMPTY);
+      load();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Enregistrement impossible.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(n: WhatsAppNumber) {
+    if (!window.confirm(`Retirer le numéro ${n.display_phone ?? n.phone_number_id} ?`)) return;
+    try {
+      await deleteWhatsAppNumber(n.id);
+      load();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Suppression impossible.");
+    }
+  }
+
+  const input = "rounded-md border border-border-strong bg-surface px-3 py-2 text-sm font-normal text-text";
+
+  return (
+    <div className="flex w-full max-w-2xl flex-col gap-4">
+      <div>
+        <h2 className="font-display text-xl font-semibold text-text">Numéros WhatsApp</h2>
+        <p className="mt-1 text-sm text-text-muted">
+          Chaque commerciale a son numéro. Les messages reçus sur ce numéro arrivent dans sa boîte, et ses réponses partent de ce
+          numéro. Le « Phone Number ID » se trouve dans Meta WhatsApp Manager, onglet Numéros de téléphone.
+        </p>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <table className="w-full text-sm">
+          <thead className="bg-surface-muted text-left text-xs uppercase text-text-muted">
+            <tr>
+              <th className="px-3 py-2">Numéro</th>
+              <th className="px-3 py-2">Phone Number ID</th>
+              <th className="px-3 py-2">Commerciale</th>
+              <th className="px-3 py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {numbers === null && (
+              <tr>
+                <td colSpan={4} className="px-3 py-4 text-text-muted">Chargement…</td>
+              </tr>
+            )}
+            {numbers?.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-3 py-4 text-text-muted">
+                  Aucun numéro ajouté. Le numéro principal configuré sur le serveur reste actif.
+                </td>
+              </tr>
+            )}
+            {numbers?.map((n) => (
+              <tr key={n.id} className="border-t border-border">
+                <td className="px-3 py-2">
+                  <div className="font-semibold text-text">{n.display_phone ?? "—"}</div>
+                  {n.label && <div className="text-xs text-text-muted">{n.label}</div>}
+                </td>
+                <td className="px-3 py-2 font-mono text-xs">{n.phone_number_id}</td>
+                <td className="px-3 py-2">{n.user_name ?? <span className="text-text-muted">Non attribué</span>}</td>
+                <td className="px-3 py-2 text-right">
+                  <button
+                    type="button"
+                    aria-label="Modifier"
+                    className="rounded p-1.5 text-text-muted hover:bg-surface-muted"
+                    onClick={() =>
+                      setForm({
+                        id: n.id,
+                        phone_number_id: n.phone_number_id,
+                        display_phone: n.display_phone ?? "",
+                        label: n.label ?? "",
+                        user_id: n.user_id ? String(n.user_id) : "",
+                      })
+                    }
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Supprimer"
+                    className="rounded p-1.5 text-text-muted hover:bg-surface-muted"
+                    onClick={() => remove(n)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
+        <h3 className="text-sm font-semibold text-text">{form.id ? "Modifier le numéro" : "Ajouter un numéro"}</h3>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-text">
+            Numéro affiché
+            <input className={input} placeholder="+212 6…" value={form.display_phone} onChange={(e) => setForm({ ...form, display_phone: e.target.value })} />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-text">
+            Phone Number ID (Meta)
+            <input className={input} inputMode="numeric" placeholder="1234567890…" value={form.phone_number_id} onChange={(e) => setForm({ ...form, phone_number_id: e.target.value })} />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-text">
+            Commerciale
+            <select className={input} value={form.user_id} onChange={(e) => setForm({ ...form, user_id: e.target.value })}>
+              <option value="">Non attribué</option>
+              {users.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-text">
+            Note (facultatif)
+            <input className={input} placeholder="Ex. numéro des pubs" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
+          </label>
+        </div>
+        {error && <p className="text-sm text-danger">{error}</p>}
+        <div className="flex justify-end gap-2">
+          {form.id && (
+            <Button variant="tertiary" onClick={() => setForm(EMPTY)}>
+              Annuler
+            </Button>
+          )}
+          <Button onClick={save} disabled={saving || !/^\d{6,30}$/.test(form.phone_number_id.trim())}>
+            {form.id ? "Enregistrer" : "Ajouter"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function openNumbersManager() {
+  modal.custom({ content: <NumbersManager /> });
+}
+
+/* -------------------------------------------------------------- Creatives */
+
+const PERIODS = [
+  { days: 7, label: "7 jours" },
+  { days: 30, label: "30 jours" },
+  { days: 90, label: "90 jours" },
+];
+
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+/** The pipeline columns shown for each créative / campagne (qualifié and disqualifié get their own). */
+const PIPELINE = CRM_STATUSES.filter((s) => !["qualifie", "disqualifie"].includes(s.value));
+
+type Row = {
+  key: string;
+  name: string;
+  sub: string | null;
+  thumb: string | null;
+  conversations: number;
+  messages: number;
+  crm: Partial<Record<string, number>>;
+  qualified: number;
+  disqualified: number;
+  spend: number;
+  cpq: number | null;
+};
+
+function CreativesCrm() {
+  const [days, setDays] = useState(30);
+  const [view, setView] = useState<"creatives" | "campaigns">("creatives");
+  const key = `${view}-${days}`;
+  const [result, setResult] = useState<{ key: string; rows: Row[] | null; error: string | null }>({ key: "", rows: null, error: null });
+  const rows = result.key === key ? result.rows : null;
+  const error = result.key === key ? result.error : null;
+
+  useEffect(() => {
+    let cancelled = false;
+    const to = new Date();
+    const from = new Date(Date.now() - (days - 1) * 86400000);
+    const filters = { from: iso(from), to: iso(to) };
+    const request: Promise<Row[]> =
+      view === "creatives"
+        ? getCreatives(filters).then((list) =>
+            list.map((c) => ({
+              key: c.key,
+              name: c.name,
+              sub: c.campaign,
+              thumb: c.thumbnail_url,
+              conversations: c.conversations,
+              messages: c.messages_received ?? 0,
+              crm: c.crm ?? {},
+              qualified: c.qualified,
+              disqualified: c.disqualified,
+              spend: c.spend_mad_cents,
+              cpq: c.cost_per_qualified_cents,
+            })),
+          )
+        : getCampaigns(filters).then((list) =>
+            list.map((c) => ({
+              key: String(c.id),
+              name: c.name,
+              sub: c.account,
+              thumb: null,
+              conversations: c.conversations,
+              messages: c.messages_received ?? 0,
+              crm: c.crm ?? {},
+              qualified: c.qualified,
+              disqualified: c.disqualified ?? 0,
+              spend: c.spend_mad_cents,
+              cpq: c.cost_per_qualified_cents,
+            })),
+          );
+    request
+      .then((r) => !cancelled && setResult({ key, rows: r.sort((a, b) => b.conversations - a.conversations), error: null }))
+      .catch((caught) => !cancelled && setResult({ key, rows: null, error: caught instanceof ApiError ? caught.message : "Chargement impossible." }));
+    return () => {
+      cancelled = true;
+    };
+  }, [days, view, key]);
+
+  const chip = (active: boolean) =>
+    `rounded-full px-3 py-1.5 text-xs font-semibold ${active ? "bg-text text-surface" : "bg-surface-muted text-text-muted hover:text-text"}`;
+
+  return (
+    <div className="flex w-[min(72rem,92vw)] flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-semibold text-text">Créatives et campagnes</h2>
+          <p className="mt-1 text-sm text-text-muted">
+            Ce que chaque pub a ramené dans le CRM : conversations, messages, et où en sont les clients. Visible par l’admin uniquement.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className={chip(view === "creatives")} onClick={() => setView("creatives")}>
+            Créatives
+          </button>
+          <button type="button" className={chip(view === "campaigns")} onClick={() => setView("campaigns")}>
+            Campagnes
+          </button>
+          <span className="mx-1 w-px bg-border" />
+          {PERIODS.map((p) => (
+            <button key={p.days} type="button" className={chip(days === p.days)} onClick={() => setDays(p.days)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="max-h-[65vh] overflow-auto rounded-lg border border-border">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 bg-surface-muted text-left text-xs text-text-muted">
+            <tr>
+              <th className="px-3 py-2">{view === "creatives" ? "Créative" : "Campagne"}</th>
+              <th className="px-3 py-2 text-right">Conversations</th>
+              <th className="px-3 py-2 text-right">Messages reçus</th>
+              {PIPELINE.map((s) => (
+                <th key={s.value} className="px-2 py-2 text-right" style={{ color: s.color }}>
+                  {s.label}
+                </th>
+              ))}
+              <th className="px-3 py-2 text-right text-[#16A34A]">Qualifiés</th>
+              <th className="px-3 py-2 text-right text-[#52525B]">Déchets</th>
+              <th className="px-3 py-2 text-right">Dépense</th>
+              <th className="px-3 py-2 text-right">Coût / qualifié</th>
+            </tr>
+          </thead>
+          <tbody>
+            {error && (
+              <tr>
+                <td colSpan={PIPELINE.length + 7} className="px-3 py-4 text-danger">{error}</td>
+              </tr>
+            )}
+            {!error && rows === null && (
+              <tr>
+                <td colSpan={PIPELINE.length + 7} className="px-3 py-4 text-text-muted">Chargement…</td>
+              </tr>
+            )}
+            {rows?.length === 0 && (
+              <tr>
+                <td colSpan={PIPELINE.length + 7} className="px-3 py-4 text-text-muted">Aucune donnée sur cette période.</td>
+              </tr>
+            )}
+            {rows?.map((r) => {
+              const total = r.qualified + r.disqualified;
+              const junkRate = total ? Math.round((r.disqualified / total) * 100) : null;
+              return (
+                <tr key={r.key} className="border-t border-border align-middle">
+                  <td className="px-3 py-2">
+                    <div className="flex items-center gap-2">
+                      {r.thumb && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={r.thumb} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
+                      )}
+                      <div className="min-w-0">
+                        <div className="max-w-[16rem] truncate font-semibold text-text" title={r.name}>{r.name}</div>
+                        {r.sub && <div className="max-w-[16rem] truncate text-xs text-text-muted">{r.sub}</div>}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 text-right">{num(r.conversations)}</td>
+                  <td className="px-3 py-2 text-right">{num(r.messages)}</td>
+                  {PIPELINE.map((s) => (
+                    <td key={s.value} className="px-2 py-2 text-right text-text-muted">{num(r.crm[s.value] ?? 0)}</td>
+                  ))}
+                  <td className="px-3 py-2 text-right font-semibold text-[#16A34A]">{num(r.qualified)}</td>
+                  <td className="px-3 py-2 text-right font-semibold text-[#52525B]">
+                    {num(r.disqualified)}
+                    {junkRate !== null && <span className="ms-1 text-xs font-normal text-text-muted">({junkRate} %)</span>}
+                  </td>
+                  <td className="px-3 py-2 text-right">{money(r.spend)}</td>
+                  <td className="px-3 py-2 text-right font-semibold">{money(r.cpq)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-text-muted">
+        Qualifié et Disqualifié sont envoyés à Meta (CAPI) pour que les pubs apprennent quels clients sont bons.
+      </p>
+    </div>
+  );
+}
+
+export function openCreativesCrm() {
+  modal.custom({ content: <CreativesCrm /> });
+}

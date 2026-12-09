@@ -54,6 +54,13 @@ export function MessageBubble({ message }: { message: WhatsAppMessage }) {
           <p className="mb-0.5 text-[0.7rem] font-bold tracking-wide text-gold-primary uppercase">{senderLabel}</p>
         )}
 
+        {message.outbound_media?.kind === "image" && message.outbound_media.preview_url && (
+          // eslint-disable-next-line @next/next/no-img-element -- Cloudinary preview
+          <img src={message.outbound_media.preview_url} alt="" loading="lazy" className="mb-1 max-h-72 rounded-md" />
+        )}
+        {message.outbound_media?.kind === "video" && message.outbound_media.url && (
+          <video controls preload="none" poster={message.outbound_media.preview_url ?? undefined} src={message.outbound_media.url} className="mb-1 max-h-72 rounded-md" />
+        )}
         {message.has_media && message.type === "image" && (
           // eslint-disable-next-line @next/next/no-img-element -- authenticated proxy URL, not optimizable by next/image
           <img
@@ -86,12 +93,12 @@ export function MessageBubble({ message }: { message: WhatsAppMessage }) {
             {t("location")}
           </p>
         )}
-        {!message.has_media && !["text", "location", "template"].includes(message.type) && !message.body && (
+        {!message.has_media && !message.outbound_media && !["text", "location", "template"].includes(message.type) && !message.body && (
           <p className="italic text-text-muted">[{message.type}]</p>
         )}
 
         {message.body && (
-          <p className={clsx("break-words whitespace-pre-wrap", isTemplate && "italic text-text-muted")}>
+          <p dir="auto" className={clsx("break-words whitespace-pre-wrap", isTemplate && "italic text-text-muted")}>
             {message.body}
           </p>
         )}
