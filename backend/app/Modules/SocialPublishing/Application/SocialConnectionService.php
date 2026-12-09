@@ -45,7 +45,9 @@ class SocialConnectionService
         $this->ensureConfigured();
 
         // Single-use and bound to the Admin who started the flow (CSRF).
-        if (Cache::pull($this->stateKey($state)) !== $userId) {
+        // Redis hands numeric values back as strings, so compare as ints.
+        $owner = Cache::pull($this->stateKey($state));
+        if ($owner === null || (int) $owner !== $userId) {
             throw new SocialPublishingConflict('invalid_oauth_state', status: 422);
         }
 
