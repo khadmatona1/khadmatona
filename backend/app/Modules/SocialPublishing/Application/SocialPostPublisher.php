@@ -89,6 +89,18 @@ class SocialPostPublisher
         $containerId = $post->platform_container_id;
 
         if ($containerId === null) {
+            foreach ($post->media as $item) {
+                if (! $this->media->isReady($item, $this->publishCrop($post))) {
+                    if ($post->retry_count >= self::MAX_RUNS) {
+                        throw PublishFailure::permanent('processing_timeout');
+                    }
+
+                    $this->posts->release($post, self::PROCESSING_RECHECK_SECONDS);
+
+                    return self::PROCESSING_RECHECK_SECONDS;
+                }
+            }
+
             $this->ensureQuota($account);
             $containerId = $this->createContainer($post, $account);
             $this->posts->saveContainer($post, $containerId);
@@ -140,9 +152,7 @@ class SocialPostPublisher
         $igUserId = $account->external_id;
         $token = $account->access_token;
         $caption = (string) $post->caption;
-        // A Story is always full screen, whatever crop the post carries.
-        $crop = $post->type === PostType::Story ? '9:16' : $post->crop;
-        $urls = array_map(fn (array $item) => $this->media->publishUrl($item, $crop), $post->media);
+        $urls = array_map(fn (array $item) => $this->media->publishUrl($item, $this->publishCrop($post)), $post->media);
 
         if ($urls === []) {
             throw PublishFailure::permanent('no_media');
@@ -159,6 +169,12 @@ class SocialPostPublisher
                 $caption,
             ),
         };
+    }
+
+    /** A Story is always full screen, whatever crop the post carries. */
+    private function publishCrop(SocialPost $post): string
+    {
+        return $post->type === PostType::Story ? '9:16' : $post->crop;
     }
 
     private function ensureQuota(SocialAccount $account): void

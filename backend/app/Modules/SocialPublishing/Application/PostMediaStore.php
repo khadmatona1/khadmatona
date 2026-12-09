@@ -3,8 +3,10 @@
 namespace App\Modules\SocialPublishing\Application;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Where the photos and videos of free posts live, and the URLs Meta
@@ -31,6 +33,9 @@ class PostMediaStore
 
     /** Reels and video Stories: MP4, H.264 + AAC, at most 1080 wide. */
     private const VIDEO_TRANSFORMATION = 'c_limit,w_1080/vc_h264,ac_aac,q_auto';
+
+    /** Video Stories: same, cut to the first 59 seconds (Instagram refuses Stories over 60 s). */
+    private const STORY_VIDEO_TRANSFORMATION = 'du_59/c_limit,w_1080/vc_h264,ac_aac,q_auto';
 
     public function usesCloudinary(): bool
     {
@@ -94,8 +99,31 @@ class PostMediaStore
         }
 
         return $item['kind'] === 'video'
-            ? $this->cloudinaryUrl('video', self::VIDEO_TRANSFORMATION, $item['ref'], '.mp4')
+            ? $this->cloudinaryUrl('video', $crop === '9:16' ? self::STORY_VIDEO_TRANSFORMATION : self::VIDEO_TRANSFORMATION, $item['ref'], '.mp4')
             : $this->cloudinaryUrl('image', self::IMAGE_TRANSFORMATIONS[$crop] ?? self::IMAGE_TRANSFORMATIONS['4:5'], $item['ref']);
+    }
+
+    /**
+     * Whether Cloudinary has finished building a video's transformed file.
+     * A long video (e.g. a Story cut to 59 s) is built in the background:
+     * until then the URL answers with a short "processing" clip sent with
+     * Cache-Control: no-store, which Meta must not be handed.
+     *
+     * @param  array{kind: string, source: string, ref: string}  $item
+     */
+    public function isReady(array $item, string $crop): bool
+    {
+        if ($item['kind'] !== 'video' || $item['source'] !== 'cloudinary') {
+            return true;
+        }
+
+        try {
+            $response = Http::timeout(20)->head($this->publishUrl($item, $crop));
+        } catch (Throwable) {
+            return true; // Can't tell: let Meta try, its own errors are handled.
+        }
+
+        return ! str_contains(strtolower((string) $response->header('Cache-Control')), 'no-store');
     }
 
     /**
