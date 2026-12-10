@@ -13,6 +13,10 @@ use Illuminate\Support\Str;
  *
  * provider "meta": Meta's Cloud API directly, with the system-user token from
  * WHATSAPP_ACCESS_TOKEN (phone_number_id required).
+ * provider "ycloud": through YCloud (free plan, coexistence) with the account's
+ * API key; phone_number_id holds the number's digits (YCloud addresses numbers
+ * by E.164, not by Meta id); webhooks reach
+ * /api/v1/webhooks/whatsapp/ycloud/{webhook_token}, signed with webhook_secret.
  * provider "360dialog": through 360dialog (coexistence with the WhatsApp
  * Business app on the phone), with this number's own API key; webhooks reach
  * /api/v1/webhooks/whatsapp/360dialog/{webhook_token}. phone_number_id is
@@ -26,16 +30,22 @@ class WhatsAppNumber extends Model
 
     public const PROVIDER_360DIALOG = '360dialog';
 
+    public const PROVIDER_YCLOUD = 'ycloud';
+
+    /** Providers reached with the number's own API key (not the Meta env token). */
+    public const BSP_PROVIDERS = [self::PROVIDER_YCLOUD, self::PROVIDER_360DIALOG];
+
     protected $table = 'whatsapp_numbers';
 
     protected $fillable = ['provider', 'api_key', 'phone_number_id', 'display_phone', 'label', 'user_id'];
 
-    protected $hidden = ['api_key', 'webhook_token'];
+    protected $hidden = ['api_key', 'webhook_token', 'webhook_secret'];
 
     protected function casts(): array
     {
         return [
             'api_key' => 'encrypted',
+            'webhook_secret' => 'encrypted',
             'webhook_configured_at' => 'datetime',
             'last_webhook_at' => 'datetime',
         ];
@@ -44,7 +54,7 @@ class WhatsAppNumber extends Model
     protected static function booted(): void
     {
         static::saving(function (WhatsAppNumber $number) {
-            if ($number->isDialog360() && blank($number->webhook_token)) {
+            if ($number->viaBsp() && blank($number->webhook_token)) {
                 $number->webhook_token = Str::random(48);
             }
         });
@@ -55,10 +65,21 @@ class WhatsAppNumber extends Model
         return $this->provider === self::PROVIDER_360DIALOG;
     }
 
-    /** A 360dialog number we can send from (an API key is stored). */
-    public static function dialog360(): Builder
+    public function isYCloud(): bool
     {
-        return static::query()->where('provider', self::PROVIDER_360DIALOG)->whereNotNull('api_key');
+        return $this->provider === self::PROVIDER_YCLOUD;
+    }
+
+    /** Reached through a BSP with this number's own API key. */
+    public function viaBsp(): bool
+    {
+        return in_array($this->provider, self::BSP_PROVIDERS, true);
+    }
+
+    /** BSP numbers we can send from (an API key is stored). */
+    public static function bsp(): Builder
+    {
+        return static::query()->whereIn('provider', self::BSP_PROVIDERS)->whereNotNull('api_key');
     }
 
     public function user(): BelongsTo

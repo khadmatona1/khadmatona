@@ -63,7 +63,7 @@ export interface QuickReply {
   can_edit: boolean;
 }
 
-export type WhatsAppProvider = "meta" | "360dialog";
+export type WhatsAppProvider = "meta" | "ycloud" | "360dialog";
 
 export interface WhatsAppNumber {
   id: number;

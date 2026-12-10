@@ -3,18 +3,21 @@
 namespace App\Modules\WhatsApp\Http\Controllers;
 
 use App\Core\Support\Http\ApiResponse;
+use App\Core\Support\Phone\PhoneNumber;
 use App\Modules\WhatsApp\Domain\Exceptions\WhatsAppRequestFailedException;
 use App\Modules\WhatsApp\Domain\Models\WhatsAppNumber;
 use App\Modules\WhatsApp\Infrastructure\RoutingWhatsAppGateway;
+use App\Modules\WhatsApp\Infrastructure\YCloudGateway;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Admin: the WhatsApp numbers of the CRM and the commercial who answers on
  * each. A Meta Cloud API number is identified by its Phone Number ID; a
- * 360dialog number by its API key (typed by the admin, stored encrypted,
+ * YCloud or 360dialog number by its API key (typed by the admin, stored encrypted,
  * never sent back), and its webhook is pointed at us automatically.
  */
 class NumberController
@@ -63,12 +66,23 @@ class NumberController
 
     private function pointWebhook(WhatsAppNumber $number): void
     {
-        if (! $number->isDialog360() || blank($number->api_key)) {
+        if (! $number->viaBsp() || blank($number->api_key)) {
             return;
         }
 
         try {
-            RoutingWhatsAppGateway::forNumber($number)->configureWebhook($this->webhookUrl($number));
+            $gateway = RoutingWhatsAppGateway::forNumber($number);
+
+            if ($gateway instanceof YCloudGateway) {
+                $endpoint = $gateway->configureWebhook($this->webhookUrl($number), $number->webhook_endpoint_id);
+                $number->forceFill([
+                    'webhook_endpoint_id' => $endpoint['id'],
+                    'webhook_secret' => filled($endpoint['secret']) ? $endpoint['secret'] : $number->webhook_secret,
+                ]);
+            } else {
+                $gateway->configureWebhook($this->webhookUrl($number));
+            }
+
             $number->forceFill(['webhook_configured_at' => now(), 'webhook_error' => null])->save();
         } catch (WhatsAppRequestFailedException $e) {
             $number->forceFill(['webhook_configured_at' => null, 'webhook_error' => mb_substr($e->getMessage(), 0, 250)])->save();
@@ -79,28 +93,50 @@ class NumberController
     {
         $base = config('services.whatsapp.webhook_base_url') ?: config('app.url');
 
-        return rtrim((string) $base, '/').route('webhooks.whatsapp.360dialog', ['token' => $number->webhook_token], false);
+        $route = $number->isYCloud() ? 'webhooks.whatsapp.ycloud' : 'webhooks.whatsapp.360dialog';
+
+        return rtrim((string) $base, '/').route($route, ['token' => $number->webhook_token], false);
     }
 
     /** @return array<string, mixed> */
     private function validated(Request $request, ?WhatsAppNumber $number = null): array
     {
         $provider = $request->input('provider', $number?->provider ?? WhatsAppNumber::PROVIDER_META);
-        $is360 = $provider === WhatsAppNumber::PROVIDER_360DIALOG;
+        $isYCloud = $provider === WhatsAppNumber::PROVIDER_YCLOUD;
+        $is360 = $provider === WhatsAppNumber::PROVIDER_360DIALOG || $isYCloud; // own API key
 
         $data = $request->validate([
-            'provider' => ['sometimes', Rule::in([WhatsAppNumber::PROVIDER_META, WhatsAppNumber::PROVIDER_360DIALOG])],
+            'provider' => ['sometimes', Rule::in([WhatsAppNumber::PROVIDER_META, WhatsAppNumber::PROVIDER_360DIALOG, WhatsAppNumber::PROVIDER_YCLOUD])],
             'phone_number_id' => [$is360 ? 'nullable' : 'required', 'string', 'regex:/^\d{6,30}$/', Rule::unique('whatsapp_numbers', 'phone_number_id')->ignore($number?->id)],
             // Required for a new 360dialog number; left empty on edit = keep the saved key.
             'api_key' => [$is360 && ($number === null || blank($number->api_key)) ? 'required' : 'nullable', 'string', 'min:10', 'max:255'],
-            'display_phone' => ['nullable', 'string', 'max:32'],
+            'display_phone' => [$isYCloud ? 'required' : 'nullable', 'string', 'max:32'],
             'label' => ['nullable', 'string', 'max:80'],
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
         ], [
             'phone_number_id.regex' => 'Le Phone Number ID est un nombre (Meta › WhatsApp › Configuration de l’API).',
             'phone_number_id.required' => 'Le Phone Number ID est obligatoire pour un numéro Meta.',
-            'api_key.required' => 'Colle la clé API 360dialog (Hub 360dialog › ton numéro › API key).',
+            'api_key.required' => $isYCloud
+                ? 'Colle la clé API YCloud (YCloud › Developers › API Keys).'
+                : 'Colle la clé API 360dialog (Hub 360dialog › ton numéro › API key).',
+            'display_phone.required' => 'Indique le numéro WhatsApp (ex. +212 6 60 62 86 93).',
         ]);
+
+        if ($isYCloud) {
+            // YCloud addresses the number by E.164: its digits are its id here.
+            $digits = PhoneNumber::toE164((string) $data['display_phone']);
+            $digits = $digits ? ltrim($digits, '+') : preg_replace('/\D/', '', (string) $data['display_phone']);
+
+            if (! preg_match('/^\d{8,15}$/', (string) $digits)) {
+                throw ValidationException::withMessages(['display_phone' => 'Numéro WhatsApp invalide (ex. +212 6 60 62 86 93).']);
+            }
+
+            if (WhatsAppNumber::where('phone_number_id', $digits)->when($number, fn ($q) => $q->whereKeyNot($number->id))->exists()) {
+                throw ValidationException::withMessages(['display_phone' => 'Ce numéro est déjà ajouté.']);
+            }
+
+            $data['phone_number_id'] = $digits;
+        }
 
         $data['provider'] = $provider;
 
@@ -112,7 +148,7 @@ class NumberController
             $data['api_key'] = trim((string) $data['api_key']);
         }
 
-        if ($is360 && array_key_exists('phone_number_id', $data) && blank($data['phone_number_id'])) {
+        if ($is360 && ! $isYCloud && array_key_exists('phone_number_id', $data) && blank($data['phone_number_id'])) {
             // Keep the id learned from the webhook when the form leaves it empty.
             $data = Arr::except($data, ['phone_number_id']);
         }

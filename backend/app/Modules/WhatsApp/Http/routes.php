@@ -12,6 +12,7 @@ use App\Modules\WhatsApp\Http\Controllers\StartConversationController;
 use App\Modules\WhatsApp\Http\Controllers\StatusController;
 use App\Modules\WhatsApp\Http\Controllers\TemplateController;
 use App\Modules\WhatsApp\Http\Controllers\WebhookController;
+use App\Modules\WhatsApp\Http\Controllers\YCloudWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Meta's webhook - public, no session. GET is Meta's one-time subscription
@@ -28,6 +29,11 @@ Route::middleware('throttle:whatsapp-webhooks')->group(function () {
     Route::post('/webhooks/whatsapp/360dialog/{token}', Dialog360WebhookController::class)
         ->where('token', '[A-Za-z0-9]{32,64}')
         ->name('webhooks.whatsapp.360dialog');
+
+    // A number connected through YCloud: token in the URL + YCloud-Signature.
+    Route::post('/webhooks/whatsapp/ycloud/{token}', YCloudWebhookController::class)
+        ->where('token', '[A-Za-z0-9]{32,64}')
+        ->name('webhooks.whatsapp.ycloud');
 });
 
 // Inbox. Admin sees every conversation; a Commercial/SeniorCommercial only

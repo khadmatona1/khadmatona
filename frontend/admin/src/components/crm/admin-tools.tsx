@@ -25,15 +25,16 @@ type NumberForm = {
   label: string;
   user_id: string;
 };
-const EMPTY: NumberForm = { provider: "360dialog", phone_number_id: "", api_key: "", has_api_key: false, display_phone: "", label: "", user_id: "" };
+const EMPTY: NumberForm = { provider: "ycloud", phone_number_id: "", api_key: "", has_api_key: false, display_phone: "", label: "", user_id: "" };
 
 const shortDate = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 /** Where a number stands: key, webhook, first message received. */
 function NumberState({ n, onRetry }: { n: WhatsAppNumber; onRetry: () => void }) {
-  if (n.provider !== "360dialog") {
+  if (n.provider === "meta") {
     return <span className="text-xs text-text-muted">Meta Cloud API</span>;
   }
+  const via = n.provider === "ycloud" ? "YCloud" : "360dialog";
   if (n.webhook_error || !n.webhook_configured_at) {
     return (
       <div className="flex flex-col gap-1 text-xs">
@@ -47,7 +48,7 @@ function NumberState({ n, onRetry }: { n: WhatsAppNumber; onRetry: () => void })
   }
   return (
     <div className="flex flex-col gap-0.5 text-xs">
-      <span className="font-semibold text-[#16A34A]">● Connecté (360dialog)</span>
+      <span className="font-semibold text-[#16A34A]">● Connecté ({via})</span>
       <span className="text-text-muted">
         {n.last_webhook_at ? `Dernier message reçu ${shortDate(n.last_webhook_at)}` : "En attente du premier message"}
       </span>
@@ -81,7 +82,7 @@ function NumbersManager() {
         {
           provider: form.provider,
           phone_number_id: form.phone_number_id.trim() || undefined,
-          api_key: form.provider === "360dialog" && form.api_key.trim() ? form.api_key.trim() : undefined,
+          api_key: form.provider !== "meta" && form.api_key.trim() ? form.api_key.trim() : undefined,
           display_phone: form.display_phone.trim() || undefined,
           label: form.label.trim() || undefined,
           user_id: form.user_id ? Number(form.user_id) : null,
@@ -125,8 +126,8 @@ function NumbersManager() {
         <h2 className="font-display text-xl font-semibold text-text">Numéros WhatsApp</h2>
         <p className="mt-1 text-sm text-text-muted">
           Chaque commerciale a son numéro. Les messages reçus sur ce numéro arrivent dans sa boîte, et ses réponses partent de ce
-          numéro. Un numéro qui reste sur l’application WhatsApp Business du téléphone se branche par 360dialog : colle sa clé API,
-          le CRM se connecte tout seul.
+          numéro. Un numéro qui reste sur l’application WhatsApp Business du téléphone se branche par YCloud : indique le numéro et
+          colle la clé API, le CRM se connecte tout seul.
         </p>
       </div>
 
@@ -203,8 +204,9 @@ function NumbersManager() {
         <div className="flex flex-wrap gap-2">
           {(
             [
-              { value: "360dialog", label: "360dialog (app WhatsApp Business sur le téléphone)" },
+              { value: "ycloud", label: "YCloud (app WhatsApp Business sur le téléphone)" },
               { value: "meta", label: "Meta Cloud API" },
+              { value: "360dialog", label: "360dialog" },
             ] as const
           ).map((p) => (
             <button
@@ -219,17 +221,23 @@ function NumbersManager() {
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs font-semibold text-text">
-            Numéro affiché
+            {form.provider === "ycloud" ? "Numéro WhatsApp" : "Numéro affiché"}
             <input className={input} placeholder="+212 6…" value={form.display_phone} onChange={(e) => setForm({ ...form, display_phone: e.target.value })} />
           </label>
-          {form.provider === "360dialog" ? (
+          {form.provider !== "meta" ? (
             <label className="flex flex-col gap-1 text-xs font-semibold text-text">
-              Clé API 360dialog
+              Clé API {form.provider === "ycloud" ? "YCloud" : "360dialog"}
               <input
                 className={input}
                 type="password"
                 autoComplete="off"
-                placeholder={form.has_api_key ? "Clé enregistrée (laisser vide pour la garder)" : "Hub 360dialog › numéro › API key"}
+                placeholder={
+                  form.has_api_key
+                    ? "Clé enregistrée (laisser vide pour la garder)"
+                    : form.provider === "ycloud"
+                      ? "YCloud › Developers › API Keys"
+                      : "Hub 360dialog › numéro › API key"
+                }
                 value={form.api_key}
                 onChange={(e) => setForm({ ...form, api_key: e.target.value })}
               />
@@ -267,7 +275,9 @@ function NumbersManager() {
             onClick={save}
             disabled={
               saving ||
-              (form.provider === "meta" ? !/^\d{6,30}$/.test(form.phone_number_id.trim()) : !form.has_api_key && form.api_key.trim().length < 10)
+              (form.provider === "meta"
+                ? !/^\d{6,30}$/.test(form.phone_number_id.trim())
+                : (!form.has_api_key && form.api_key.trim().length < 10) || (form.provider === "ycloud" && form.display_phone.trim().length < 8))
             }
           >
             {form.id ? "Enregistrer" : "Ajouter"}

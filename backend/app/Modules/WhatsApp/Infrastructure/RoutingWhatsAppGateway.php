@@ -10,12 +10,12 @@ use Illuminate\Support\Facades\Schema;
  * The gateway the module uses: picks, per business number, who carries the
  * message.
  *
- * - A number saved in whatsapp_numbers with provider "360dialog" goes through
- *   360dialog with that number's own API key.
+ * - A number saved in whatsapp_numbers with provider "ycloud" or "360dialog"
+ *   goes through that BSP with the number's own API key.
  * - Anything else goes through Meta's Cloud API (MetaCloudApiGateway, the
  *   WHATSAPP_* env config).
  * - With no number given (a new conversation, a template list) the default is
- *   the Meta number when it is configured, else the first 360dialog number.
+ *   the Meta number when it is configured, else the first BSP number.
  */
 class RoutingWhatsAppGateway implements WhatsAppGateway
 {
@@ -27,13 +27,13 @@ class RoutingWhatsAppGateway implements WhatsAppGateway
 
     public function isConfigured(): bool
     {
-        return $this->meta->isConfigured() || $this->firstDialog360() !== null;
+        return $this->meta->isConfigured() || $this->firstBsp() !== null;
     }
 
     public function canReceiveWebhooks(): bool
     {
         return $this->meta->canReceiveWebhooks()
-            || ($this->hasNumbersTable() && WhatsAppNumber::dialog360()->whereNotNull('webhook_configured_at')->exists());
+            || ($this->hasNumbersTable() && WhatsAppNumber::bsp()->whereNotNull('webhook_configured_at')->exists());
     }
 
     public function phoneNumberId(): ?string
@@ -42,7 +42,7 @@ class RoutingWhatsAppGateway implements WhatsAppGateway
             return $this->sender;
         }
 
-        return $this->meta->phoneNumberId() ?? $this->firstDialog360()?->phone_number_id;
+        return $this->meta->phoneNumberId() ?? $this->firstBsp()?->phone_number_id;
     }
 
     public function using(?string $phoneNumberId): static
@@ -57,7 +57,7 @@ class RoutingWhatsAppGateway implements WhatsAppGateway
     public function target(): WhatsAppGateway
     {
         if ($this->sender !== null) {
-            $number = $this->dialog360For($this->sender);
+            $number = $this->bspFor($this->sender);
 
             return $number ? self::forNumber($number) : $this->meta->using($this->sender);
         }
@@ -66,14 +66,16 @@ class RoutingWhatsAppGateway implements WhatsAppGateway
             return $this->meta;
         }
 
-        $first = $this->firstDialog360();
+        $first = $this->firstBsp();
 
         return $first ? self::forNumber($first) : $this->meta;
     }
 
-    public static function forNumber(WhatsAppNumber $number): Dialog360Gateway
+    public static function forNumber(WhatsAppNumber $number): Dialog360Gateway|YCloudGateway
     {
-        return new Dialog360Gateway($number->api_key, $number->phone_number_id);
+        return $number->isYCloud()
+            ? new YCloudGateway($number->api_key, $number->phone_number_id)
+            : new Dialog360Gateway($number->api_key, $number->phone_number_id);
     }
 
     public function verifyToken(): ?string
@@ -116,22 +118,22 @@ class RoutingWhatsAppGateway implements WhatsAppGateway
         return $this->target()->listTemplates();
     }
 
-    private function dialog360For(string $phoneNumberId): ?WhatsAppNumber
+    private function bspFor(string $phoneNumberId): ?WhatsAppNumber
     {
         if (! $this->hasNumbersTable()) {
             return null;
         }
 
-        return WhatsAppNumber::dialog360()->where('phone_number_id', $phoneNumberId)->first();
+        return WhatsAppNumber::bsp()->where('phone_number_id', $phoneNumberId)->first();
     }
 
-    private function firstDialog360(): ?WhatsAppNumber
+    private function firstBsp(): ?WhatsAppNumber
     {
         if (! $this->hasNumbersTable()) {
             return null;
         }
 
-        return WhatsAppNumber::dialog360()->orderBy('id')->first();
+        return WhatsAppNumber::bsp()->orderBy('id')->first();
     }
 
     /** Before the provider migration has run (deploy window), behave like Meta only. */

@@ -254,7 +254,7 @@ export function listWhatsAppNumbers(): Promise<WhatsAppNumber[]> {
 
 export function saveWhatsAppNumber(
   values: {
-    provider: "meta" | "360dialog";
+    provider: "meta" | "ycloud" | "360dialog";
     phone_number_id?: string;
     api_key?: string;
     display_phone?: string;
