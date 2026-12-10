@@ -21,8 +21,8 @@ class ContractSetting extends Model
     {
         $stored = static::query()->pluck('value', 'key')->all();
         $defaults = [
-            'agency_name' => 'KHADMATONA GROUP', 'agency_address' => 'Avenue Mohammed VI, Marrakech', 'agency_phone' => '',
-            'rc' => '', 'ice' => '', 'if' => '', 'patente' => '', 'default_sale_fee' => '2.5', 'default_management_fee' => '20',
+            'agency_name' => 'KHADMATONA GROUP SARL', 'agency_address' => 'RDC Prop. dite Jenan Ali 3-384, Imm. 6, Akyoud, Guéliz, Marrakech', 'agency_phone' => '06 00 61 08 69',
+            'rc' => '183673 (Marrakech)', 'ice' => '003958427000078', 'if' => '', 'patente' => '', 'default_sale_fee' => '2.5', 'default_management_fee' => '20',
         ];
 
         return array_map(fn ($v) => (string) $v, array_merge($defaults, array_intersect_key($stored, $defaults)));
