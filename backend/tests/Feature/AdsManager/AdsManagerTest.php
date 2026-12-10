@@ -70,7 +70,7 @@ beforeEach(function () {
             $path === 'act_1/adsets' => Http::response(['id' => uniqid('new_s')]),
             $path === 'act_1/adcreatives' => Http::response(['id' => uniqid('new_cr')]),
             $path === 'act_1/ads' => Http::response(['id' => uniqid('new_a')]),
-            $path === 'cr2' && $request->method() === 'GET' => Http::response(['id' => 'cr2', 'thumbnail_url' => 'https://x/targa.jpg', 'object_story_spec' => ['page_id' => 'page1',
+            $path === 'cr2' && $request->method() === 'GET' => Http::response(['id' => 'cr2', 'call_to_action_type' => 'WHATSAPP_MESSAGE', 'thumbnail_url' => 'https://x/targa.jpg', 'object_story_spec' => ['page_id' => 'page1',
                 'link_data' => ['image_hash' => 'hash_targa', 'message' => 'Villa Targa, 4 chambres', 'name' => 'Villa Targa', 'link' => 'https://api.whatsapp.com/send']]]),
             $path === 'cr1' && $request->method() === 'GET' => Http::response(['id' => 'cr1', 'object_story_spec' => ['video_data' => ['video_id' => 'v1']]]),
             str_ends_with($path, '/copies') => Http::response(['copied_campaign_id' => 'c9']),
@@ -343,6 +343,14 @@ test('test campaigns reuse existing ad visuals, target one city with an age rang
         'location' => ['type' => 'city', 'city_key' => '1402781', 'radius_km' => 5]] + $payload)->assertOk();
     $targeting = json_decode(collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'act_1/adsets'))['data']['targeting'], true);
     expect([$targeting['age_min'], $targeting['age_max']])->toBe([18, 65])->and($targeting['geo_locations']['cities'][0]['radius'])->toBe(15);
+
+    // Same destination as the source ad (WhatsApp): the creative is shared, no new one is created.
+    $this->posts = [];
+    $id = $this->actingAs($this->admin)->postJson('/api/v1/ads/campaigns', ['objective' => 'messages', 'destination' => 'whatsapp', 'name' => 'TEST WhatsApp',
+        'creative' => ['source' => 'existing_ads', 'source_ad_ids' => [$photo]]] + $payload)->assertOk()->json('data.id');
+    expect(collect($this->posts)->filter(fn ($p) => str_ends_with($p['url'], 'act_1/adcreatives'))->count())->toBe(0)
+        ->and(json_decode(collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'act_1/ads'))['data']['creative'], true))->toBe(['creative_id' => 'cr2'])
+        ->and(DB::table('ads_ads')->where('campaign_id', $id)->value('creative_external_id'))->toBe('cr2');
 
     // A video ad has no reusable image: the campaign stays paused and the error is explained.
     $this->actingAs($this->admin)->postJson('/api/v1/ads/campaigns', ['creative' => ['source' => 'existing_ads', 'source_ad_ids' => [$video], 'lead_form_id' => 'form9']] + $payload)
