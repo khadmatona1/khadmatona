@@ -28,7 +28,7 @@ class MessageMediaController
         $mediaId = $message->mediaId();
         abort_if($mediaId === null, 404);
 
-        $file = $this->gateway->downloadMedia($mediaId);
+        $file = $this->gateway->using($message->conversation->business_phone_number_id)->downloadMedia($mediaId);
         $mime = strtolower(trim(explode(';', $file['mime'])[0]));
         $inline = preg_match('#^(image/(jpeg|png|webp|gif)|audio/[a-z0-9.+-]+|video/(mp4|3gpp)|application/pdf)$#', $mime) === 1;
         $filename = preg_replace('/[^A-Za-z0-9._-]/', '_', (string) ($message->payload['filename'] ?? 'attachment-'.$message->id));

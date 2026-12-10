@@ -38,7 +38,9 @@ export function MessageBubble({ message }: { message: WhatsAppMessage }) {
     message.sender_type === "ai"
       ? t("senderAi")
       : outbound
-        ? (message.sender_name ?? t("senderAgent"))
+        ? message.from_phone_app
+          ? "📱 Depuis le téléphone"
+          : (message.sender_name ?? t("senderAgent"))
         : null;
 
   return (

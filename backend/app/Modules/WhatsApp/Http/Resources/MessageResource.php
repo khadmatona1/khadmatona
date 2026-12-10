@@ -29,6 +29,8 @@ class MessageResource extends JsonResource
             // (Meta's own URLs expire in minutes and need our token), so
             // only the presence of an attachment is exposed here.
             'has_media' => $this->mediaId() !== null,
+            // Sent from the WhatsApp Business app on the phone (360dialog coexistence).
+            'from_phone_app' => (bool) ($this->payload['from_phone_app'] ?? false),
             'media_mime' => $this->mediaId() !== null ? ($this->payload['mime_type'] ?? null) : null,
             'media_filename' => $this->mediaId() !== null ? ($this->payload['filename'] ?? null) : null,
             // Photos and videos we sent: a link Cloudinary (or our storage) serves directly.
