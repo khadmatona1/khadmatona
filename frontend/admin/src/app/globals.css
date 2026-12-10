@@ -740,3 +740,32 @@ summary {
   --color-border: #e6e8ec;
   --color-border-strong: #dadde3;
 }
+
+/* Contrats: "Imprimer A4" prints only the contract page. */
+@media print {
+  body:has(.contract-print) * {
+    visibility: hidden !important;
+  }
+  body:has(.contract-print) .contract-print,
+  body:has(.contract-print) .contract-print * {
+    visibility: visible !important;
+  }
+  body:has(.contract-print) .contract-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+  .contract-print .contract-sheet {
+    box-shadow: none !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+}

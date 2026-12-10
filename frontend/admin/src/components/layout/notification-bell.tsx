@@ -109,6 +109,10 @@ export function NotificationBell() {
       router.push("/dashboard/tasks");
       return;
     }
+    if (data.type === "contract_alert") {
+      router.push("/dashboard/contracts?tab=alerts");
+      return;
+    }
     if (data.type === "lead_callback_due") {
       modal.custom({
         content: <LeadDetailContent id={(data as Extract<NotificationData, { type: "lead_callback_due" }>).lead_id} />,
@@ -226,6 +230,10 @@ export function NotificationBell() {
                 notification.data.type === "whatsapp_callback_due"
                   ? (notification.data as Extract<NotificationData, { type: "whatsapp_callback_due" }>)
                   : null;
+              const contractAlert =
+                notification.data.type === "contract_alert"
+                  ? (notification.data as Extract<NotificationData, { type: "contract_alert" }>)
+                  : null;
               const visitAssigned =
                 notification.data.type === "visit_assigned"
                   ? (notification.data as Extract<NotificationData, { type: "visit_assigned" }>)
@@ -286,6 +294,14 @@ export function NotificationBell() {
                             </>
                           )}
                           {crmCallback.note && <span className="block text-xs text-text-muted">{crmCallback.note}</span>}
+                        </p>
+                      ) : contractAlert ? (
+                        <p className="text-text">
+                          <span className="font-semibold" style={{ color: contractAlert.level === "red" ? "#C0362C" : contractAlert.level === "orange" ? "#B45309" : "#1D4ED8" }}>
+                            {contractAlert.kind}
+                          </span>{" "}
+                          · {contractAlert.title}
+                          <span className="block text-xs text-text-muted">{contractAlert.reference}</span>
                         </p>
                       ) : visitAssigned ? (
                         <p className="text-text">

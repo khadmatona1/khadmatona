@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import clsx from "clsx";
 import { useEffect, type ReactNode } from "react";
-import { ChevronDown, Megaphone, PanelLeftClose, PanelLeftOpen, Wallet as WalletIcon } from "lucide-react";
+import { ChevronDown, FileSignature, Megaphone, PanelLeftClose, PanelLeftOpen, Wallet as WalletIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebarPreference } from "@/lib/use-sidebar-preference";
 
@@ -337,6 +337,7 @@ export function Sidebar({
   ];
 
   const taskItem: NavItem = { href: "/dashboard/tasks", label: groups("tasks"), icon: <CalendarIcon /> };
+  const contractsItem: NavItem = { href: "/dashboard/contracts", label: t("contracts"), icon: <FileSignature className="h-4 w-4 shrink-0" /> };
   const pick = (source: NavItem[], paths: string[]) => source.filter((item) => paths.includes(item.href));
   const renderGroup = (title: string, entries: NavItem[]) => <SidebarGroup key={entries[0]?.href ?? title} id={entries[0]?.href ?? title} title={title} collapsed={collapsed}>{entries.map((item) => renderItem(item, pathname, onClose, t("soon"), collapsed))}</SidebarGroup>;
 
@@ -395,7 +396,7 @@ export function Sidebar({
           <nav aria-label={groups("navigation")}>
             {renderGroup(groups("overview"), pick(commercialItems, ["/dashboard/commercial"]))}
             {renderGroup(groups("properties"), pick(commercialItems, ["/dashboard/commercial/properties", "/dashboard/commercial/properties?new=1", "/dashboard/rental"]))}
-            {renderGroup(groups("clients"), pick(commercialItems, ["/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]))}
+            {renderGroup(groups("clients"), [...pick(commercialItems, ["/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]), contractsItem])}
             {renderGroup(t("financeModule"), financeItems)}
             {canPublishSocial && renderGroup(t("socialModule"), socialItems)}
             {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), taskItem])}
@@ -403,6 +404,7 @@ export function Sidebar({
         ) : (isManager || isMediaBuyer) && !isAdmin ? (
           <nav aria-label={groups("navigation")}>
             {isManager && renderGroup(t("financeModule"), pick(items, ["/dashboard/finance"]))}
+            {isManager && renderGroup(groups("clients"), [contractsItem])}
             {renderGroup(t("adsModule"), adsItems)}
             {canPublishSocial && renderGroup(t("socialModule"), socialItems)}
             {renderGroup(groups("communication"), [taskItem])}
@@ -414,7 +416,7 @@ export function Sidebar({
             {renderGroup(t("socialModule"), [...socialItems, { href: "/dashboard/settings/social", label: t("socialPublishing"), icon: <SettingsIcon /> }])}
             {renderGroup(groups("properties"), pick(items, ["/dashboard/properties", "/dashboard/visits", "/dashboard/rental"]))}
             {renderGroup(t("leads"), leadItems)}
-            {renderGroup(groups("clients"), [...pick(items, ["/dashboard/contacts", "/dashboard/property-alerts"]), ...commercialLeadItems])}
+            {renderGroup(groups("clients"), [...pick(items, ["/dashboard/contacts", "/dashboard/property-alerts"]), contractsItem, ...commercialLeadItems])}
             {renderGroup(groups("administration"), [...pick(items, ["/dashboard/blog"]), ...trailingItems])}
             {renderGroup(groups("communication"), [...pick(items, ["/dashboard/whatsapp"]), taskItem])}
           </nav>

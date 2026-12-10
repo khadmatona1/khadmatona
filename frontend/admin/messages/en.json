@@ -438,6 +438,7 @@
     "profile": "Profile"
   },
   "Dashboard": {
+    "contracts": "Contracts",
     "overview": "Overview",
     "properties": "Properties",
     "contacts": "Contacts",
