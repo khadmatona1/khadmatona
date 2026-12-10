@@ -24,6 +24,9 @@ Schedule::command('social:publish-due')->everyMinute()->withoutOverlapping();
 Schedule::command('whatsapp:remind-callbacks')->everyMinute()->withoutOverlapping();
 Schedule::command('whatsapp:alert-unanswered')->everyFiveMinutes()->withoutOverlapping();
 
+// Contrats: lease end, unpaid rent, rent revision, unsigned links -> bell for the commercial + admins.
+Schedule::command('contracts:notify-alerts')->dailyAt('09:00')->timezone(config('app.business_timezone'))->withoutOverlapping();
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

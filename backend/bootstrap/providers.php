@@ -55,6 +55,7 @@ return [
     FinanceServiceProvider::class,
     AdsManagerServiceProvider::class,
     App\Modules\Task\TaskServiceProvider::class,
+    App\Modules\Contract\ContractServiceProvider::class,
     App\Modules\InternalChat\InternalChatServiceProvider::class,
     App\Modules\SocialPublishing\SocialPublishingServiceProvider::class,
 ];

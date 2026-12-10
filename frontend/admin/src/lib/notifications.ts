@@ -2,6 +2,14 @@ import { api } from "@/lib/api";
 
 export type NotificationData =
   | {
+      type: "contract_alert";
+      contract_id: number;
+      reference: string;
+      level: "red" | "orange" | "blue";
+      kind: string;
+      title: string;
+    }
+  | {
       type: "new_property_pending";
       property_id: number;
       property_title: string;
