@@ -256,9 +256,9 @@ class CampaignService
     }
 
     /**
-     * Reuses the image (hash) and texts of an ad already on the account. The
-     * creative is rebuilt rather than shared so the new destination (WhatsApp,
-     * instant form...) gets its own call to action.
+     * Reuses the image (hash) and texts of an ad already on the account. When
+     * the destination differs (e.g. instant form) the creative is rebuilt with
+     * its own call to action; otherwise the existing creative is shared.
      *
      * @param  array<string, mixed>  $data
      * @return array{creative_id: string, ad_name: string, creative_type: ?string, title: ?string, body: ?string, thumbnail_url: ?string}
@@ -269,8 +269,25 @@ class CampaignService
             throw new AdsException("La publicité « {$source->name} » n'a pas de visuel synchronisé : relancez la synchronisation.", 422, 'creative_not_reusable');
         }
         $remote = $this->call(fn () => $this->meta->get($source->creative_external_id, $token, [
-            'fields' => 'image_hash,image_url,thumbnail_url,body,title,object_story_spec,asset_feed_spec',
+            'fields' => 'image_hash,image_url,thumbnail_url,body,title,call_to_action_type,object_story_spec,asset_feed_spec',
         ]));
+        $adName = mb_substr($source->name.' – '.$data['name'], 0, 200);
+
+        // Same destination (e.g. WhatsApp -> WhatsApp): the creative is shared as is. No new Page
+        // post is made, which also works while the Meta app is still in development mode.
+        $wanted = self::DESTINATIONS[$data['destination']][1] ?? null;
+        $current = $remote['call_to_action_type'] ?? data_get($remote, 'object_story_spec.link_data.call_to_action.type');
+        if ($wanted !== null && $current === $wanted) {
+            return [
+                'creative_id' => (string) $source->creative_external_id,
+                'ad_name' => $adName,
+                'creative_type' => $source->creative_type ?? 'image',
+                'title' => $source->title,
+                'body' => $source->body,
+                'thumbnail_url' => $remote['thumbnail_url'] ?? $remote['image_url'] ?? $source->thumbnail_url,
+            ];
+        }
+
         $linkData = (array) data_get($remote, 'object_story_spec.link_data', []);
         $hash = $linkData['image_hash'] ?? $remote['image_hash'] ?? data_get($remote, 'asset_feed_spec.images.0.hash');
         if (! $hash) {
@@ -286,7 +303,6 @@ class CampaignService
             'link' => $link, 'message' => $message, 'name' => $title, 'description' => $description,
             'image_hash' => (string) $hash, 'call_to_action' => $cta,
         ]);
-        $adName = mb_substr($source->name.' – '.$data['name'], 0, 200);
         $res = $this->call(fn () => $this->meta->post("{$account->external_id}/adcreatives", $token, [
             'name' => $adName.' – Creative', 'object_story_spec' => $story,
         ]));
