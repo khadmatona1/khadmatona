@@ -66,10 +66,13 @@ beforeEach(function () {
                 ['ad_id' => 'a2', 'campaign_id' => 'c2', 'date_start' => $this->today, 'publisher_platform' => 'facebook', 'spend' => '600.00', 'impressions' => '30000', 'reach' => '12000', 'clicks' => '200', 'actions' => []],
             ]]),
             str_starts_with($path, 'act_2/') => Http::response(['data' => []]),
-            $path === 'act_1/campaigns' => Http::response(['id' => 'new_c']),
-            $path === 'act_1/adsets' => Http::response(['id' => 'new_s']),
-            $path === 'act_1/adcreatives' => Http::response(['id' => 'new_cr']),
-            $path === 'act_1/ads' => Http::response(['id' => 'new_a']),
+            $path === 'act_1/campaigns' => Http::response(['id' => uniqid('new_c')]),
+            $path === 'act_1/adsets' => Http::response(['id' => uniqid('new_s')]),
+            $path === 'act_1/adcreatives' => Http::response(['id' => uniqid('new_cr')]),
+            $path === 'act_1/ads' => Http::response(['id' => uniqid('new_a')]),
+            $path === 'cr2' && $request->method() === 'GET' => Http::response(['id' => 'cr2', 'thumbnail_url' => 'https://x/targa.jpg', 'object_story_spec' => ['page_id' => 'page1',
+                'link_data' => ['image_hash' => 'hash_targa', 'message' => 'Villa Targa, 4 chambres', 'name' => 'Villa Targa', 'link' => 'https://api.whatsapp.com/send']]]),
+            $path === 'cr1' && $request->method() === 'GET' => Http::response(['id' => 'cr1', 'object_story_spec' => ['video_data' => ['video_id' => 'v1']]]),
             str_ends_with($path, '/copies') => Http::response(['copied_campaign_id' => 'c9']),
             $path === 'lead77' => Http::response(['id' => 'lead77', 'created_time' => now()->toIso8601String(), 'ad_id' => 'a1', 'adset_id' => 's1', 'campaign_id' => 'c1',
                 'field_data' => [['name' => 'full_name', 'values' => ['Julien M.']], ['name' => 'phone_number', 'values' => ['+33 6 12 34 56 51']]]]),
@@ -297,4 +300,51 @@ test('the WhatsApp webhook keeps the click-to-WhatsApp referral and attributes t
     expect(Message::where('wa_message_id', 'wamid.X1')->value('payload'))->toMatchArray(['referral' => ['source_url' => 'https://www.instagram.com/p/x', 'source_id' => 'a1', 'source_type' => 'ad', 'headline' => 'Hivernage', 'ctwa_clid' => 'ARAkw']]);
     $p = AdProspect::where('phone', '+212655555555')->firstOrFail();
     expect($p)->toMatchArray(['name' => 'Samira', 'ad_external_id' => 'a1', 'attribution_ref' => 'ARAkw', 'platform' => 'instagram']);
+});
+
+
+test('test campaigns reuse existing ad visuals, target one city with an age range and stay paused', function () {
+    ($this->syncNow)();
+    $account = DB::table('ads_accounts')->where('external_id', 'act_1')->value('id');
+    $photo = DB::table('ads_ads')->where('external_id', 'a2')->value('id');
+    $video = DB::table('ads_ads')->where('external_id', 'a1')->value('id');
+    DB::table('ads_ads')->where('id', $photo)->update(['creative_type' => 'image']);
+
+    $options = $this->actingAs($this->admin)->getJson('/api/v1/ads/options?page_id=page1')->assertOk()->json('data');
+    expect(collect($options['reusable_ads'])->pluck('id')->all())->toBe([$photo]);
+
+    $payload = [
+        'account_id' => $account, 'name' => 'TEST Prospects', 'objective' => 'leads', 'destination' => 'lead_form', 'allocation' => 'agency',
+        'budget_type' => 'daily', 'budget' => 3, 'housing' => false, 'age_min' => 25, 'age_max' => 60,
+        'start_time' => now()->addHour()->toIso8601String(), 'end_time' => now()->addDays(3)->addHour()->toIso8601String(),
+        'page_id' => 'page1', 'instagram_id' => 'ig1', 'location' => ['type' => 'city', 'city_key' => '1402781', 'city_name' => 'Marrakech'], 'placements' => 'auto',
+        'creative' => ['source' => 'existing_ads', 'source_ad_ids' => [$photo], 'lead_form_id' => 'form9'],
+    ];
+    $id = $this->actingAs($this->admin)->postJson('/api/v1/ads/campaigns', $payload)->assertOk()->assertJsonPath('data.status', 'PAUSED')->json('data.id');
+
+    $campaignPost = collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'act_1/campaigns'));
+    $adsetPost = collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'act_1/adsets'));
+    $creativePost = collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'act_1/adcreatives'));
+    $targeting = json_decode($adsetPost['data']['targeting'], true);
+    $story = json_decode($creativePost['data']['object_story_spec'], true);
+    expect($campaignPost['data'])->toMatchArray(['status' => 'PAUSED', 'daily_budget' => 300, 'special_ad_categories' => '[]'])
+        ->and($targeting['geo_locations'])->toBe(['cities' => [['key' => '1402781']]])
+        ->and([$targeting['age_min'], $targeting['age_max']])->toBe([25, 60])
+        ->and($adsetPost['data'])->toMatchArray(['optimization_goal' => 'LEAD_GENERATION', 'destination_type' => 'ON_AD', 'status' => 'PAUSED'])
+        ->and($adsetPost['data']['end_time'])->not->toBeEmpty()
+        ->and($story['link_data'])->toMatchArray(['image_hash' => 'hash_targa', 'message' => 'Villa Targa, 4 chambres'])
+        ->and($story['link_data']['call_to_action'])->toBe(['type' => 'SIGN_UP', 'value' => ['lead_gen_form_id' => 'form9']]);
+    $ad = DB::table('ads_ads')->where('campaign_id', $id)->first();
+    expect($ad->name)->toBe('Photo Targa – TEST Prospects')->and($ad->status)->toBe('PAUSED')->and($ad->thumbnail_url)->toBe('https://x/targa.jpg');
+
+    // Housing keeps Meta's imposed 18-65 whatever is asked.
+    $this->posts = [];
+    $this->actingAs($this->admin)->postJson('/api/v1/ads/campaigns', ['housing' => true, 'objective' => 'messages', 'destination' => 'whatsapp', 'name' => 'TEST Messages',
+        'location' => ['type' => 'city', 'city_key' => '1402781', 'radius_km' => 5]] + $payload)->assertOk();
+    $targeting = json_decode(collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'act_1/adsets'))['data']['targeting'], true);
+    expect([$targeting['age_min'], $targeting['age_max']])->toBe([18, 65])->and($targeting['geo_locations']['cities'][0]['radius'])->toBe(15);
+
+    // A video ad has no reusable image: the campaign stays paused and the error is explained.
+    $this->actingAs($this->admin)->postJson('/api/v1/ads/campaigns', ['creative' => ['source' => 'existing_ads', 'source_ad_ids' => [$video], 'lead_form_id' => 'form9']] + $payload)
+        ->assertStatus(422)->assertJsonPath('code', 'partial_create');
 });

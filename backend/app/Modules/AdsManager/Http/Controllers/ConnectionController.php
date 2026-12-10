@@ -118,13 +118,23 @@ class ConnectionController extends AdsController
         $this->requireView($request);
         $status = $this->connections->status();
         $forms = [];
+        $formsError = null;
         if ($request->filled('page_id') && ($c = $this->connections->connection())) {
             try {
-                $forms = $meta->leadForms((string) $request->query('page_id'), $c->access_token);
-            } catch (MetaAdsException) {
-                $forms = [];
+                $forms = array_values(array_filter($meta->leadForms((string) $request->query('page_id'), $c->access_token),
+                    fn ($f) => ($f['status'] ?? 'ACTIVE') === 'ACTIVE'));
+            } catch (MetaAdsException $e) {
+                $formsError = $e->getMessage();
+            } catch (\Throwable $e) {
+                report($e);
+                $formsError = 'Formulaires instantanés indisponibles pour le moment.';
             }
         }
+        // Image ads already on the account: their visuals and texts can be reused in a new campaign.
+        $reusable = DB::table('ads_ads as a')->join('ads_campaigns as c', 'c.id', '=', 'a.campaign_id')
+            ->whereNotNull('a.creative_external_id')->where('a.creative_type', 'image')
+            ->orderByDesc('a.id')->limit(100)
+            ->get(['a.id', 'a.name', 'a.title', 'a.body', 'a.thumbnail_url', 'a.status', 'c.name as campaign_name', 'c.id as campaign_id']);
         $posts = DB::table('social_publications as p')->join('properties as pr', 'pr.id', '=', 'p.property_id')
             ->where('p.platform', 'facebook')->where('p.status', 'published')->whereNotNull('p.platform_post_id')
             ->orderByDesc('p.published_at')->limit(50)
@@ -135,6 +145,8 @@ class ConnectionController extends AdsController
             'assets' => $status['assets'],
             'settings' => $status['connection']['settings'] ?? null,
             'lead_forms' => $forms,
+            'lead_forms_error' => $formsError,
+            'reusable_ads' => $reusable,
             'social_posts' => $posts,
             'users' => DB::table('users')->join('model_has_roles as mr', fn ($j) => $j->on('mr.model_id', '=', 'users.id')->where('mr.model_type', User::class))
                 ->join('roles as r', 'r.id', '=', 'mr.role_id')->whereIn('r.name', ['Admin', 'Commercial', 'SeniorCommercial', 'Manager', 'MediaBuyer'])

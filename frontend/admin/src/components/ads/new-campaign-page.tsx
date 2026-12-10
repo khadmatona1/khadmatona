@@ -23,7 +23,7 @@ const OBJECTIVES: [NewCampaignValues["objective"], string, string][] = [
 
 const DESTINATIONS: Record<NewCampaignValues["objective"], [NewCampaignValues["destination"], string][]> = {
   messages: [["whatsapp", "WhatsApp"], ["messenger", "Messenger"], ["instagram_direct", "Instagram Direct"]],
-  leads: [["lead_form", "Formulaire instantané"]],
+  leads: [["lead_form", "Formulaire instantané"], ["whatsapp", "WhatsApp (qualifié par l’équipe)"]],
   traffic: [["website", "Site web"]],
   awareness: [["website", "Site web"]],
 };
@@ -35,6 +35,9 @@ const LOCATIONS: { label: string; lat: string; lng: string }[] = [
   { label: "Agadir", lat: "30.4278", lng: "-9.5981" },
   { label: "Tanger", lat: "35.7595", lng: "-5.8340" },
 ];
+
+/** Meta city keys (Targeting search, type adgeolocation). */
+const CITIES: { label: string; key: string }[] = [{ label: "Marrakech", key: "1402781" }];
 
 const POSITIONS: [string, string][] = [
   ["facebook_feed", "Fil Facebook"], ["facebook_reels", "Reels Facebook"], ["facebook_stories", "Stories Facebook"],
@@ -50,10 +53,11 @@ function initialValues(): NewCampaignValues {
   return {
     account_id: "", name: "", objective: "messages", destination: "whatsapp", service: "", allocation: "agency", property_id: "",
     budget_type: "daily", budget: "100", start_time: "", end_time: "", housing: true, country: "MA", page_id: "", instagram_id: "",
-    location: { type: "radius", country: "MA", latitude: "31.6295", longitude: "-7.9811", radius_km: "25" },
+    age_min: "18", age_max: "65",
+    location: { type: "city", country: "MA", latitude: "31.6295", longitude: "-7.9811", radius_km: "", city_key: "1402781", city_name: "Marrakech" },
     placements: "auto", positions: [],
     creative: {
-      source: "upload", media_type: "image", image_url: "", video_url: "", thumbnail_url: "", object_story_id: "", message: "", title: "", description: "",
+      source: "upload", source_ad_ids: [], media_type: "image", image_url: "", video_url: "", thumbnail_url: "", object_story_id: "", message: "", title: "", description: "",
       cta: "WHATSAPP_MESSAGE", link: "https://khadmatona.com", lead_form_id: "",
     },
   };
@@ -122,15 +126,18 @@ export function AdsNewCampaignPage() {
     if (forStep >= 1) {
       if (!pageId) list.push("Aucune Page Facebook connectée.");
       if (v.location.type === "radius" && v.housing && radius < 15) list.push("Catégorie Logement : rayon minimum 15 km (règle Meta).");
+      if (v.location.type === "city" && !/^\d+$/.test(v.location.city_key)) list.push("Choisissez une ville.");
+      if (!v.housing && Number(v.age_min) > Number(v.age_max)) list.push("L’âge minimum doit être inférieur à l’âge maximum.");
       if (v.placements === "manual" && v.positions.length === 0) list.push("Choisissez au moins un emplacement.");
     }
     if (forStep >= 2) {
       const c = v.creative;
       if (c.source === "upload" && c.media_type === "image" && !c.image_url) list.push("Lien de l’image obligatoire.");
       if (c.source === "upload" && c.media_type === "video" && !c.video_url) list.push("Lien de la vidéo obligatoire.");
-      if (c.source !== "upload" && !c.object_story_id) list.push("Choisissez une publication.");
+      if ((c.source === "social_post" || c.source === "page_post") && !c.object_story_id) list.push("Choisissez une publication.");
+      if (c.source === "existing_ads" && c.source_ad_ids.length === 0) list.push("Choisissez au moins une publicité existante.");
       if (c.source === "upload" && !c.message.trim()) list.push("Texte principal obligatoire.");
-      if (v.destination === "lead_form" && c.source === "upload" && !c.lead_form_id) list.push("Choisissez un formulaire instantané.");
+      if (v.destination === "lead_form" && (c.source === "upload" || c.source === "existing_ads") && !c.lead_form_id) list.push("Choisissez un formulaire instantané.");
     }
     return list;
   }
@@ -158,8 +165,24 @@ export function AdsNewCampaignPage() {
   }
 
   const selectedPost = o?.social_posts.find((p) => p.platform_post_id === v.creative.object_story_id);
-  const previewText = v.creative.source === "upload" ? v.creative.message : selectedPost?.caption ?? "";
-  const previewImage = v.creative.source === "upload" ? (v.creative.media_type === "image" ? v.creative.image_url : v.creative.thumbnail_url) : "";
+  const reusable = o?.reusable_ads ?? [];
+  const pickedAds = v.creative.source_ad_ids.map((id) => reusable.find((a) => a.id === id)).filter((a) => a !== undefined);
+  const previewText = v.creative.source === "upload" ? v.creative.message : v.creative.source === "existing_ads" ? pickedAds[0]?.body ?? "" : selectedPost?.caption ?? "";
+  const previewImage = v.creative.source === "upload" ? (v.creative.media_type === "image" ? v.creative.image_url : v.creative.thumbnail_url) : v.creative.source === "existing_ads" ? pickedAds[0]?.thumbnail_url ?? "" : "";
+  const previewTitle = v.creative.source === "existing_ads" ? pickedAds[0]?.title ?? "" : v.creative.title;
+  const zoneLabel = v.location.type === "city"
+    ? `${v.location.city_name || v.location.city_key}${v.location.radius_km ? ` + ${v.location.radius_km} km` : " (ville uniquement)"}`
+    : v.location.type === "radius"
+      ? `${LOCATIONS.find((l) => l.lat === v.location.latitude)?.label ?? `${v.location.latitude}, ${v.location.longitude}`} + ${v.location.radius_km} km`
+      : v.location.country;
+  const leadFormPicker = v.destination === "lead_form" && (
+    <Field label="Formulaire instantané" hint={o?.lead_forms_error ? `Meta : ${o.lead_forms_error}` : (o?.lead_forms ?? []).length === 0 ? "Aucun formulaire trouvé sur cette Page : créez-le dans Meta, puis rechargez." : undefined}>
+      <select value={v.creative.lead_form_id} onChange={(e) => setCr({ lead_form_id: e.target.value })} className={inputClass}>
+        <option value="">Choisir…</option>
+        {o?.lead_forms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+      </select>
+    </Field>
+  );
 
   return (
     <AdsShell title="Nouvelle campagne" subtitle="Créée sur Meta en PAUSE : aucune dépense avant votre activation explicite.">
@@ -266,10 +289,24 @@ export function AdsNewCampaignPage() {
                 <div>
                   <p className="mb-2 text-sm font-semibold">Zone géographique</p>
                   <div className="mb-3 flex flex-wrap gap-2">
-                    <Choice active={v.location.type === "radius"} onClick={() => setLoc({ type: "radius" })} title="Ville + rayon" />
+                    <Choice active={v.location.type === "city"} onClick={() => setLoc({ type: "city" })} title="Ville" text="La ville seule (comme dans Meta)" />
+                    <Choice active={v.location.type === "radius"} onClick={() => setLoc({ type: "radius" })} title="Point + rayon" />
                     <Choice active={v.location.type === "country"} onClick={() => setLoc({ type: "country" })} title="Tout le pays" />
                   </div>
-                  {v.location.type === "radius" ? (
+                  {v.location.type === "city" ? (
+                    <div className="flex flex-col gap-3">
+                      <div className="flex flex-wrap gap-2">
+                        {CITIES.map((c) => (
+                          <button key={c.key} type="button" onClick={() => setLoc({ city_key: c.key, city_name: c.label })}
+                            className={clsx("rounded-full border px-3 py-1 text-sm", v.location.city_key === c.key ? "border-[#FFC629] bg-[#FFF4CC] font-semibold" : "border-[#E6E8EC] bg-white")}>{c.label}</button>
+                        ))}
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Field label="Clé Meta de la ville"><input value={v.location.city_key} onChange={(e) => setLoc({ city_key: e.target.value.trim(), city_name: "" })} className={inputClass} /></Field>
+                        <Field label="Rayon autour (km, optionnel)" hint={v.housing ? "Minimum 15 km (Logement)" : "Vide = la ville seulement"}><input type="number" min={v.housing ? 15 : 10} max={80} value={v.location.radius_km} onChange={(e) => setLoc({ radius_km: e.target.value })} className={inputClass} /></Field>
+                      </div>
+                    </div>
+                  ) : v.location.type === "radius" ? (
                     <div className="flex flex-col gap-3">
                       <div className="flex flex-wrap gap-2">
                         {LOCATIONS.map((l) => (
@@ -287,9 +324,14 @@ export function AdsNewCampaignPage() {
                     <Field label="Pays (code ISO)"><input value={v.location.country} maxLength={2} onChange={(e) => setLoc({ country: e.target.value.toUpperCase() })} className={inputClass} /></Field>
                   )}
                 </div>
-                <p className="rounded-xl bg-[#F4F5F7] p-3 text-xs text-[#5F6672]">
-                  {v.housing ? "Logement : âge 18-65+ et tous les genres, imposés par Meta. Les intérêts détaillés sont limités." : "Âge et genre : tous (18-65+)."}
-                </p>
+                {v.housing ? (
+                  <p className="rounded-xl bg-[#F4F5F7] p-3 text-xs text-[#5F6672]">Logement : âge 18-65+ et tous les genres, imposés par Meta. Les intérêts détaillés sont limités.</p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <Field label="Âge minimum"><input type="number" min={18} max={65} value={v.age_min} onChange={(e) => set({ age_min: e.target.value })} className={inputClass} /></Field>
+                    <Field label="Âge maximum" hint="65 = 65 ans et plus"><input type="number" min={18} max={65} value={v.age_max} onChange={(e) => set({ age_max: e.target.value })} className={inputClass} /></Field>
+                  </div>
+                )}
                 <div>
                   <p className="mb-2 text-sm font-semibold">Emplacements</p>
                   <div className="mb-3 flex flex-wrap gap-2">
@@ -316,8 +358,33 @@ export function AdsNewCampaignPage() {
                 <div className="flex flex-wrap gap-2">
                   <Choice active={v.creative.source === "upload"} onClick={() => setCr({ source: "upload" })} title="Nouveau visuel" text="Image ou vidéo par lien" />
                   <Choice active={v.creative.source === "social_post"} onClick={() => setCr({ source: "social_post" })} title="Publication Social Studio" text="Un post déjà publié sur la Page" />
+                  <Choice active={v.creative.source === "existing_ads"} onClick={() => setCr({ source: "existing_ads" })} title="Visuels existants" text="Reprendre les photos et textes d’annonces déjà lancées" />
                 </div>
-                {v.creative.source === "social_post" ? (
+                {v.creative.source === "existing_ads" ? (
+                  <div className="flex flex-col gap-3">
+                    <p className="text-xs text-[#5F6672]">Une publicité est créée par visuel choisi, avec la même image et le même texte, et le bouton de cette campagne.</p>
+                    {reusable.length === 0 && <p className="text-sm text-[#5F6672]">Aucune publicité image synchronisée. Lancez une synchronisation depuis Connexions.</p>}
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {reusable.map((a) => {
+                        const on = v.creative.source_ad_ids.includes(a.id);
+                        return (
+                          <button key={a.id} type="button" aria-pressed={on}
+                            onClick={() => setCr({ source_ad_ids: on ? v.creative.source_ad_ids.filter((id) => id !== a.id) : [...v.creative.source_ad_ids, a.id] })}
+                            className={clsx("flex gap-3 rounded-xl border p-2 text-left text-sm", on ? "border-[#FFC629] bg-[#FFF8DB] ring-1 ring-[#FFC629]" : "border-[#E6E8EC] bg-white")}>
+                            {/* eslint-disable-next-line @next/next/no-img-element -- Meta CDN thumbnail */}
+                            {a.thumbnail_url ? <img src={a.thumbnail_url} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <span className="h-16 w-16 shrink-0 rounded-lg bg-[#EEF0F3]" />}
+                            <span className="min-w-0">
+                              <b className="block truncate">{a.name}</b>
+                              <span className="block truncate text-xs text-[#5F6672]">{a.campaign_name}</span>
+                              <span className="mt-1 line-clamp-2 block text-xs text-[#5F6672]">{a.body ?? "—"}</span>
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {leadFormPicker}
+                  </div>
+                ) : v.creative.source === "social_post" ? (
                   <div className="flex flex-col gap-2">
                     {(o?.social_posts ?? []).length === 0 && <p className="text-sm text-[#5F6672]">Aucune publication Facebook publiée depuis Social Studio.</p>}
                     {(o?.social_posts ?? []).map((p) => (
@@ -352,14 +419,7 @@ export function AdsNewCampaignPage() {
                         </select>
                       </Field>
                       {v.destination === "website" && <Field label="Lien de destination"><input value={v.creative.link} onChange={(e) => setCr({ link: e.target.value })} className={inputClass} /></Field>}
-                      {v.destination === "lead_form" && (
-                        <Field label="Formulaire instantané" hint={(o?.lead_forms ?? []).length === 0 ? "Aucun formulaire trouvé sur cette Page : créez-le dans Meta." : undefined}>
-                          <select value={v.creative.lead_form_id} onChange={(e) => setCr({ lead_form_id: e.target.value })} className={inputClass}>
-                            <option value="">Choisir…</option>
-                            {o?.lead_forms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-                          </select>
-                        </Field>
-                      )}
+                      {leadFormPicker}
                     </div>
                   </>
                 )}
@@ -373,7 +433,10 @@ export function AdsNewCampaignPage() {
                 <dt className="text-[#5F6672]">Objectif</dt><dd>{OBJECTIVES.find((x) => x[0] === v.objective)?.[1]} → {DESTINATIONS[v.objective].find((x) => x[0] === v.destination)?.[1]}</dd>
                 <dt className="text-[#5F6672]">Budget</dt><dd>{money(budgetCents, currency)} {v.budget_type === "daily" ? "/ jour" : "au total"}</dd>
                 <dt className="text-[#5F6672]">Catégorie Logement</dt><dd>{v.housing ? "Oui" : "Non"}</dd>
-                <dt className="text-[#5F6672]">Zone</dt><dd>{v.location.type === "radius" ? `${LOCATIONS.find((l) => l.lat === v.location.latitude)?.label ?? `${v.location.latitude}, ${v.location.longitude}`} + ${v.location.radius_km} km` : v.location.country}</dd>
+                <dt className="text-[#5F6672]">Période</dt><dd>{v.start_time ? new Date(v.start_time).toLocaleString("fr-FR") : "Dès l’activation"} → {v.end_time ? new Date(v.end_time).toLocaleString("fr-FR") : "sans fin"}</dd>
+                <dt className="text-[#5F6672]">Zone</dt><dd>{zoneLabel}</dd>
+                <dt className="text-[#5F6672]">Âge</dt><dd>{v.housing ? "18-65+ (Logement)" : `${v.age_min}-${v.age_max}${v.age_max === "65" ? "+" : ""} ans`}</dd>
+                {v.creative.source === "existing_ads" && <><dt className="text-[#5F6672]">Publicités</dt><dd>{pickedAds.map((a) => a.name).join(", ")}</dd></>}
                 <dt className="text-[#5F6672]">Emplacements</dt><dd>{v.placements === "auto" ? "Advantage+" : v.positions.map((p) => POSITIONS.find((x) => x[0] === p)?.[1]).join(", ")}</dd>
                 <dt className="text-[#5F6672]">Imputation</dt><dd>{ALLOCATION_LABELS[v.allocation]}{v.property_id ? ` · ${o?.properties.find((p) => p.id === v.property_id)?.title ?? ""}` : ""}</dd>
                 <dt className="text-[#5F6672]">Statut à la création</dt><dd><b>EN PAUSE</b> : activation séparée avec confirmation du budget.</dd>
@@ -400,7 +463,7 @@ export function AdsNewCampaignPage() {
               {previewImage ? <img src={previewImage} alt="" className="h-full w-full object-cover" /> : <div className="grid h-full place-items-center text-xs text-[#9AA0AA]">{v.creative.source === "upload" ? "Visuel" : "Visuel de la publication"}</div>}
             </div>
             <div className="flex items-center justify-between gap-2 bg-[#F4F5F7] p-3">
-              <div className="min-w-0"><p className="truncate text-sm font-semibold">{v.creative.title || "Titre"}</p><p className="truncate text-xs text-[#5F6672]">{v.creative.description}</p></div>
+              <div className="min-w-0"><p className="truncate text-sm font-semibold">{previewTitle || "Titre"}</p><p className="truncate text-xs text-[#5F6672]">{v.creative.description}</p></div>
               <span className="shrink-0 rounded-md bg-[#E4E6EB] px-3 py-1.5 text-xs font-semibold">{CTAS.find((c) => c[0] === v.creative.cta)?.[1] ?? "En savoir plus"}</span>
             </div>
           </div>
