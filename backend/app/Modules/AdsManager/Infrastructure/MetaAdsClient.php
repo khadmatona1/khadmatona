@@ -121,7 +121,10 @@ class MetaAdsClient
     /** @return list<array<string, mixed>> */
     public function leadForms(string $pageId, string $token): array
     {
-        return $this->all("{$pageId}/leadgen_forms", $token, ['fields' => 'id,name,status', 'limit' => 50]);
+        // The leadgen_forms edge wants a Page token (pages_manage_ads + leads_retrieval).
+        $pageToken = (string) ($this->request('get', $pageId, $token, ['fields' => 'access_token'])['access_token'] ?? '') ?: $token;
+
+        return $this->all("{$pageId}/leadgen_forms", $pageToken, ['fields' => 'id,name,status', 'limit' => 50]);
     }
 
     /** @return list<array<string, mixed>> */

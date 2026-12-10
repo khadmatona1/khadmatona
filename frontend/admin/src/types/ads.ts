@@ -118,6 +118,8 @@ export interface AdsOptions {
   assets: AdAssetRow[];
   settings: AdsSettings | null;
   lead_forms: { id: string; name: string; status?: string }[];
+  lead_forms_error?: string | null;
+  reusable_ads?: { id: number; name: string; title: string | null; body: string | null; thumbnail_url: string | null; status: string | null; campaign_name: string; campaign_id: number }[];
   social_posts: { id: number; platform_post_id: string; caption: string | null; published_at: string | null; title: string; property_id: number }[];
   users: { id: number; name: string }[];
   properties: { id: number; title: string }[];
@@ -145,10 +147,11 @@ export interface NewCampaignValues {
   service: ServiceKey | ""; allocation: Allocation; property_id: number | "";
   budget_type: "daily" | "lifetime"; budget: string; start_time: string; end_time: string; housing: boolean; country: string;
   page_id: string; instagram_id: string;
-  location: { type: "country" | "radius"; country: string; latitude: string; longitude: string; radius_km: string };
+  age_min: string; age_max: string;
+  location: { type: "country" | "radius" | "city"; country: string; latitude: string; longitude: string; radius_km: string; city_key: string; city_name: string };
   placements: "auto" | "manual"; positions: string[];
   creative: {
-    source: "upload" | "social_post" | "page_post"; media_type: "image" | "video"; image_url: string; video_url: string; thumbnail_url: string;
+    source: "upload" | "social_post" | "page_post" | "existing_ads"; source_ad_ids: number[]; media_type: "image" | "video"; image_url: string; video_url: string; thumbnail_url: string;
     object_story_id: string; message: string; title: string; description: string; cta: string; link: string; lead_form_id: string;
   };
 }

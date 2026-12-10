@@ -48,6 +48,10 @@ class CampaignService
         $token = $this->connections->requireConnection()->access_token;
         $account = AdAccount::findOrFail($data['account_id']);
         [$objective, $goal] = self::OBJECTIVES[$data['objective']];
+        // Leads collected in a conversation (WhatsApp / Messenger / Direct) are optimised on conversations.
+        if ($data['objective'] === 'leads' && isset(self::DESTINATIONS[$data['destination']])) {
+            $goal = 'CONVERSATIONS';
+        }
         $budgetCents = (int) round(((float) $data['budget']) * 100);
         $housing = (bool) ($data['housing'] ?? true);
 
@@ -89,28 +93,29 @@ class CampaignService
         // The rest may still fail (targeting, creative...): the campaign stays, paused, with the error shown.
         try {
             $adset = $this->createAdSet($campaign, $account, $token, $data, $goal, $housing);
-            $creativeId = $this->createCreative($account, $token, $data);
-            $ad = $this->call(fn () => $this->meta->post("{$account->external_id}/ads", $token, [
-                'name' => $data['ad_name'] ?? $data['name'].' – Publicité',
-                'adset_id' => $adset->external_id,
-                'creative' => ['creative_id' => $creativeId],
-                'status' => 'PAUSED',
-            ]));
-            Ad::create([
-                'campaign_id' => $campaign->id,
-                'adset_id' => $adset->id,
-                'external_id' => (string) $ad['id'],
-                'name' => $data['ad_name'] ?? $data['name'].' – Publicité',
-                'status' => 'PAUSED',
-                'effective_status' => 'PAUSED',
-                'creative_external_id' => $creativeId,
-                'creative_type' => $data['creative']['source'] === 'social_post' || $data['creative']['source'] === 'page_post' ? 'post' : ($data['creative']['media_type'] ?? 'image'),
-                'title' => $data['creative']['title'] ?? null,
-                'body' => $data['creative']['message'] ?? null,
-                'thumbnail_url' => $data['creative']['thumbnail_url'] ?? $data['creative']['image_url'] ?? null,
-                'call_to_action' => self::DESTINATIONS[$data['destination']][1] ?? ($data['creative']['cta'] ?? null),
-                'launched_at' => now(),
-            ]);
+            foreach ($this->creativeSpecs($account, $token, $data) as $spec) {
+                $ad = $this->call(fn () => $this->meta->post("{$account->external_id}/ads", $token, [
+                    'name' => $spec['ad_name'],
+                    'adset_id' => $adset->external_id,
+                    'creative' => ['creative_id' => $spec['creative_id']],
+                    'status' => 'PAUSED',
+                ]));
+                Ad::create([
+                    'campaign_id' => $campaign->id,
+                    'adset_id' => $adset->id,
+                    'external_id' => (string) $ad['id'],
+                    'name' => $spec['ad_name'],
+                    'status' => 'PAUSED',
+                    'effective_status' => 'PAUSED',
+                    'creative_external_id' => $spec['creative_id'],
+                    'creative_type' => $spec['creative_type'],
+                    'title' => $spec['title'],
+                    'body' => $spec['body'],
+                    'thumbnail_url' => $spec['thumbnail_url'],
+                    'call_to_action' => self::DESTINATIONS[$data['destination']][1] ?? ($data['creative']['cta'] ?? null),
+                    'launched_at' => now(),
+                ]);
+            }
         } catch (AdsException $e) {
             AdsLog::record($user, 'create_partial', "Campagne « {$campaign->name} » : création incomplète", 'campaign', $campaign->id, ['error' => $e->getMessage()]);
 
@@ -169,7 +174,8 @@ class CampaignService
 
     /**
      * Housing ads (special category): no age/gender narrowing and a radius of
-     * at least 15 km - enforced here before Meta has to refuse it.
+     * at least 15 km - enforced here before Meta has to refuse it. Other ads
+     * keep the requested age range (age_min / age_max).
      *
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -177,16 +183,26 @@ class CampaignService
     private function targeting(array $data, bool $housing): array
     {
         $loc = $data['location'] ?? ['type' => 'country', 'country' => 'MA'];
-        $geo = ($loc['type'] ?? 'country') === 'radius'
-            ? ['custom_locations' => [[
+        $geo = match ($loc['type'] ?? 'country') {
+            'radius' => ['custom_locations' => [[
                 'latitude' => (float) $loc['latitude'],
                 'longitude' => (float) $loc['longitude'],
                 'radius' => max($housing ? 15 : 1, (int) ($loc['radius_km'] ?? 15)),
                 'distance_unit' => 'kilometer',
-            ]]]
-            : ['countries' => [strtoupper((string) ($loc['country'] ?? 'MA'))]];
+            ]]],
+            // A Meta city key (Marrakech = 1402781): the city only, never the whole country.
+            'city' => ['cities' => [array_filter([
+                'key' => (string) $loc['city_key'],
+                'radius' => empty($loc['radius_km']) ? null : max($housing ? 15 : 10, (int) $loc['radius_km']),
+                'distance_unit' => empty($loc['radius_km']) ? null : 'kilometer',
+            ])]],
+            default => ['countries' => [strtoupper((string) ($loc['country'] ?? 'MA'))]],
+        };
 
-        $targeting = ['geo_locations' => $geo, 'age_min' => 18, 'age_max' => 65, 'targeting_automation' => ['advantage_audience' => 0]];
+        // Housing (special category) forbids age narrowing: Meta imposes 18-65+.
+        $ageMin = $housing ? 18 : max(18, (int) ($data['age_min'] ?? 18));
+        $ageMax = $housing ? 65 : min(65, (int) ($data['age_max'] ?? 65));
+        $targeting = ['geo_locations' => $geo, 'age_min' => $ageMin, 'age_max' => max($ageMin, $ageMax), 'targeting_automation' => ['advantage_audience' => 0]];
         if (! empty($data['locales'])) {
             $targeting['locales'] = array_map('intval', $data['locales']);
         }
@@ -212,6 +228,113 @@ class CampaignService
         return $targeting;
     }
 
+    /**
+     * One entry per ad to create: a new creative from an image / video / post,
+     * or a copy (same image and texts, new destination) of each existing ad chosen.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<array{creative_id: string, ad_name: string, creative_type: ?string, title: ?string, body: ?string, thumbnail_url: ?string}>
+     */
+    private function creativeSpecs(AdAccount $account, string $token, array $data): array
+    {
+        $c = $data['creative'];
+        if ($c['source'] !== 'existing_ads') {
+            return [[
+                'creative_id' => $this->createCreative($account, $token, $data),
+                'ad_name' => $data['ad_name'] ?? $data['name'].' – Publicité',
+                'creative_type' => in_array($c['source'], ['social_post', 'page_post'], true) ? 'post' : ($c['media_type'] ?? 'image'),
+                'title' => $c['title'] ?? null,
+                'body' => $c['message'] ?? null,
+                'thumbnail_url' => $c['thumbnail_url'] ?? $c['image_url'] ?? null,
+            ]];
+        }
+
+        $ids = array_map('intval', $c['source_ad_ids']);
+        $sources = Ad::whereIn('id', $ids)->get()->sortBy(fn (Ad $ad) => array_search($ad->id, $ids, true));
+
+        return $sources->map(fn (Ad $source) => $this->copyCreative($account, $token, $data, $source))->values()->all();
+    }
+
+    /**
+     * Reuses the image (hash) and texts of an ad already on the account. The
+     * creative is rebuilt rather than shared so the new destination (WhatsApp,
+     * instant form...) gets its own call to action.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{creative_id: string, ad_name: string, creative_type: ?string, title: ?string, body: ?string, thumbnail_url: ?string}
+     */
+    private function copyCreative(AdAccount $account, string $token, array $data, Ad $source): array
+    {
+        if (! $source->creative_external_id) {
+            throw new AdsException("La publicité « {$source->name} » n'a pas de visuel synchronisé : relancez la synchronisation.", 422, 'creative_not_reusable');
+        }
+        $remote = $this->call(fn () => $this->meta->get($source->creative_external_id, $token, [
+            'fields' => 'image_hash,image_url,thumbnail_url,body,title,object_story_spec,asset_feed_spec',
+        ]));
+        $linkData = (array) data_get($remote, 'object_story_spec.link_data', []);
+        $hash = $linkData['image_hash'] ?? $remote['image_hash'] ?? data_get($remote, 'asset_feed_spec.images.0.hash');
+        if (! $hash) {
+            throw new AdsException("La publicité « {$source->name} » n'a pas d'image réutilisable (vidéo ou publication de la Page).", 422, 'creative_not_reusable');
+        }
+        $message = $linkData['message'] ?? $remote['body'] ?? data_get($remote, 'asset_feed_spec.bodies.0.text') ?? $source->body;
+        $title = $linkData['name'] ?? $remote['title'] ?? data_get($remote, 'asset_feed_spec.titles.0.text') ?? $source->title;
+        $description = $linkData['description'] ?? data_get($remote, 'asset_feed_spec.descriptions.0.text');
+
+        [$cta, $link] = $this->callToAction($data);
+        $story = $this->storyBase($data);
+        $story['link_data'] = array_filter([
+            'link' => $link, 'message' => $message, 'name' => $title, 'description' => $description,
+            'image_hash' => (string) $hash, 'call_to_action' => $cta,
+        ]);
+        $adName = mb_substr($source->name.' – '.$data['name'], 0, 200);
+        $res = $this->call(fn () => $this->meta->post("{$account->external_id}/adcreatives", $token, [
+            'name' => $adName.' – Creative', 'object_story_spec' => $story,
+        ]));
+
+        return [
+            'creative_id' => (string) $res['id'],
+            'ad_name' => $adName,
+            'creative_type' => 'image',
+            'title' => $title,
+            'body' => $message,
+            'thumbnail_url' => $remote['thumbnail_url'] ?? $remote['image_url'] ?? $source->thumbnail_url,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{0: array<string, mixed>, 1: string}
+     */
+    private function callToAction(array $data): array
+    {
+        $c = $data['creative'];
+        $dest = self::DESTINATIONS[$data['destination']] ?? null;
+        $cta = match (true) {
+            $dest !== null => ['type' => $dest[1], 'value' => ['app_destination' => $dest[2]]],
+            $data['destination'] === 'lead_form' => ['type' => $c['cta'] ?? 'SIGN_UP', 'value' => ['lead_gen_form_id' => $c['lead_form_id']]],
+            default => ['type' => $c['cta'] ?? 'LEARN_MORE', 'value' => ['link' => $c['link'] ?? 'https://khadmatona.com']],
+        };
+        if ($dest === null && $data['destination'] === 'lead_form' && in_array($cta['type'], ['WHATSAPP_MESSAGE', 'MESSAGE_PAGE'], true)) {
+            $cta['type'] = 'SIGN_UP';
+        }
+
+        return [$cta, $dest[3] ?? ($c['link'] ?? 'https://khadmatona.com')];
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function storyBase(array $data): array
+    {
+        $story = ['page_id' => $data['page_id']];
+        if (! empty($data['instagram_id'])) {
+            $story['instagram_user_id'] = $data['instagram_id'];
+        }
+
+        return $story;
+    }
+
     /** @param  array<string, mixed>  $data */
     private function createCreative(AdAccount $account, string $token, array $data): string
     {
@@ -222,16 +345,8 @@ class CampaignService
             $params = ['name' => $name, 'object_story_id' => $c['object_story_id']];
         } else {
             $dest = self::DESTINATIONS[$data['destination']] ?? null;
-            $cta = match (true) {
-                $dest !== null => ['type' => $dest[1], 'value' => ['app_destination' => $dest[2]]],
-                $data['destination'] === 'lead_form' => ['type' => $c['cta'] ?? 'SIGN_UP', 'value' => ['lead_gen_form_id' => $c['lead_form_id']]],
-                default => ['type' => $c['cta'] ?? 'LEARN_MORE', 'value' => ['link' => $c['link'] ?? 'https://khadmatona.com']],
-            };
-            $link = $dest[3] ?? ($c['link'] ?? 'https://khadmatona.com');
-            $story = ['page_id' => $data['page_id']];
-            if (! empty($data['instagram_id'])) {
-                $story['instagram_user_id'] = $data['instagram_id'];
-            }
+            [$cta, $link] = $this->callToAction($data);
+            $story = $this->storyBase($data);
 
             if (($c['media_type'] ?? 'image') === 'video') {
                 $video = $this->call(fn () => $this->meta->post("{$account->external_id}/advideos", $token, ['file_url' => $c['video_url'], 'name' => $name]));

@@ -43,13 +43,20 @@ export const createCampaign = (v: NewCampaignValues) => {
     end_time: v.end_time || null,
     instagram_id: v.instagram_id || null,
     positions: v.placements === "manual" ? v.positions : [],
+    // Housing ads cannot narrow the age (Meta rule): the range is only sent otherwise.
+    age_min: !v.housing && v.age_min ? Number(v.age_min) : null,
+    age_max: !v.housing && v.age_max ? Number(v.age_max) : null,
     location: v.location.type === "radius"
       ? { type: "radius", latitude: Number(v.location.latitude), longitude: Number(v.location.longitude), radius_km: Number(v.location.radius_km) }
-      : { type: "country", country: v.location.country },
+      : v.location.type === "city"
+        ? { type: "city", city_key: v.location.city_key, city_name: v.location.city_name, radius_km: v.location.radius_km ? Number(v.location.radius_km) : null }
+        : { type: "country", country: v.location.country },
     creative: Object.fromEntries(Object.entries(v.creative).filter(([key, value]) => {
       if (value === "") return false;
-      // A Social Studio / Page post already carries its media.
+      // A Social Studio / Page post, or an existing ad, already carries its media.
       if (v.creative.source !== "upload" && ["media_type", "image_url", "video_url", "thumbnail_url"].includes(key)) return false;
+      if (v.creative.source !== "existing_ads" && key === "source_ad_ids") return false;
+      if (v.creative.source === "existing_ads" && ["object_story_id", "message", "title", "description"].includes(key)) return false;
       if (v.creative.source === "upload" && key === "object_story_id") return false;
       return true;
     })),
