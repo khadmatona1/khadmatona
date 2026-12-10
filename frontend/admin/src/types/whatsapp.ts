@@ -63,9 +63,17 @@ export interface QuickReply {
   can_edit: boolean;
 }
 
+export type WhatsAppProvider = "meta" | "ycloud" | "360dialog";
+
 export interface WhatsAppNumber {
   id: number;
-  phone_number_id: string;
+  provider: WhatsAppProvider;
+  /** Empty for a 360dialog number until its first webhook arrives. */
+  phone_number_id: string | null;
+  has_api_key: boolean;
+  webhook_configured_at: string | null;
+  webhook_error: string | null;
+  last_webhook_at: string | null;
   display_phone: string | null;
   label: string | null;
   user_id: number | null;
@@ -78,6 +86,7 @@ export interface WhatsAppMessage {
   direction: WhatsAppDirection;
   sender_type: WhatsAppSenderType;
   sender_user_id: number | null;
+  from_phone_app?: boolean;
   sender_name?: string | null;
   /** text, image, audio, video, document, sticker, location, template, ... */
   type: string;

@@ -253,10 +253,22 @@ export function listWhatsAppNumbers(): Promise<WhatsAppNumber[]> {
 }
 
 export function saveWhatsAppNumber(
-  values: { phone_number_id: string; display_phone?: string; label?: string; user_id?: number | null },
+  values: {
+    provider: "meta" | "ycloud" | "360dialog";
+    phone_number_id?: string;
+    api_key?: string;
+    display_phone?: string;
+    label?: string;
+    user_id?: number | null;
+  },
   id?: number,
 ): Promise<WhatsAppNumber> {
   return id ? api.put<WhatsAppNumber>(`${BASE}/numbers/${id}`, values) : api.post<WhatsAppNumber>(`${BASE}/numbers`, values);
+}
+
+/** Re-points a 360dialog number's webhook at the CRM. */
+export function configureNumberWebhook(id: number): Promise<WhatsAppNumber> {
+  return api.post<WhatsAppNumber>(`${BASE}/numbers/${id}/webhook`, {});
 }
 
 export function deleteWhatsAppNumber(id: number): Promise<void> {

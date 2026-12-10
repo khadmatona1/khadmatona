@@ -3,6 +3,7 @@
 use App\Modules\WhatsApp\Http\Controllers\ConversationController;
 use App\Modules\WhatsApp\Http\Controllers\CrmController;
 use App\Modules\WhatsApp\Http\Controllers\CrmExtrasController;
+use App\Modules\WhatsApp\Http\Controllers\Dialog360WebhookController;
 use App\Modules\WhatsApp\Http\Controllers\MessageController;
 use App\Modules\WhatsApp\Http\Controllers\MessageMediaController;
 use App\Modules\WhatsApp\Http\Controllers\NumberController;
@@ -11,6 +12,7 @@ use App\Modules\WhatsApp\Http\Controllers\StartConversationController;
 use App\Modules\WhatsApp\Http\Controllers\StatusController;
 use App\Modules\WhatsApp\Http\Controllers\TemplateController;
 use App\Modules\WhatsApp\Http\Controllers\WebhookController;
+use App\Modules\WhatsApp\Http\Controllers\YCloudWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Meta's webhook - public, no session. GET is Meta's one-time subscription
@@ -21,6 +23,17 @@ Route::middleware('throttle:whatsapp-webhooks')->group(function () {
     Route::post('/webhooks/whatsapp', [WebhookController::class, 'receive'])
         ->middleware('whatsapp.signature')
         ->name('webhooks.whatsapp.receive');
+
+    // A number connected through 360dialog (coexistence): authenticated by
+    // the secret token in the URL, one per number.
+    Route::post('/webhooks/whatsapp/360dialog/{token}', Dialog360WebhookController::class)
+        ->where('token', '[A-Za-z0-9]{32,64}')
+        ->name('webhooks.whatsapp.360dialog');
+
+    // A number connected through YCloud: token in the URL + YCloud-Signature.
+    Route::post('/webhooks/whatsapp/ycloud/{token}', YCloudWebhookController::class)
+        ->where('token', '[A-Za-z0-9]{32,64}')
+        ->name('webhooks.whatsapp.ycloud');
 });
 
 // Inbox. Admin sees every conversation; a Commercial/SeniorCommercial only
@@ -73,6 +86,7 @@ Route::middleware(['auth:sanctum', 'role:Admin'])->prefix('whatsapp')->group(fun
     Route::post('/numbers', [NumberController::class, 'store']);
     Route::put('/numbers/{number}', [NumberController::class, 'update'])->whereNumber('number');
     Route::delete('/numbers/{number}', [NumberController::class, 'destroy'])->whereNumber('number');
+    Route::post('/numbers/{number}/webhook', [NumberController::class, 'configureWebhook'])->whereNumber('number')->middleware('throttle:10,1');
 
     Route::get('/crm/team', [CrmExtrasController::class, 'team']);
     Route::get('/crm/export', [CrmExtrasController::class, 'export'])->middleware('throttle:10,1');

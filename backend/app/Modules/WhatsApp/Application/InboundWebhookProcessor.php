@@ -42,7 +42,11 @@ class InboundWebhookProcessor
     {
         foreach ($payload['entry'] ?? [] as $entry) {
             foreach ($entry['changes'] ?? [] as $change) {
-                if (($change['field'] ?? null) !== 'messages') {
+                $field = $change['field'] ?? null;
+
+                // "smb_message_echoes": a message the commercial typed in the
+                // WhatsApp Business app on the phone (coexistence numbers).
+                if (! in_array($field, ['messages', 'smb_message_echoes'], true)) {
                     continue;
                 }
 
@@ -59,6 +63,10 @@ class InboundWebhookProcessor
 
                 $names = collect($value['contacts'] ?? [])
                     ->mapWithKeys(fn (array $c) => [(string) ($c['wa_id'] ?? '') => $c['profile']['name'] ?? null]);
+
+                foreach ($value['message_echoes'] ?? [] as $raw) {
+                    $this->storeEcho($raw, is_string($phoneNumberId) ? $phoneNumberId : null);
+                }
 
                 foreach ($value['messages'] ?? [] as $raw) {
                     $this->storeInbound($raw, $names->all(), is_string($phoneNumberId) ? $phoneNumberId : null);
@@ -129,6 +137,55 @@ class InboundWebhookProcessor
         ]);
 
         WhatsAppMessageReceived::dispatch($message);
+    }
+
+    /**
+     * A message sent from the WhatsApp Business app on the phone: stored as
+     * outbound so the CRM shows the whole conversation, whoever answered.
+     *
+     * @param  array<string, mixed>  $raw
+     */
+    private function storeEcho(array $raw, ?string $businessNumber): void
+    {
+        $waMessageId = $raw['id'] ?? null;
+        $to = preg_replace('/\D/', '', (string) ($raw['to'] ?? ''));
+
+        if (! is_string($waMessageId) || $waMessageId === '' || $to === '' || $this->messages->findByWaMessageId($waMessageId)) {
+            return;
+        }
+
+        if (BlacklistedNumber::has($to)) {
+            return;
+        }
+
+        $conversation = $this->conversationService->findOrCreate($to, null, null, $businessNumber);
+        $type = (string) ($raw['type'] ?? 'unsupported');
+        [$body, $payload] = $this->extract($type, $raw);
+        $occurredAt = isset($raw['timestamp']) ? Carbon::createFromTimestamp((int) $raw['timestamp']) : now();
+
+        try {
+            $this->messages->create([
+                'conversation_id' => $conversation->id,
+                'direction' => MessageDirection::Outbound,
+                'sender_type' => MessageSenderType::Agent,
+                'wa_message_id' => $waMessageId,
+                'type' => $type,
+                'body' => $body,
+                'payload' => ($payload ?? []) + ['from_phone_app' => true],
+                'status' => MessageStatus::Sent,
+                'sent_at' => $occurredAt,
+                'occurred_at' => $occurredAt,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            return;
+        }
+
+        if (! $conversation->last_message_at?->gt($occurredAt)) {
+            $this->conversations->update($conversation, [
+                'last_message_at' => $occurredAt,
+                'last_message_preview' => Str::limit($body ?: "[{$type}]", 100),
+            ]);
+        }
     }
 
     /**

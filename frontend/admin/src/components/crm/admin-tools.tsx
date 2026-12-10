@@ -9,14 +9,52 @@ import { ApiError } from "@/lib/api";
 import { CRM_STATUSES } from "@/lib/crm";
 import { modal } from "@/lib/modal";
 import { listUsers } from "@/lib/users";
-import { deleteWhatsAppNumber, getTeamStats, listBlacklist, listWhatsAppNumbers, saveWhatsAppNumber, unblockNumber } from "@/lib/whatsapp";
+import { configureNumberWebhook, deleteWhatsAppNumber, getTeamStats, listBlacklist, listWhatsAppNumbers, saveWhatsAppNumber, unblockNumber } from "@/lib/whatsapp";
 import type { User } from "@/types/api";
-import type { BlacklistEntry, TeamAgentStats, WhatsAppNumber } from "@/types/whatsapp";
+import type { BlacklistEntry, TeamAgentStats, WhatsAppNumber, WhatsAppProvider } from "@/types/whatsapp";
 
 /* ---------------------------------------------------------------- Numbers */
 
-type NumberForm = { id?: number; phone_number_id: string; display_phone: string; label: string; user_id: string };
-const EMPTY: NumberForm = { phone_number_id: "", display_phone: "", label: "", user_id: "" };
+type NumberForm = {
+  id?: number;
+  provider: WhatsAppProvider;
+  phone_number_id: string;
+  api_key: string;
+  has_api_key: boolean;
+  display_phone: string;
+  label: string;
+  user_id: string;
+};
+const EMPTY: NumberForm = { provider: "ycloud", phone_number_id: "", api_key: "", has_api_key: false, display_phone: "", label: "", user_id: "" };
+
+const shortDate = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** Where a number stands: key, webhook, first message received. */
+function NumberState({ n, onRetry }: { n: WhatsAppNumber; onRetry: () => void }) {
+  if (n.provider === "meta") {
+    return <span className="text-xs text-text-muted">Meta Cloud API</span>;
+  }
+  const via = n.provider === "ycloud" ? "YCloud" : "360dialog";
+  if (n.webhook_error || !n.webhook_configured_at) {
+    return (
+      <div className="flex flex-col gap-1 text-xs">
+        <span className="font-semibold text-danger">Webhook non configuré</span>
+        {n.webhook_error && <span className="text-text-muted">{n.webhook_error}</span>}
+        <button type="button" className="self-start font-semibold text-[#16A34A] hover:underline" onClick={onRetry}>
+          Réessayer
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-0.5 text-xs">
+      <span className="font-semibold text-[#16A34A]">● Connecté ({via})</span>
+      <span className="text-text-muted">
+        {n.last_webhook_at ? `Dernier message reçu ${shortDate(n.last_webhook_at)}` : "En attente du premier message"}
+      </span>
+    </div>
+  );
+}
 
 function NumbersManager() {
   const [numbers, setNumbers] = useState<WhatsAppNumber[] | null>(null);
@@ -42,7 +80,9 @@ function NumbersManager() {
     try {
       await saveWhatsAppNumber(
         {
-          phone_number_id: form.phone_number_id.trim(),
+          provider: form.provider,
+          phone_number_id: form.phone_number_id.trim() || undefined,
+          api_key: form.provider !== "meta" && form.api_key.trim() ? form.api_key.trim() : undefined,
           display_phone: form.display_phone.trim() || undefined,
           label: form.label.trim() || undefined,
           user_id: form.user_id ? Number(form.user_id) : null,
@@ -58,8 +98,18 @@ function NumbersManager() {
     }
   }
 
+  async function retryWebhook(n: WhatsAppNumber) {
+    setError(null);
+    try {
+      await configureNumberWebhook(n.id);
+      load();
+    } catch (caught) {
+      setError(caught instanceof ApiError ? caught.message : "Configuration impossible.");
+    }
+  }
+
   async function remove(n: WhatsAppNumber) {
-    if (!window.confirm(`Retirer le numéro ${n.display_phone ?? n.phone_number_id} ?`)) return;
+    if (!window.confirm(`Retirer le numéro ${n.display_phone ?? n.phone_number_id ?? ""} ?`)) return;
     try {
       await deleteWhatsAppNumber(n.id);
       load();
@@ -76,7 +126,8 @@ function NumbersManager() {
         <h2 className="font-display text-xl font-semibold text-text">Numéros WhatsApp</h2>
         <p className="mt-1 text-sm text-text-muted">
           Chaque commerciale a son numéro. Les messages reçus sur ce numéro arrivent dans sa boîte, et ses réponses partent de ce
-          numéro. Le « Phone Number ID » se trouve dans Meta WhatsApp Manager, onglet Numéros de téléphone.
+          numéro. Un numéro qui reste sur l’application WhatsApp Business du téléphone se branche par YCloud : indique le numéro et
+          colle la clé API, le CRM se connecte tout seul.
         </p>
       </div>
 
@@ -85,7 +136,7 @@ function NumbersManager() {
           <thead className="bg-surface-muted text-left text-xs uppercase text-text-muted">
             <tr>
               <th className="px-3 py-2">Numéro</th>
-              <th className="px-3 py-2">Phone Number ID</th>
+              <th className="px-3 py-2">Connexion</th>
               <th className="px-3 py-2">Commerciale</th>
               <th className="px-3 py-2" />
             </tr>
@@ -109,7 +160,9 @@ function NumbersManager() {
                   <div className="font-semibold text-text">{n.display_phone ?? "—"}</div>
                   {n.label && <div className="text-xs text-text-muted">{n.label}</div>}
                 </td>
-                <td className="px-3 py-2 font-mono text-xs">{n.phone_number_id}</td>
+                <td className="px-3 py-2">
+                  <NumberState n={n} onRetry={() => retryWebhook(n)} />
+                </td>
                 <td className="px-3 py-2">{n.user_name ?? <span className="text-text-muted">Non attribué</span>}</td>
                 <td className="px-3 py-2 text-right">
                   <button
@@ -119,7 +172,10 @@ function NumbersManager() {
                     onClick={() =>
                       setForm({
                         id: n.id,
-                        phone_number_id: n.phone_number_id,
+                        provider: n.provider,
+                        phone_number_id: n.phone_number_id ?? "",
+                        api_key: "",
+                        has_api_key: n.has_api_key,
                         display_phone: n.display_phone ?? "",
                         label: n.label ?? "",
                         user_id: n.user_id ? String(n.user_id) : "",
@@ -145,15 +201,53 @@ function NumbersManager() {
 
       <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
         <h3 className="text-sm font-semibold text-text">{form.id ? "Modifier le numéro" : "Ajouter un numéro"}</h3>
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              { value: "ycloud", label: "YCloud (app WhatsApp Business sur le téléphone)" },
+              { value: "meta", label: "Meta Cloud API" },
+              { value: "360dialog", label: "360dialog" },
+            ] as const
+          ).map((p) => (
+            <button
+              key={p.value}
+              type="button"
+              onClick={() => setForm({ ...form, provider: p.value })}
+              className={`rounded-full px-3 py-1.5 text-xs font-semibold ${form.provider === p.value ? "bg-[#16A34A] text-white" : "bg-surface-muted text-text-muted hover:text-text"}`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-xs font-semibold text-text">
-            Numéro affiché
+            {form.provider === "ycloud" ? "Numéro WhatsApp" : "Numéro affiché"}
             <input className={input} placeholder="+212 6…" value={form.display_phone} onChange={(e) => setForm({ ...form, display_phone: e.target.value })} />
           </label>
-          <label className="flex flex-col gap-1 text-xs font-semibold text-text">
-            Phone Number ID (Meta)
-            <input className={input} inputMode="numeric" placeholder="1234567890…" value={form.phone_number_id} onChange={(e) => setForm({ ...form, phone_number_id: e.target.value })} />
-          </label>
+          {form.provider !== "meta" ? (
+            <label className="flex flex-col gap-1 text-xs font-semibold text-text">
+              Clé API {form.provider === "ycloud" ? "YCloud" : "360dialog"}
+              <input
+                className={input}
+                type="password"
+                autoComplete="off"
+                placeholder={
+                  form.has_api_key
+                    ? "Clé enregistrée (laisser vide pour la garder)"
+                    : form.provider === "ycloud"
+                      ? "YCloud › Developers › API Keys"
+                      : "Hub 360dialog › numéro › API key"
+                }
+                value={form.api_key}
+                onChange={(e) => setForm({ ...form, api_key: e.target.value })}
+              />
+            </label>
+          ) : (
+            <label className="flex flex-col gap-1 text-xs font-semibold text-text">
+              Phone Number ID (Meta)
+              <input className={input} inputMode="numeric" placeholder="1234567890…" value={form.phone_number_id} onChange={(e) => setForm({ ...form, phone_number_id: e.target.value })} />
+            </label>
+          )}
           <label className="flex flex-col gap-1 text-xs font-semibold text-text">
             Commerciale
             <select className={input} value={form.user_id} onChange={(e) => setForm({ ...form, user_id: e.target.value })}>
@@ -177,7 +271,15 @@ function NumbersManager() {
               Annuler
             </Button>
           )}
-          <Button onClick={save} disabled={saving || !/^\d{6,30}$/.test(form.phone_number_id.trim())}>
+          <Button
+            onClick={save}
+            disabled={
+              saving ||
+              (form.provider === "meta"
+                ? !/^\d{6,30}$/.test(form.phone_number_id.trim())
+                : (!form.has_api_key && form.api_key.trim().length < 10) || (form.provider === "ycloud" && form.display_phone.trim().length < 8))
+            }
+          >
             {form.id ? "Enregistrer" : "Ajouter"}
           </Button>
         </div>

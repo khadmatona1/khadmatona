@@ -24,6 +24,7 @@ use App\Modules\WhatsApp\Infrastructure\MetaCloudApiGateway;
 use App\Modules\WhatsApp\Infrastructure\NullAutoReplyStrategy;
 use App\Modules\WhatsApp\Infrastructure\Repositories\EloquentConversationRepository;
 use App\Modules\WhatsApp\Infrastructure\Repositories\EloquentMessageRepository;
+use App\Modules\WhatsApp\Infrastructure\RoutingWhatsAppGateway;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Router;
@@ -46,7 +47,8 @@ class WhatsAppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(WhatsAppGateway::class, MetaCloudApiGateway::class);
+        $this->app->singleton(MetaCloudApiGateway::class);
+        $this->app->singleton(WhatsAppGateway::class, RoutingWhatsAppGateway::class);
         $this->app->bind(ConversationRepositoryInterface::class, EloquentConversationRepository::class);
         $this->app->bind(MessageRepositoryInterface::class, EloquentMessageRepository::class);
         $this->app->bind(CustomerDirectory::class, DatabaseCustomerDirectory::class);
