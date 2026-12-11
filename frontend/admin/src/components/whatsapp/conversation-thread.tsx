@@ -440,10 +440,10 @@ export function ConversationThread({
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold text-text">{displayName}</p>
-              <p className="flex items-center gap-1.5 truncate text-xs text-text-muted">
+              <p className="flex min-w-0 items-center gap-1.5 text-xs text-text-muted">
                 <MessageCircle className="h-3.5 w-3.5 shrink-0" style={{ color: WA_GREEN }} aria-hidden="true" />
                 <bdi dir="ltr">{phone}</bdi>
-                <span className="hidden sm:inline">
+                <span className="hidden min-w-0 truncate sm:inline">
                   {" · "}
                   {conversation.window_open && conversation.window_expires_at
                     ? t("windowOpenUntil", { time: windowFormatter.format(new Date(conversation.window_expires_at)) })
