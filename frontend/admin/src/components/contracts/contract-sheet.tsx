@@ -110,7 +110,7 @@ export function ContractSheet({
               {!(sig.slot === "agency" && settings?.agency_stamp) && <div>{sig.hint}</div>}
               {sig.slot === "agency" && settings?.agency_stamp && (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={settings.agency_stamp} alt="Cachet et signature de l’agence" className="pointer-events-none absolute bottom-1 left-1/2 max-h-[84px] max-w-[92%] -translate-x-1/2 object-contain" />
+                <img src={settings.agency_stamp} alt="Cachet et signature de l’agence" className="pointer-events-none absolute bottom-1 left-1/2 max-h-[74px] max-w-[92%] -translate-x-1/2 object-contain" />
               )}
               {signed?.image && (
                 <>
