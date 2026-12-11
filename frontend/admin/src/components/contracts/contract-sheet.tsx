@@ -109,8 +109,10 @@ export function ContractSheet({
               <div className="font-bold text-[#101412]">{sig.label}</div>
               {!(sig.slot === "agency" && settings?.agency_stamp) && <div>{sig.hint}</div>}
               {sig.slot === "agency" && settings?.agency_stamp && (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={settings.agency_stamp} alt="Cachet et signature de l’agence" className="pointer-events-none absolute bottom-1 left-1/2 max-h-[74px] max-w-[92%] -translate-x-1/2 object-contain" />
+                <div className="mt-1 flex min-h-0 flex-1 items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={settings.agency_stamp} alt="Cachet et signature de l’agence" className="max-h-[62px] max-w-[85%] object-contain" />
+                </div>
               )}
               {signed?.image && (
                 <>
