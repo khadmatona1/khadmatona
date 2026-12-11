@@ -159,6 +159,8 @@ class PerformanceService
         $pending = AdChangeRequest::where('status', 'pending')->get()->groupBy('campaign_id');
 
         return $this->campaignScope($f)->with('account:id,name,currency')->orderByRaw("CASE WHEN status = 'ACTIVE' THEN 0 ELSE 1 END")->orderByDesc('id')->get()
+            // A deleted campaign stays listed only when it has spend to account for.
+            ->filter(fn (AdCampaign $c) => $c->status !== 'DELETED' || isset($spend[$c->id]))
             ->map(function (AdCampaign $c) use ($spend, $prospects, $pending) {
                 $s = $spend[$c->id] ?? null;
                 $crm = $this->crmTotals($prospects[$c->id] ?? collect());
@@ -179,7 +181,7 @@ class PerformanceService
                     'roas' => $mad ? round($crm['revenue_cents'] / $mad, 2) : null,
                     'pending_requests' => ($pending[$c->id] ?? collect())->map(fn ($r) => ['id' => $r->id, 'type' => $r->type, 'payload' => $r->payload])->values()->all(),
                 ];
-            })->all();
+            })->values()->all();
     }
 
     /** @param  array<string, mixed>  $f  @return list<array<string, mixed>> */

@@ -109,6 +109,10 @@ class AdsSyncService
             ])->save();
             $campaignIds[(string) $row['id']] = $campaign->id;
         }
+        // Meta no longer lists a campaign deleted in Ads Manager: mark it so it leaves the lists.
+        AdCampaign::where('account_id', $account->id)->whereNotNull('external_id')
+            ->whereNotIn('external_id', array_map('strval', array_keys($campaignIds)))->where('status', '!=', 'DELETED')
+            ->update(['status' => 'DELETED', 'effective_status' => 'DELETED', 'synced_at' => now()]);
 
         $adsetIds = [];
         foreach ($this->meta->adsets($account->external_id, $token) as $row) {
