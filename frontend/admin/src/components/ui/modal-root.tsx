@@ -77,7 +77,7 @@ export function ModalRoot() {
             state?.kind === "alert"
               ? "modal-content-bottom bottom-6 left-1/2 -translate-x-1/2"
               : "modal-content top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2",
-            state?.kind === "custom" ? "max-w-3xl p-6 sm:p-8" : "max-w-lg p-8",
+            state?.kind === "custom" ? clsx(state.wide ? "max-w-6xl" : "max-w-3xl", "p-6 sm:p-8") : "max-w-lg p-8",
           )}
           onOpenAutoFocus={(event) => {
             if (state?.kind === "alert") event.preventDefault();

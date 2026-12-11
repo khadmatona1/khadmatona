@@ -510,7 +510,7 @@ function CreativesCrm() {
 }
 
 export function openCreativesCrm() {
-  modal.custom({ content: <CreativesCrm /> });
+  modal.custom({ content: <CreativesCrm />, wide: true });
 }
 
 /* ------------------------------------------------------------------ Team */
@@ -612,7 +612,7 @@ function TeamStats() {
 }
 
 export function openTeamStats() {
-  modal.custom({ content: <TeamStats /> });
+  modal.custom({ content: <TeamStats />, wide: true });
 }
 
 /* ------------------------------------------------------------- Blacklist */
