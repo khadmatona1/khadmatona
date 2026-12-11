@@ -191,6 +191,18 @@ function Library({ alerts, options, onOpen, onAlerts, onSettings }: { alerts: Co
   );
 }
 
+/** Scales the stamp to ≤ 700 px and keeps PNG transparency, so it stays light to store and print. */
+async function stampDataUrl(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 700 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL(file.type === "image/jpeg" ? "image/jpeg" : "image/png", 0.9);
+}
+
 function SettingsForm({ settings, onSaved }: { settings: AgencySettings; onSaved: (s: AgencySettings) => void }) {
   const [values, setValues] = useState(settings);
   const [busy, setBusy] = useState(false);
@@ -214,6 +226,27 @@ function SettingsForm({ settings, onSaved }: { settings: AgencySettings; onSaved
           <input className={input} value={values[key] ?? ""} onChange={(e) => setValues({ ...values, [key]: e.target.value })} />
         </label>
       ))}
+      <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed border-[#A9B5AD] p-3 sm:col-span-3">
+        <div className="flex h-[84px] w-[160px] items-center justify-center rounded-lg bg-white">
+          {values.agency_stamp
+            ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={values.agency_stamp} alt="Cachet et signature" className="max-h-[78px] max-w-[150px] object-contain" />
+            : <span className="text-xs text-[#4F5A53]">Aucun cachet</span>}
+        </div>
+        <div className="flex flex-col gap-1.5 text-[12.5px] text-[#4F5A53]">
+          <span className="font-semibold text-[#0F1714]">Cachet + signature officielle</span>
+          <span>Imprimés automatiquement dans la case « L’agence » de chaque contrat. PNG à fond transparent conseillé.</span>
+          <div className="flex gap-2">
+            <label className="cursor-pointer rounded-full bg-[#0F1714] px-4 py-1.5 font-semibold text-white">
+              Choisir une image
+              <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (file) setValues({ ...values, agency_stamp: await stampDataUrl(file) });
+              }} />
+            </label>
+            {values.agency_stamp && <button type="button" className="rounded-full border border-[#C0362C] px-4 py-1.5 font-semibold text-[#C0362C]" onClick={() => setValues({ ...values, agency_stamp: "" })}>Retirer</button>}
+          </div>
+        </div>
+      </div>
       <div className="flex items-center gap-3 sm:col-span-3">
         <button type="submit" disabled={busy} className="h-10 rounded-full bg-[#17784A] px-5 font-semibold text-white disabled:opacity-60">Enregistrer</button>
         {error && <span className="text-sm text-[#8E2219]">{error}</span>}

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { ContractSheet } from "@/components/contracts/contract-sheet";
 import { ApiError } from "@/lib/api";
 import { getSigning, submitSigning, type PublicSigning } from "@/lib/contracts/api";
+import { compressImage } from "@/lib/contracts/compress-image";
 import { templateById } from "@/lib/contracts/render";
 import type { ContractLanguage } from "@/lib/contracts/templates";
 
@@ -77,17 +78,19 @@ export function ContractSigningPage({ token }: { token: string }) {
 
   async function sign() {
     if (!contract || !front || !hasSignature || !accepted || !canvasRef.current) return;
-    const form = new FormData();
-    form.set("signature", canvasRef.current.toDataURL("image/png"));
-    form.set("identity_front", front);
-    if (back) form.set("identity_back", back);
-    form.set("accept_terms", "1");
+    const signature = canvasRef.current.toDataURL("image/png");
     setBusy(true); setError("");
     try {
+      const form = new FormData();
+      form.set("signature", signature);
+      form.set("identity_front", await compressImage(front));
+      if (back) form.set("identity_back", await compressImage(back));
+      form.set("accept_terms", "1");
       setContract(await submitSigning(token, form));
       setStep(3);
     } catch (e) {
-      setError(e instanceof ApiError ? Object.values(e.errors)[0]?.[0] ?? e.message : "L’envoi a échoué, réessayez.");
+      const fieldError = e instanceof ApiError && e.status === 422 ? Object.values(e.errors)[0]?.[0] : undefined;
+      setError(fieldError ?? "L’envoi n’a pas abouti (connexion lente ou photo trop lourde). Vérifiez votre connexion et réessayez. · ما توصلناش بالتوقيع، تأكد من الأنترنت وعاود المحاولة.");
     } finally {
       setBusy(false);
     }

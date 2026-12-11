@@ -12,6 +12,8 @@ export interface AgencySettings {
   patente: string;
   default_sale_fee: string;
   default_management_fee: string;
+  /** Data URL of the official stamp + signature, printed in the agency box. */
+  agency_stamp?: string;
 }
 
 export const DOTS = "……………";
