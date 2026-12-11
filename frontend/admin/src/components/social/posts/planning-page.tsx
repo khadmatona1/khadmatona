@@ -119,7 +119,7 @@ export function SocialPlanningPage() {
           <p className="mt-1 text-sm text-text-muted">
             {data?.account.connected
               ? <>Compte connecté : <strong className="text-text">{data.account.name}</strong> · connecté par l&apos;Admin</>
-              : "Chargement du compte…"}
+              : data ? "Aucun compte Instagram connecté" : "Chargement…"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
