@@ -108,6 +108,10 @@ export function ContractSheet({
             <div key={sig.slot} className="flex h-[104px] flex-col rounded-md border border-dashed border-[#A9B5AD] px-2.5 py-2 text-[11px] text-[#48524C]">
               <div className="font-bold text-[#101412]">{sig.label}</div>
               <div>{sig.hint}</div>
+              {sig.slot === "agency" && settings?.agency_stamp && (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={settings.agency_stamp} alt="Cachet et signature de l’agence" className="mt-auto max-h-[64px] self-center object-contain" />
+              )}
               {signed?.image && (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}

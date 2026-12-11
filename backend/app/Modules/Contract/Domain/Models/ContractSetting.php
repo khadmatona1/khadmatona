@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContractSetting extends Model
 {
-    public const KEYS = ['agency_name', 'agency_address', 'agency_phone', 'rc', 'ice', 'if', 'patente', 'default_sale_fee', 'default_management_fee'];
+    public const KEYS = ['agency_name', 'agency_address', 'agency_phone', 'rc', 'ice', 'if', 'patente', 'default_sale_fee', 'default_management_fee', 'agency_stamp'];
 
     protected $primaryKey = 'key';
 
@@ -23,6 +23,8 @@ class ContractSetting extends Model
         $defaults = [
             'agency_name' => 'KHADMATONA GROUP SARL', 'agency_address' => 'RDC Prop. dite Jenan Ali 3-384, Imm. 6, Akyoud, Guéliz, Marrakech', 'agency_phone' => '06 60 62 86 93 · Fixe 05 25 42 68 50',
             'rc' => '183673 (Marrakech)', 'ice' => '003958427000078', 'if' => '', 'patente' => '', 'default_sale_fee' => '2.5', 'default_management_fee' => '20',
+            // Data URL (PNG/JPEG) of the official stamp + manager signature, printed on every contract.
+            'agency_stamp' => '',
         ];
 
         return array_map(fn ($v) => (string) $v, array_merge($defaults, array_intersect_key($stored, $defaults)));

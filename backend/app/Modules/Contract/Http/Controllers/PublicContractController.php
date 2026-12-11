@@ -35,8 +35,8 @@ class PublicContractController
         abort_if(! $signer->signed_at && $signer->expires_at->isPast(), 410, 'Ce lien a expiré.');
         $request->validate([
             'signature' => ['required', 'string', 'max:2000000', 'regex:/^data:image\/png;base64,/'],
-            'identity_front' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp,heic', 'max:8192'],
-            'identity_back' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp,heic', 'max:8192'],
+            'identity_front' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf,webp,heic', 'max:15360'],
+            'identity_back' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,webp,heic', 'max:15360'],
             'accept_terms' => ['accepted'],
         ]);
         $signer = $this->contracts->sign($signer, $request->string('signature')->toString(), $request->file('identity_front'), $request->file('identity_back'), $request->ip(), $request->userAgent());
