@@ -80,11 +80,16 @@ export function ClientPanel({
     }
   }
 
+  // Sending 3 photos takes a few seconds: block double clicks meanwhile.
+  const [sendingCard, setSendingCard] = useState(false);
   function sendCard(propertyId: number) {
-    return sendPropertyCard(conversation.id, propertyId).then((sent) => {
-      onMessagesSent?.(sent);
-      onChange({ ...conversation, property_id: propertyId });
-    });
+    setSendingCard(true);
+    return sendPropertyCard(conversation.id, propertyId)
+      .then((sent) => {
+        onMessagesSent?.(sent);
+        onChange({ ...conversation, property_id: propertyId });
+      })
+      .finally(() => setSendingCard(false));
   }
 
   function block() {
@@ -293,12 +298,12 @@ export function ClientPanel({
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
-                disabled={!canSend}
+                disabled={!canSend || sendingCard}
                 onClick={() => sendCard(conversation.property_id!).catch((e) => modal.error(e instanceof ApiError ? e.message : "Envoi impossible."))}
                 className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50"
                 style={{ background: WA_GREEN }}
               >
-                <Send className="h-3.5 w-3.5" aria-hidden="true" /> Envoyer la fiche
+                <Send className="h-3.5 w-3.5" aria-hidden="true" /> {sendingCard ? "Envoi…" : "Envoyer la fiche"}
               </button>
               <button
                 type="button"

@@ -17,6 +17,8 @@ export type ModalState =
     }
   | {
       kind: "custom";
+      /** Wide tables (stats): up to 72rem instead of 48rem. */
+      wide?: boolean;
       title?: string;
       content: ReactNode;
     };

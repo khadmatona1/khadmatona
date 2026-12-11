@@ -35,7 +35,8 @@ import type { WhatsAppConversation, WhatsAppMessage, WhatsAppStatus, WhatsAppTem
 const POLL_INTERVAL_MS = 8_000;
 
 const dayFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-const timeFormatter = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
+/** The 24 h window ends tomorrow at the same hour: show the day too. */
+const windowFormatter = new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 function mergeMessages(current: WhatsAppMessage[], incoming: WhatsAppMessage[]): WhatsAppMessage[] {
   const byId = new Map(current.map((m) => [m.id, m]));
@@ -445,7 +446,7 @@ export function ConversationThread({
                 <span className="hidden sm:inline">
                   {" · "}
                   {conversation.window_open && conversation.window_expires_at
-                    ? t("windowOpenUntil", { time: timeFormatter.format(new Date(conversation.window_expires_at)) })
+                    ? t("windowOpenUntil", { time: windowFormatter.format(new Date(conversation.window_expires_at)) })
                     : t("windowClosedShort")}
                 </span>
               </p>
@@ -611,7 +612,7 @@ export function ConversationThread({
             <bdi dir="ltr">{conversation.phone ?? conversation.wa_id}</bdi>
             {" · "}
             {conversation.window_open && conversation.window_expires_at
-              ? t("windowOpenUntil", { time: timeFormatter.format(new Date(conversation.window_expires_at)) })
+              ? t("windowOpenUntil", { time: windowFormatter.format(new Date(conversation.window_expires_at)) })
               : t("windowClosedShort")}
           </p>
         </div>

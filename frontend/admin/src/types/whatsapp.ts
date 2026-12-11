@@ -78,6 +78,9 @@ export interface WhatsAppNumber {
   label: string | null;
   user_id: number | null;
   user_name: string | null;
+  /** Other commercials sharing the number: they see and answer all its conversations. */
+  member_ids: number[];
+  member_names: string[];
 }
 
 export interface WhatsAppMessage {

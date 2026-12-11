@@ -260,6 +260,7 @@ export function saveWhatsAppNumber(
     display_phone?: string;
     label?: string;
     user_id?: number | null;
+    member_ids?: number[];
   },
   id?: number,
 ): Promise<WhatsAppNumber> {

@@ -24,8 +24,8 @@ export const modal = {
   },
   /** Opens arbitrary content (e.g. a record's details) as a popup instead of
    * navigating to a separate page. */
-  custom({ title, content }: { title?: string; content: ReactNode }) {
-    modalStore.show({ kind: "custom", title, content });
+  custom({ title, content, wide }: { title?: string; content: ReactNode; wide?: boolean }) {
+    modalStore.show({ kind: "custom", title, content, wide });
   },
   close: () => modalStore.close(),
 };

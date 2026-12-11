@@ -5,6 +5,7 @@ namespace App\Modules\WhatsApp\Application\Listeners;
 use App\Core\Notification\Notifications\WhatsAppMessageReceivedNotification;
 use App\Models\User;
 use App\Modules\WhatsApp\Domain\Events\WhatsAppMessageReceived;
+use App\Modules\WhatsApp\Domain\Models\WhatsAppNumber;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Notification;
 
@@ -24,8 +25,10 @@ class NotifyStaffOfInboundMessage implements ShouldQueue
             return;
         }
 
-        $recipients = $conversation->assigned_user_id
-            ? User::whereKey($conversation->assigned_user_id)->where('is_active', true)->get()
+        // The assigned commercial and everyone sharing the number.
+        $team = collect([$conversation->assigned_user_id])->merge(WhatsAppNumber::teamOf($conversation->business_phone_number_id))->filter()->unique();
+        $recipients = $team->isNotEmpty()
+            ? User::whereKey($team->all())->where('is_active', true)->get()
             : User::role('Admin')->get();
 
         if ($recipients->isEmpty()) {

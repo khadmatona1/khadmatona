@@ -6,6 +6,17 @@ import { AlertCircle, Check, CheckCheck, Clock, FileText, MapPin } from "lucide-
 import { whatsappMediaUrl } from "@/lib/whatsapp";
 import type { WhatsAppMessage } from "@/types/whatsapp";
 
+/**
+ * Mostly-Arabic text reads right to left even when it starts with a Latin
+ * word (e.g. "{prenom}، …" with the client's Latin name), which dir="auto"
+ * would render left to right.
+ */
+function textDir(text: string): "rtl" | "auto" {
+  const arabic = text.match(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g)?.length ?? 0;
+  const latin = text.match(/[A-Za-z\u00C0-\u024F]/g)?.length ?? 0;
+  return arabic > latin ? "rtl" : "auto";
+}
+
 const timeFormatter = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
 
 function StatusIcon({ status }: { status: WhatsAppMessage["status"] }) {
@@ -100,7 +111,7 @@ export function MessageBubble({ message }: { message: WhatsAppMessage }) {
         )}
 
         {message.body && (
-          <p dir="auto" className={clsx("break-words whitespace-pre-wrap", isTemplate && "italic text-text-muted")}>
+          <p dir={textDir(message.body)} className={clsx("break-words whitespace-pre-wrap", isTemplate && "italic text-text-muted")}>
             {message.body}
           </p>
         )}

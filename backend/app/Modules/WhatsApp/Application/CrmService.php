@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Events\ConversationCrmStatusChanged;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
+use App\Modules\WhatsApp\Domain\Models\WhatsAppNumber;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -110,8 +111,10 @@ class CrmService
                         continue;
                     }
 
-                    $recipients = $conversation->assigned_user_id
-                        ? User::whereKey($conversation->assigned_user_id)->where('is_active', true)->get()
+                    // The assigned commercial and everyone sharing the number.
+                    $team = collect([$conversation->assigned_user_id])->merge(WhatsAppNumber::teamOf($conversation->business_phone_number_id))->filter()->unique();
+                    $recipients = $team->isNotEmpty()
+                        ? User::whereKey($team->all())->where('is_active', true)->get()
                         : collect();
                     if ($recipients->isEmpty()) {
                         $recipients = User::role('Admin')->get();

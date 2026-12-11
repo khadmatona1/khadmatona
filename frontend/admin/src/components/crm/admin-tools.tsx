@@ -24,8 +24,9 @@ type NumberForm = {
   display_phone: string;
   label: string;
   user_id: string;
+  member_ids: number[];
 };
-const EMPTY: NumberForm = { provider: "ycloud", phone_number_id: "", api_key: "", has_api_key: false, display_phone: "", label: "", user_id: "" };
+const EMPTY: NumberForm = { provider: "ycloud", phone_number_id: "", api_key: "", has_api_key: false, display_phone: "", label: "", user_id: "", member_ids: [] };
 
 const shortDate = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -86,6 +87,7 @@ function NumbersManager() {
           display_phone: form.display_phone.trim() || undefined,
           label: form.label.trim() || undefined,
           user_id: form.user_id ? Number(form.user_id) : null,
+          member_ids: form.member_ids.filter((id) => String(id) !== form.user_id),
         },
         form.id,
       );
@@ -125,8 +127,8 @@ function NumbersManager() {
       <div>
         <h2 className="font-display text-xl font-semibold text-text">Numéros WhatsApp</h2>
         <p className="mt-1 text-sm text-text-muted">
-          Chaque commerciale a son numéro. Les messages reçus sur ce numéro arrivent dans sa boîte, et ses réponses partent de ce
-          numéro. Un numéro qui reste sur l’application WhatsApp Business du téléphone se branche par YCloud : indique le numéro et
+          Chaque numéro a sa commerciale, et peut être partagé avec d’autres : toutes voient et répondent à ses conversations. Les
+          réponses partent de ce numéro. Un numéro qui reste sur l’application WhatsApp Business du téléphone se branche par YCloud : indique le numéro et
           colle la clé API, le CRM se connecte tout seul.
         </p>
       </div>
@@ -163,7 +165,10 @@ function NumbersManager() {
                 <td className="px-3 py-2">
                   <NumberState n={n} onRetry={() => retryWebhook(n)} />
                 </td>
-                <td className="px-3 py-2">{n.user_name ?? <span className="text-text-muted">Non attribué</span>}</td>
+                <td className="px-3 py-2">
+                  {n.user_name ?? <span className="text-text-muted">Non attribué</span>}
+                  {n.member_names.length > 0 && <div className="text-xs text-text-muted">+ {n.member_names.join(", ")}</div>}
+                </td>
                 <td className="px-3 py-2 text-right">
                   <button
                     type="button"
@@ -179,6 +184,7 @@ function NumbersManager() {
                         display_phone: n.display_phone ?? "",
                         label: n.label ?? "",
                         user_id: n.user_id ? String(n.user_id) : "",
+                        member_ids: n.member_ids ?? [],
                       })
                     }
                   >
@@ -259,6 +265,33 @@ function NumbersManager() {
               ))}
             </select>
           </label>
+          <div className="flex flex-col gap-1 text-xs font-semibold text-text sm:col-span-2">
+            Partagé avec (elles voient et répondent à toutes les conversations de ce numéro)
+            <div className="flex flex-wrap gap-2">
+              {users.filter((u) => String(u.id) !== form.user_id).length === 0 && (
+                <span className="font-normal text-text-muted">Aucune autre commerciale.</span>
+              )}
+              {users
+                .filter((u) => String(u.id) !== form.user_id)
+                .map((u) => {
+                  const on = form.member_ids.includes(u.id);
+                  return (
+                    <button
+                      key={u.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() =>
+                        setForm({ ...form, member_ids: on ? form.member_ids.filter((id) => id !== u.id) : [...form.member_ids, u.id] })
+                      }
+                      className={`rounded-full px-3 py-1.5 text-xs font-semibold ${on ? "bg-[#16A34A] text-white" : "bg-surface-muted text-text-muted hover:text-text"}`}
+                    >
+                      {on ? "✓ " : ""}
+                      {u.name}
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
           <label className="flex flex-col gap-1 text-xs font-semibold text-text">
             Note (facultatif)
             <input className={input} placeholder="Ex. numéro des pubs" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
@@ -477,7 +510,7 @@ function CreativesCrm() {
 }
 
 export function openCreativesCrm() {
-  modal.custom({ content: <CreativesCrm /> });
+  modal.custom({ content: <CreativesCrm />, wide: true });
 }
 
 /* ------------------------------------------------------------------ Team */
@@ -579,7 +612,7 @@ function TeamStats() {
 }
 
 export function openTeamStats() {
-  modal.custom({ content: <TeamStats /> });
+  modal.custom({ content: <TeamStats />, wide: true });
 }
 
 /* ------------------------------------------------------------- Blacklist */
