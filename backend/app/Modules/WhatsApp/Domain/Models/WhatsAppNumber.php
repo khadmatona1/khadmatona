@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Support\Str;
 
 /**
@@ -85,5 +86,45 @@ class WhatsAppNumber extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** Other commercials who also work this number (they see all its conversations). */
+    public function members(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'whatsapp_number_members', 'whatsapp_number_id', 'user_id');
+    }
+
+    /**
+     * Phone number ids of the numbers a user works (owner or member).
+     *
+     * @return array<int, string>
+     */
+    public static function phoneIdsWorkedBy(int $userId): array
+    {
+        return static::query()
+            ->whereNotNull('phone_number_id')
+            ->where(fn ($q) => $q->where('user_id', $userId)
+                ->orWhereHas('members', fn ($m) => $m->where('users.id', $userId)))
+            ->pluck('phone_number_id')->all();
+    }
+
+    /**
+     * Everyone who answers on a number: its owner and its members.
+     *
+     * @return array<int, int>
+     */
+    public static function teamOf(?string $phoneNumberId): array
+    {
+        if (blank($phoneNumberId)) {
+            return [];
+        }
+
+        $number = static::with('members:id')->where('phone_number_id', $phoneNumberId)->first();
+
+        if (! $number) {
+            return [];
+        }
+
+        return collect([$number->user_id])->merge($number->members->pluck('id'))->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 }

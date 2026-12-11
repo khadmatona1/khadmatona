@@ -24,29 +24,33 @@ class NumberController
 {
     public function index(): JsonResponse
     {
-        return ApiResponse::success(WhatsAppNumber::with('user:id,name')->orderBy('id')->get()->map(fn (WhatsAppNumber $n) => $this->resource($n))->values());
+        return ApiResponse::success(WhatsAppNumber::with(['user:id,name', 'members:id,name'])->orderBy('id')->get()->map(fn (WhatsAppNumber $n) => $this->resource($n))->values());
     }
 
     public function store(Request $request): JsonResponse
     {
-        $number = WhatsAppNumber::create($this->validated($request));
+        $data = $this->validated($request);
+        $number = WhatsAppNumber::create(Arr::except($data, ['member_ids']));
+        $this->syncMembers($number, $data);
         $this->pointWebhook($number);
 
-        return ApiResponse::success($this->resource($number->load('user:id,name')), status: 201);
+        return ApiResponse::success($this->resource($number->load(['user:id,name', 'members:id,name'])), status: 201);
     }
 
     public function update(Request $request, WhatsAppNumber $number): JsonResponse
     {
         $data = $this->validated($request, $number);
-        $number->fill($data);
+        $number->fill(Arr::except($data, ['member_ids']));
         $keyChanged = $number->isDirty('api_key') || $number->isDirty('provider');
         $number->save();
+
+        $this->syncMembers($number, $data);
 
         if ($keyChanged) {
             $this->pointWebhook($number);
         }
 
-        return ApiResponse::success($this->resource($number->load('user:id,name')));
+        return ApiResponse::success($this->resource($number->load(['user:id,name', 'members:id,name'])));
     }
 
     public function destroy(WhatsAppNumber $number): JsonResponse
@@ -61,7 +65,25 @@ class NumberController
     {
         $this->pointWebhook($number);
 
-        return ApiResponse::success($this->resource($number->refresh()->load('user:id,name')));
+        return ApiResponse::success($this->resource($number->refresh()->load(['user:id,name', 'members:id,name'])));
+    }
+
+    /**
+     * Commercials who share the number with its owner (they see and answer
+     * all of its conversations). Omitted from the request = unchanged.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function syncMembers(WhatsAppNumber $number, array $data): void
+    {
+        if (! array_key_exists('member_ids', $data)) {
+            return;
+        }
+
+        $ids = collect($data['member_ids'] ?? [])->map(fn ($id) => (int) $id)
+            ->reject(fn (int $id) => $id === (int) $number->user_id)->unique()->values()->all();
+
+        $number->members()->sync($ids);
     }
 
     private function pointWebhook(WhatsAppNumber $number): void
@@ -113,6 +135,8 @@ class NumberController
             'display_phone' => [$isYCloud ? 'required' : 'nullable', 'string', 'max:32'],
             'label' => ['nullable', 'string', 'max:80'],
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
+            'member_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
+            'member_ids.*' => ['integer', 'distinct', 'exists:users,id'],
         ], [
             'phone_number_id.regex' => 'Le Phone Number ID est un nombre (Meta › WhatsApp › Configuration de l’API).',
             'phone_number_id.required' => 'Le Phone Number ID est obligatoire pour un numéro Meta.',
@@ -167,6 +191,8 @@ class NumberController
             'label' => $n->label,
             'user_id' => $n->user_id,
             'user_name' => $n->user?->name,
+            'member_ids' => $n->relationLoaded('members') ? $n->members->pluck('id')->map(fn ($id) => (int) $id)->values()->all() : [],
+            'member_names' => $n->relationLoaded('members') ? $n->members->pluck('name')->values()->all() : [],
             'has_api_key' => filled($n->api_key),
             'webhook_configured_at' => $n->webhook_configured_at?->toIso8601String(),
             'webhook_error' => $n->webhook_error,

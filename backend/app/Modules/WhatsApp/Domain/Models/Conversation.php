@@ -86,7 +86,10 @@ class Conversation extends Model
         return $this->hasMany(Message::class);
     }
 
-    /** Admin sees every thread; a Commercial/SeniorCommercial only those assigned to them. */
+    /**
+     * Admin sees every thread; a Commercial/SeniorCommercial those assigned
+     * to them plus every thread on a number they work (shared numbers).
+     */
     public function scopeVisibleTo(Builder $query, ?User $user): Builder
     {
         if ($user?->hasRole('Admin')) {
@@ -94,7 +97,10 @@ class Conversation extends Model
         }
 
         if ($user?->hasAnyRole(['Commercial', 'SeniorCommercial'])) {
-            return $query->where('assigned_user_id', $user->id);
+            $numbers = WhatsAppNumber::phoneIdsWorkedBy($user->id);
+
+            return $query->where(fn (Builder $q) => $q->where('assigned_user_id', $user->id)
+                ->when($numbers !== [], fn (Builder $q) => $q->orWhereIn('business_phone_number_id', $numbers)));
         }
 
         return $query->whereRaw('1 = 0');
