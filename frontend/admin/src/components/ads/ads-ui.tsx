@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import clsx from "clsx";
+import { CirclePlus, FlaskConical, LayoutGrid, Link2, Megaphone, Users, type LucideIcon } from "lucide-react";
 import { modal } from "@/lib/modal";
 import { useAuth } from "@/lib/auth-context";
 import type { AdsFilters, AdsOptions } from "@/types/ads";
@@ -60,13 +61,13 @@ export function useAdsRole() {
 
 /* ---------- layout ---------- */
 
-const SECTIONS: [string, string][] = [
-  ["/dashboard/ads", "Tableau de bord"],
-  ["/dashboard/ads/campaigns", "Campagnes"],
-  ["/dashboard/ads/campaigns/new", "Nouvelle campagne"],
-  ["/dashboard/ads/creatives", "Creative Performance"],
-  ["/dashboard/ads/leads", "Leads & agents"],
-  ["/dashboard/ads/connections", "Connexions"],
+const SECTIONS: [string, string, LucideIcon][] = [
+  ["/dashboard/ads", "Tableau de bord", LayoutGrid],
+  ["/dashboard/ads/campaigns", "Campagnes", Megaphone],
+  ["/dashboard/ads/campaigns/new", "Nouvelle campagne", CirclePlus],
+  ["/dashboard/ads/creatives", "Creative Performance", FlaskConical],
+  ["/dashboard/ads/leads", "Leads & agents", Users],
+  ["/dashboard/ads/connections", "Connexions", Link2],
 ];
 
 /** Popups keep the light Ads Manager look even when the admin runs in dark mode. */
@@ -78,22 +79,33 @@ export function AdsShell({ title, subtitle, action, children }: { title: string;
   const pathname = usePathname();
   const { canManage } = useAdsRole();
   return (
-    <div className="ads-light -m-4 flex min-h-full flex-col gap-5 bg-[#F4F5F7] p-4 text-[#1A1D23] sm:-m-6 sm:p-6 md:-m-8 md:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[0.72rem] font-bold tracking-[0.12em] text-[#8A6400] uppercase">Khadmatona Group · Ads Manager</p>
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">{title}</h1>
-          {subtitle && <p className="mt-1 text-sm text-[#5F6672]">{subtitle}</p>}
+    <div className="ads-light -m-4 flex min-h-full flex-col gap-5 bg-[linear-gradient(180deg,#EEF3FB_0%,#F6F7FB_40%,#F4F5F7_100%)] p-4 text-[#1A1D23] sm:-m-6 sm:p-6 md:-m-8 md:p-8">
+      <header className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="relative -ms-4 -mt-4 flex min-w-0 items-center gap-4 rounded-br-[28px] bg-[#0F1B33] py-4 ps-4 pe-10 text-white shadow-[0_10px_30px_-12px_rgba(15,27,51,.55)] sm:-ms-6 sm:-mt-6 sm:ps-6 md:-ms-8 md:-mt-8 md:ps-8 md:[clip-path:polygon(0_0,100%_0,calc(100%-36px)_100%,0_100%)] md:pe-16">
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-white p-1 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/WhatsApp_Image_2026-08-28_at_12.59.45-removebg-preview.png" alt="" className="h-full w-full object-contain" />
+            </span>
+            <span className="hidden text-lg leading-tight font-extrabold tracking-wide uppercase sm:block">Khadmatona<br />Group</span>
+            <span className="hidden h-10 w-px bg-white/25 sm:block" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-[0.8rem] font-extrabold tracking-[0.14em] text-[#FFC629] uppercase">Ads Manager</p>
+              <h1 className="text-xl leading-tight font-bold sm:text-2xl">{title}</h1>
+            </div>
+          </div>
+          {action}
         </div>
-        {action}
-      </div>
-      <nav aria-label="Ads Manager" className="-mx-1 flex gap-1 overflow-x-auto px-1">
-        {SECTIONS.filter(([href]) => canManage || href !== "/dashboard/ads/campaigns/new").map(([href, label]) => {
+        {subtitle && <p className="flex items-center gap-2 text-sm text-[#3A404B]"><PlatformLogo platform="meta" size={18} />{subtitle}</p>}
+      </header>
+      <nav aria-label="Ads Manager" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {SECTIONS.filter(([href]) => canManage || href !== "/dashboard/ads/campaigns/new").map(([href, label, Icon]) => {
           const active = pathname === href;
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined}
-              className={clsx("shrink-0 rounded-full border px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors",
-                active ? "border-[#FFC629] bg-[#FFF4CC] text-[#1A1D23]" : "border-[#E6E8EC] bg-white text-[#5F6672] hover:text-[#1A1D23]")}>
+              className={clsx("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-2xl px-5 text-sm font-semibold whitespace-nowrap transition-all",
+                active ? "bg-[#FFC629] text-[#1A1D23] shadow-[0_8px_20px_-10px_rgba(224,168,0,.9)]" : "bg-white text-[#3A404B] shadow-[0_2px_8px_rgba(16,24,40,.06)] hover:-translate-y-0.5 hover:text-[#1A1D23]")}>
+              <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
               {label}
             </Link>
           );
@@ -104,12 +116,12 @@ export function AdsShell({ title, subtitle, action, children }: { title: string;
   );
 }
 
-export function Card({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({ title, icon: Icon, action, children, className }: { title?: ReactNode; icon?: LucideIcon; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={clsx("min-w-0 rounded-2xl border border-[#E6E8EC] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,.04)] sm:p-5", className)}>
+    <section className={clsx("min-w-0 rounded-2xl border border-[#EDF0F4] bg-white p-4 shadow-[0_4px_18px_-6px_rgba(16,24,40,.08)] sm:p-5", className)}>
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          {title && <h2 className="text-base font-semibold">{title}</h2>}
+          {title && <h2 className="flex items-center gap-2 text-base font-bold">{Icon && <Icon className="h-5 w-5 text-[#0866FF]" aria-hidden="true" />}{title}</h2>}
           {action}
         </div>
       )}
@@ -124,13 +136,23 @@ export function SourceTag({ source }: { source: "meta" | "crm" }) {
     : <span className="rounded-full bg-[#FFF4CC] px-2.5 py-1 text-xs font-bold text-[#7A5900]">Source : CRM Khadmatona</span>;
 }
 
-export function Kpi({ label, value, hint, source }: { label: string; value: string; hint?: string; source: "meta" | "crm" }) {
+export function Kpi({ label, value, hint, source, icon: Icon, tone }: { label: string; value: string; hint?: string; source: "meta" | "crm"; icon?: LucideIcon; tone?: string }) {
+  const color = tone ?? (source === "meta" ? META_BLUE : "#E0A800");
   return (
-    <div className="flex animate-[finance-rise_.5s_ease-out_both] flex-col gap-1 rounded-xl border border-[#E6E8EC] border-t-[3px] bg-white px-4 py-3"
-      style={{ borderTopColor: source === "meta" ? META_BLUE : YELLOW }}>
-      <span className="text-xs text-[#5F6672]">{label}</span>
-      <span className="font-display text-xl font-bold tabular-nums sm:text-2xl">{value}</span>
-      {hint && <span className="text-[0.72rem] text-[#5F6672]">{hint}</span>}
+    <div className="relative flex min-h-[104px] animate-[finance-rise_.5s_ease-out_both] items-start gap-3 overflow-hidden rounded-2xl border border-[#EDF0F4] bg-white px-4 py-4 shadow-[0_4px_18px_-6px_rgba(16,24,40,.08)]">
+      {Icon && (
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ background: `${color}1F`, color }}>
+          <Icon className="h-[22px] w-[22px]" aria-hidden="true" />
+        </span>
+      )}
+      <div className="relative z-10 flex min-w-0 flex-col gap-0.5">
+        <span className="text-[0.82rem] font-semibold text-[#3A404B]">{label}</span>
+        <span className="text-2xl leading-tight font-extrabold tracking-tight tabular-nums sm:text-[1.7rem]">{value}</span>
+        {hint && <span className="text-[0.75rem] text-[#5F6672]">{hint}</span>}
+      </div>
+      <svg aria-hidden="true" viewBox="0 0 200 40" preserveAspectRatio="none" className="pointer-events-none absolute right-0 bottom-0 h-10 w-3/4 opacity-25">
+        <path d="M0 40 C60 40 90 10 200 4 L200 40 Z" fill={color} />
+      </svg>
     </div>
   );
 }
@@ -152,11 +174,11 @@ export function deliveryPill(status: string, effective: string | null) {
 }
 
 export function PrimaryButton({ children, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...props} className={clsx("inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#FFC629] px-4 text-sm font-semibold text-[#1A1D23] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50", className)}>{children}</button>;
+  return <button type="button" {...props} className={clsx("inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#FFC629] px-5 text-sm font-bold text-[#1A1D23] shadow-[0_8px_20px_-10px_rgba(224,168,0,.9)] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50", className)}>{children}</button>;
 }
 
 export function GhostButton({ children, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" {...props} className={clsx("inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[#DADDE3] bg-white px-4 text-sm font-semibold text-[#1A1D23] hover:bg-[#F8F9FA] disabled:cursor-not-allowed disabled:opacity-50", className)}>{children}</button>;
+  return <button type="button" {...props} className={clsx("inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[#E3E7EE] bg-white px-5 text-sm font-semibold text-[#1A1D23] shadow-[0_2px_8px_rgba(16,24,40,.06)] hover:bg-[#F8F9FA] disabled:cursor-not-allowed disabled:opacity-50", className)}>{children}</button>;
 }
 
 export const inputClass = "min-h-10 w-full rounded-lg border border-[#DADDE3] bg-white px-3 text-sm text-[#1A1D23]";
@@ -233,20 +255,20 @@ export function FilterBar({ state, options, show = ["campaign", "account", "plat
 }) {
   const f = state.filters;
   const select = (label: string, value: string | undefined, onChange: (v: string) => void, entries: [string, string][]) => (
-    <label className="flex min-w-[140px] flex-col gap-0.5 text-[0.7rem] font-medium text-[#5F6672]">
+    <label className="flex min-w-[120px] flex-1 basis-[120px] flex-col gap-1 text-[0.75rem] font-semibold text-[#3A404B]">
       {label}
-      <select value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={clsx(inputClass, "min-h-9 text-[0.82rem]")}>
+      <select value={value ?? ""} onChange={(e) => onChange(e.target.value)} className={clsx(inputClass, "min-h-10 rounded-xl text-[0.85rem]")}>
         <option value="">Tous</option>
         {entries.map(([k, v]) => <option key={k} value={k}>{v}</option>)}
       </select>
     </label>
   );
   return (
-    <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-[#E6E8EC] bg-white p-3">
-      <div role="group" aria-label="Période" className="flex flex-wrap gap-1 rounded-xl bg-[#F4F5F7] p-1">
+    <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#EDF0F4] bg-white p-3 shadow-[0_4px_18px_-6px_rgba(16,24,40,.08)] sm:p-4">
+      <div role="group" aria-label="Période" className="flex flex-wrap items-center gap-1 rounded-full bg-[#F1F4F9] p-1">
         {PRESETS.map(([key, label]) => (
           <button key={key} type="button" onClick={() => state.choose(key)} aria-pressed={state.preset === key}
-            className={clsx("min-h-8 rounded-lg px-3 text-[0.8rem] font-semibold", state.preset === key ? "bg-white text-[#1A1D23] shadow-sm" : "text-[#5F6672]")}>
+            className={clsx("min-h-9 rounded-full px-4 text-[0.84rem] font-semibold transition-colors", state.preset === key ? "bg-[#0866FF] text-white shadow-[0_6px_14px_-6px_rgba(8,102,255,.8)]" : "text-[#3A404B] hover:bg-white")}>
             {label}
           </button>
         ))}
@@ -293,7 +315,7 @@ export function DonutChart({ data, format = num, center, caption, empty = "Aucun
             <circle key={r.label} cx="50" cy="50" r="40" fill="none" stroke={r.color} strokeWidth="13" strokeDasharray={`${mounted ? Math.max(r.len - 0.6, 0) : 0} ${C}`} strokeDashoffset={-r.offset} style={{ transition: "stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)" }} />
           ))}
         </svg>
-        <span className="absolute inset-0 flex flex-col items-center justify-center text-center"><span className="text-base font-bold tabular-nums">{center}</span><span className="text-[0.68rem] text-[#5F6672]">{caption}</span></span>
+        <span className="absolute inset-0 flex flex-col items-center justify-center text-center"><span className={clsx("px-5 leading-tight font-extrabold tabular-nums", center.length > 9 ? "text-[0.8rem]" : "text-xl")}>{center}</span><span className="text-[0.68rem] text-[#5F6672]">{caption}</span></span>
       </div>
       <ul className="flex min-w-[170px] flex-1 flex-col gap-1.5 text-sm">
         {rows.map((r) => (
@@ -350,9 +372,29 @@ export function TrendChart({ rows }: { rows: { date: string; spend_mad_cents: nu
   );
 }
 
-export function Funnel({ stages }: { stages: { key: string; label: string; count: number; rate: number | null; cost_cents: number | null }[] }) {
+export function Funnel({ stages, compact = false }: { stages: { key: string; label: string; count: number; rate: number | null; cost_cents: number | null }[]; compact?: boolean }) {
   const mounted = useMounted();
   const max = Math.max(1, ...stages.map((s) => s.count));
+  if (compact) {
+    return (
+      <ol className="flex flex-col gap-2.5">
+        {stages.map((s, i) => (
+          <li key={s.key} className="flex flex-col gap-1 text-sm">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[#3A404B]">{s.label}</span>
+              <span className="font-bold tabular-nums">{num(s.count)}</span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-[#F1F4F9]">
+              <div className="h-full rounded-full" style={{ width: mounted ? `${Math.max(3, (s.count / max) * 100)}%` : 0, background: i === 0 ? "#0866FF" : i === 1 ? "#7FA8F5" : "#FFC629", transition: "width .9s ease-out" }} />
+            </div>
+            {(s.rate !== null || s.cost_cents !== null) && (
+              <span className="text-[0.72rem] text-[#5F6672]">{s.rate !== null ? `${pct(s.rate)}` : ""}{s.rate !== null && s.cost_cents !== null ? " · " : ""}{s.cost_cents !== null ? `${money(s.cost_cents)} / unité` : ""}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    );
+  }
   return (
     <ol className="flex flex-col gap-2">
       {stages.map((s, i) => (

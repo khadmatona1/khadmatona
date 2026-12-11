@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Bell, ChartPie, ChartSpline, CircleAlert, Coins, Database, Download, Eye, FileText, Funnel as FunnelIcon, Layers, Megaphone, MessageCircleMore, MousePointer2, Percent, Plus, ReceiptText, RefreshCw, Settings, UsersRound } from "lucide-react";
 import { getAlerts, getDashboard, getOptions, syncNow } from "@/lib/ads";
 import { modal } from "@/lib/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AlertRow, Dashboard } from "@/types/ads";
 import {
-  AdsShell, Card, DonutChart, ErrorNote, FilterBar, Funnel, GhostButton, Kpi, NotConnected, PLATFORM_COLORS, PLATFORM_LABELS, PrimaryButton, SourceTag,
+  AdsShell, Card, DonutChart, ErrorNote, FilterBar, Funnel, GhostButton, Kpi, NotConnected, PLATFORM_COLORS, PLATFORM_LABELS, PrimaryButton,
   TrendChart, dateTime, exportExcel, exportPdf, money, num, pct, ratio, useAdsFilters, useAdsRole, useLoader,
 } from "./ads-ui";
 
@@ -42,11 +42,11 @@ export function AdsDashboardPage() {
   return (
     <AdsShell title="Tableau de bord publicitaire"
       subtitle={<>Dernière synchronisation Meta : {dateTime(d?.last_synced_at)} · montants en DH</>}
-      action={<div className="flex flex-wrap gap-2">
-        {d && <GhostButton onClick={() => exportDashboard(d, "excel")}>Export Excel</GhostButton>}
-        {d && <GhostButton onClick={() => exportDashboard(d, "pdf")}>Export PDF</GhostButton>}
+      action={<div className="flex flex-wrap items-center gap-2">
+        {d && <GhostButton onClick={() => exportDashboard(d, "excel")}><Download className="h-4 w-4" />Export Excel</GhostButton>}
+        {d && <GhostButton onClick={() => exportDashboard(d, "pdf")}><FileText className="h-4 w-4" />Export PDF</GhostButton>}
         {canManage && <GhostButton onClick={sync} disabled={syncing}><RefreshCw className={syncing ? "h-4 w-4 animate-spin" : "h-4 w-4"} />Synchroniser</GhostButton>}
-        {canManage && <Link href="/dashboard/ads/campaigns/new" className="inline-flex min-h-10 items-center rounded-xl bg-[#FFC629] px-4 text-sm font-semibold text-[#1A1D23]">+ Nouvelle campagne</Link>}
+        {canManage && <Link href="/dashboard/ads/campaigns/new" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#FFC629] px-5 text-sm font-bold text-[#1A1D23] shadow-[0_8px_20px_-10px_rgba(224,168,0,.9)] hover:brightness-95"><Plus className="h-4 w-4" />Nouvelle campagne</Link>}
       </div>}>
       <FilterBar state={state} options={options.data} campaigns={d?.campaigns ?? []} creatives={[]} show={["campaign", "account", "platform", "user", "service"]} />
       <ErrorNote message={data.error} />
@@ -54,84 +54,71 @@ export function AdsDashboardPage() {
       {!d ? <Skeleton className="h-96 w-full" /> : (
         <>
           {d.notes.map((n) => <p key={n} className="rounded-xl bg-[#E7F0FF] px-4 py-2 text-sm text-[#0B3D91]">{n}</p>)}
-          <section className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2"><SourceTag source="meta" /><span className="text-sm text-[#5F6672]">Chiffres déclarés par Meta (diffusion, clics, conversations)</span></div>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-              <Kpi source="meta" label="Budget dépensé" value={money(d.meta.spend_mad_cents)} />
-              <Kpi source="meta" label="Campagnes actives" value={num(d.meta.active_campaigns)} />
-              <Kpi source="meta" label="Impressions" value={num(d.meta.impressions)} />
-              <Kpi source="meta" label="Portée" value={num(d.meta.reach)} hint="somme des portées journalières" />
-              <Kpi source="meta" label="CPM" value={money(d.meta.cpm_cents)} />
-              <Kpi source="meta" label="Clics" value={num(d.meta.clicks)} />
-              <Kpi source="meta" label="CPC" value={money(d.meta.cpc_cents)} />
-              <Kpi source="meta" label="CTR" value={pct(d.meta.ctr)} />
-              <Kpi source="meta" label="Conversations démarrées" value={num(d.meta.conversations)} hint="selon Meta" />
-              <Kpi source="meta" label="Coût par conversation" value={money(d.meta.cost_per_conversation_cents)} />
-            </div>
-          </section>
-          <section className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center gap-2"><SourceTag source="crm" /><span className="text-sm text-[#5F6672]">Prospects venus des publicités, réellement reçus, qualifiés et convertis</span></div>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-              <Kpi source="crm" label="Messages entrants reçus" value={num(d.crm.messages_received)} hint={`${num(d.crm.conversations_received)} conversations WhatsApp`} />
-              <Kpi source="crm" label="Prospects uniques" value={num(d.crm.prospects)} hint={`+ ${num(d.crm.unattributed)} non attribués`} />
-              <Kpi source="crm" label="Leads qualifiés" value={num(d.crm.qualified)} />
-              <Kpi source="crm" label="Leads non qualifiés" value={num(d.crm.disqualified)} />
-              <Kpi source="crm" label="En attente de qualification" value={num(d.crm.pending)} hint="sans réponse ≠ non qualifié" />
-              <Kpi source="crm" label="Taux de qualification" value={pct(d.crm.qualification_rate)} />
-              <Kpi source="crm" label="Coût par lead unique" value={money(d.crm.cost_per_prospect_cents)} />
-              <Kpi source="crm" label="Coût par lead qualifié" value={money(d.crm.cost_per_qualified_cents)} />
-              <Kpi source="crm" label="Rendez-vous programmés" value={num(d.crm.appointments)} />
-              <Kpi source="crm" label="Visites réalisées" value={num(d.crm.visits)} />
-              <Kpi source="crm" label="Transactions conclues" value={num(d.crm.converted)} />
-              <Kpi source="crm" label="Coût d’acquisition client" value={money(d.crm.cac_cents)} />
-              <Kpi source="crm" label="CA agence attribué" value={money(d.crm.revenue_cents)} />
-              <Kpi source="crm" label="ROAS" value={ratio(d.crm.roas)} hint="CA attribué ÷ dépense" />
-            </div>
+          <section aria-label="Chiffres Meta" className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+            <Kpi source="meta" icon={Database} tone="#8B5CF6" label="Budget dépensé" value={money(d.meta.spend_mad_cents)} />
+            <Kpi source="meta" icon={Megaphone} tone="#0EA5E9" label="Campagnes actives" value={num(d.meta.active_campaigns)} />
+            <Kpi source="meta" icon={Eye} tone="#14B8A6" label="Impressions" value={num(d.meta.impressions)} />
+            <Kpi source="meta" icon={UsersRound} tone="#F59E0B" label="Portée" value={num(d.meta.reach)} hint="Somme des portées journalières" />
+            <Kpi source="meta" icon={Layers} tone="#7C3AED" label="CPM" value={money(d.meta.cpm_cents)} />
+            <Kpi source="meta" icon={MousePointer2} tone="#0866FF" label="Clics" value={num(d.meta.clicks)} />
+            <Kpi source="meta" icon={Coins} tone="#F97316" label="CPC" value={money(d.meta.cpc_cents)} />
+            <Kpi source="meta" icon={Percent} tone="#EC4899" label="CTR" value={pct(d.meta.ctr)} />
+            <Kpi source="meta" icon={MessageCircleMore} tone="#22C55E" label="Conversations démarrées" value={num(d.meta.conversations)} hint="selon Meta" />
+            <Kpi source="meta" icon={ReceiptText} tone="#6D28D9" label="Coût par conversation" value={money(d.meta.cost_per_conversation_cents)} />
           </section>
 
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <Card title="Dépense et leads qualifiés" className="xl:col-span-2"><TrendChart rows={d.timeseries} /></Card>
-            <Card title="Qualification des prospects">
-              <DonutChart center={num(d.crm.prospects)} caption="prospects" data={[
-                { label: "Qualifiés", value: d.crm.qualified, color: "#E0A800" },
-                { label: "Non qualifiés", value: d.crm.disqualified, color: "#9AA1AD" },
-                { label: "En attente", value: d.crm.pending, color: "#0866FF" },
-                { label: "Perdus", value: d.crm.lost, color: "#B3261E" },
-              ]} />
-            </Card>
-          </div>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-            <Card title="Dépense par plateforme (Meta)">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-[1.5fr_1.15fr_1fr_1fr]">
+            <Card title="Dépense et leads qualifiés" icon={ChartSpline} className="md:col-span-2 2xl:col-span-1"><TrendChart rows={d.timeseries} /></Card>
+            <Card title="Dépense par plateforme (Meta)" icon={Layers}>
               <DonutChart format={(v) => money(v)} center={money(d.meta.spend_mad_cents)} caption="dépensés"
                 data={Object.entries(d.platforms).map(([k, v]) => ({ label: PLATFORM_LABELS[k] ?? k, value: v, color: PLATFORM_COLORS[k] ?? "#B8BDC6" }))} />
             </Card>
-            <Card title="Prospects par canal (CRM)">
+            <Card title="Prospects par canal (CRM)" icon={UsersRound}>
               <DonutChart center={num(Object.values(d.channels).reduce((a, b) => a + b, 0))} caption="contacts"
                 data={Object.entries(d.channels).map(([k, v]) => ({ label: PLATFORM_LABELS[k] ?? k, value: v, color: PLATFORM_COLORS[k] ?? "#B8BDC6" }))} />
             </Card>
-            <Card title="Tunnel de conversion" className="lg:col-span-2 xl:col-span-1"
-              action={<span className="text-xs text-[#5F6672]">Par campagne, service ou agent : utilisez les filtres</span>}>
-              <Funnel stages={d.funnel} />
+            <Card title="Tunnel de conversion" icon={FunnelIcon}>
+              <Funnel stages={d.funnel} compact />
             </Card>
           </div>
 
-          <Card title="Alertes & recommandations" action={<span className="text-xs text-[#5F6672]">Aucune action automatique : chaque décision revient à l’administrateur</span>}>
-            {!alerts.data ? <Skeleton className="h-24 w-full" /> : alerts.data.length === 0 ? <p className="text-sm text-[#5F6672]">Aucune alerte sur les données actuelles.</p> : (
-              <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                {alerts.data.map((a, i) => (
-                  <li key={`${a.type}-${i}`} className="flex gap-3 rounded-xl border border-[#E6E8EC] p-3">
-                    <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: ALERT_TONE[a.level] }} aria-hidden="true" />
-                    <div className="min-w-0 text-sm">
-                      <p className="font-semibold">{a.title}</p>
-                      <p className="text-[#3A404B]">{a.why}</p>
-                      <p className="mt-1"><b>Recommandation :</b> {a.recommendation}</p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <Card title="Résultats CRM" icon={ChartPie} action={<span className="text-xs text-[#5F6672]">Prospects venus des publicités, réellement reçus, qualifiés et convertis</span>}>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-7">
+              {([
+                ["Messages entrants", num(d.crm.messages_received)], ["Prospects uniques", num(d.crm.prospects)], ["Leads qualifiés", num(d.crm.qualified)],
+                ["Non qualifiés", num(d.crm.disqualified)], ["En attente", num(d.crm.pending)], ["Taux de qualification", pct(d.crm.qualification_rate)],
+                ["Coût / lead unique", money(d.crm.cost_per_prospect_cents)], ["Coût / lead qualifié", money(d.crm.cost_per_qualified_cents)],
+                ["Rendez-vous", num(d.crm.appointments)], ["Visites", num(d.crm.visits)], ["Transactions", num(d.crm.converted)],
+                ["Coût d’acquisition", money(d.crm.cac_cents)], ["CA attribué", money(d.crm.revenue_cents)], ["ROAS", ratio(d.crm.roas)],
+              ] as [string, string][]).map(([label, value]) => (
+                <div key={label} className="flex flex-col border-s-2 border-[#FFC629] ps-3">
+                  <span className="text-[0.75rem] text-[#5F6672]">{label}</span>
+                  <span className="text-lg font-extrabold tabular-nums">{value}</span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-[0.72rem] text-[#5F6672]">+ {num(d.crm.unattributed)} prospects non attribués · {num(d.crm.conversations_received)} conversations WhatsApp · sans réponse ≠ non qualifié</p>
           </Card>
-          {canManage && <div className="flex justify-end"><PrimaryButton onClick={() => (window.location.href = "/dashboard/ads/campaigns")}>Gérer les campagnes</PrimaryButton></div>}
+
+          <Card title="Alertes & recommandations" icon={Bell} action={<span className="text-xs text-[#5F6672]">Aucune action automatique : chaque décision revient à <b className="text-[#1A1D23]">l’administrateur</b></span>}>
+            <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+              {!alerts.data ? <Skeleton className="h-24 w-full" /> : alerts.data.length === 0 ? <p className="flex-1 text-sm text-[#5F6672]">Aucune alerte sur les données actuelles.</p> : (
+                <ul className="grid flex-1 grid-cols-1 gap-3 lg:grid-cols-2">
+                  {alerts.data.map((a, i) => (
+                    <li key={`${a.type}-${i}`} className="flex gap-3 rounded-2xl border border-[#EDF0F4] bg-white p-4 shadow-[0_2px_10px_rgba(16,24,40,.05)]">
+                      <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" style={{ color: ALERT_TONE[a.level] }} aria-hidden="true" />
+                      <div className="min-w-0 text-sm">
+                        <p className="font-bold">{a.title}</p>
+                        <p className="text-[#3A404B]">{a.why}</p>
+                        <p className="mt-2 rounded-lg bg-[#FFF6D6] px-3 py-1.5 text-[0.82rem]"><b>Recommandation :</b> {a.recommendation}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {canManage && <PrimaryButton className="shrink-0 self-end xl:self-center" onClick={() => (window.location.href = "/dashboard/ads/campaigns")}><Settings className="h-4 w-4" />Gérer les campagnes</PrimaryButton>}
+            </div>
+          </Card>
         </>
       )}
     </AdsShell>
