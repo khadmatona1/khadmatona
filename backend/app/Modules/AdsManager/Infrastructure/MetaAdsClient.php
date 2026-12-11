@@ -122,9 +122,27 @@ class MetaAdsClient
     public function leadForms(string $pageId, string $token): array
     {
         // The leadgen_forms edge wants a Page token (pages_manage_ads + leads_retrieval).
-        $pageToken = (string) ($this->request('get', $pageId, $token, ['fields' => 'access_token'])['access_token'] ?? '') ?: $token;
+        return $this->all("{$pageId}/leadgen_forms", $this->pageToken($pageId, $token), ['fields' => 'id,name,status', 'limit' => 50]);
+    }
 
-        return $this->all("{$pageId}/leadgen_forms", $pageToken, ['fields' => 'id,name,status', 'limit' => 50]);
+    /** The Page token for a Page the user manages (falls back to the user token). */
+    public function pageToken(string $pageId, string $userToken): string
+    {
+        return (string) ($this->request('get', $pageId, $userToken, ['fields' => 'access_token'])['access_token'] ?? '') ?: $userToken;
+    }
+
+    /**
+     * Leads of one instant form created since a timestamp.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function formLeads(string $formId, string $pageToken, int $since): array
+    {
+        return $this->all("{$formId}/leads", $pageToken, [
+            'fields' => 'id,created_time,ad_id,adset_id,campaign_id,form_id,field_data,platform',
+            'filtering' => json_encode([['field' => 'time_created', 'operator' => 'GREATER_THAN', 'value' => $since]]),
+            'limit' => 100,
+        ]);
     }
 
     /** @return list<array<string, mixed>> */
