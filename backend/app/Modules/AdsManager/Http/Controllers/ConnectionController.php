@@ -4,6 +4,7 @@ namespace App\Modules\AdsManager\Http\Controllers;
 
 use App\Models\User;
 use App\Modules\AdsManager\Application\AdsSyncService;
+use App\Modules\AdsManager\Application\LeadFormService;
 use App\Modules\AdsManager\Application\MetaConnectionService;
 use App\Modules\AdsManager\Application\ProspectService;
 use App\Modules\AdsManager\Domain\Models\AdActionLog;
@@ -154,6 +155,21 @@ class ConnectionController extends AdsController
             'properties' => DB::table('properties')->whereNull('deleted_at')->orderByDesc('id')->limit(300)->get(['id', 'title']),
             'services' => ['sale' => 'Vente', 'rental' => 'Location', 'management' => 'Gestion locative', 'short_stay' => 'Location saisonnière'],
         ]);
+    }
+
+    /** Creates the Khadmatona instant form on the Page and turns on lead reception (webhook). */
+    public function createLeadForm(Request $request, LeadFormService $forms): JsonResponse
+    {
+        $this->requireManage($request);
+        $data = $request->validate([
+            'page_id' => ['required', 'string', 'max:40', 'alpha_dash'],
+            'name' => ['required', 'string', 'max:120'],
+            'privacy_url' => ['required', 'url', 'max:500'],
+            'intro' => ['nullable', 'string', 'max:500'],
+            'thank_you' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        return $this->guard(fn () => $forms->create($data, $request->user()));
     }
 
     public function logs(Request $request): JsonResponse

@@ -25,6 +25,8 @@ export const saveSettings = (values: Partial<AdsSettings> & { accounts?: { id: n
   api.put<ConnectionStatus>(`${BASE}/connection/settings`, values);
 export const syncNow = (days?: number) => api.post<{ accounts: number; campaigns: number; ads: number; insight_rows: number; prospects_linked: number }>(`${BASE}/sync`, days ? { days } : {});
 export const getOptions = (pageId?: string) => api.get<AdsOptions>(`${BASE}/options?${query({ page_id: pageId })}`);
+export const createLeadForm = (page_id: string, name: string) =>
+  api.post<{ id: string; name: string; subscribed: boolean }>(`${BASE}/lead-forms`, { page_id, name, privacy_url: "https://khadmatona.com/confidentialite" });
 export const getLogs = (campaignId?: number) => api.get<ActionLog[]>(`${BASE}/logs?${query({ campaign_id: campaignId })}`);
 
 export const getDashboard = (f: AdsFilters) => api.get<Dashboard>(`${BASE}/dashboard?${query(f)}`);

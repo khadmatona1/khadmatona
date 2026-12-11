@@ -73,6 +73,8 @@ beforeEach(function () {
             $path === 'cr2' && $request->method() === 'GET' => Http::response(['id' => 'cr2', 'call_to_action_type' => 'WHATSAPP_MESSAGE', 'thumbnail_url' => 'https://x/targa.jpg', 'object_story_spec' => ['page_id' => 'page1',
                 'link_data' => ['image_hash' => 'hash_targa', 'message' => 'Villa Targa, 4 chambres', 'name' => 'Villa Targa', 'link' => 'https://api.whatsapp.com/send']]]),
             $path === 'cr1' && $request->method() === 'GET' => Http::response(['id' => 'cr1', 'object_story_spec' => ['video_data' => ['video_id' => 'v1']]]),
+            $path === 'page1' && $request->method() === 'GET' => Http::response(['id' => 'page1', 'access_token' => 'page-token']),
+            $path === 'page1/leadgen_forms' && $request->method() === 'POST' => Http::response(['id' => 'form42']),
             str_ends_with($path, '/copies') => Http::response(['copied_campaign_id' => 'c9']),
             $path === 'lead77' => Http::response(['id' => 'lead77', 'created_time' => now()->toIso8601String(), 'ad_id' => 'a1', 'adset_id' => 's1', 'campaign_id' => 'c1',
                 'field_data' => [['name' => 'full_name', 'values' => ['Julien M.']], ['name' => 'phone_number', 'values' => ['+33 6 12 34 56 51']]]]),
@@ -355,4 +357,18 @@ test('test campaigns reuse existing ad visuals, target one city with an age rang
     // A video ad has no reusable image: the campaign stays paused and the error is explained.
     $this->actingAs($this->admin)->postJson('/api/v1/ads/campaigns', ['creative' => ['source' => 'existing_ads', 'source_ad_ids' => [$video], 'lead_form_id' => 'form9']] + $payload)
         ->assertStatus(422)->assertJsonPath('code', 'partial_create');
+});
+
+test('the instant form is created on the Page with its token and the Page receives the leads webhook', function () {
+    ($this->connect)();
+    $payload = ['page_id' => '1303825469485935', 'name' => 'Khadmatona – Prospects', 'privacy_url' => 'https://khadmatona.com/confidentialite'];
+    $this->actingAs($this->agent)->postJson('/api/v1/ads/lead-forms', $payload)->assertStatus(403);
+    $this->actingAs($this->admin)->postJson('/api/v1/ads/lead-forms', ['page_id' => 'page1'] + $payload)->assertOk()
+        ->assertJsonPath('data.id', 'form42')->assertJsonPath('data.subscribed', true);
+
+    $form = collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'page1/leadgen_forms'));
+    $sub = collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'page1/subscribed_apps'));
+    expect(collect(json_decode($form['data']['questions'], true))->pluck('type')->all())->toBe(['FULL_NAME', 'PHONE', 'CUSTOM'])
+        ->and(json_decode($form['data']['privacy_policy'], true)['url'])->toBe('https://khadmatona.com/confidentialite')
+        ->and($sub['data']['subscribed_fields'])->toBe('leadgen');
 });
