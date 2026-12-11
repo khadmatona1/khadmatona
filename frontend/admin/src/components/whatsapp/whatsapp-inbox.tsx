@@ -568,7 +568,7 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
           </div>
         </section>
 
-        <div className={clsx("min-h-0", selectedId === null && "max-lg:hidden")}>
+        <div className={clsx("min-h-0 min-w-0", selectedId === null && "max-lg:hidden")}>
           {selectedId === null ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-surface p-8 text-center shadow-sm">
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[#DCFCE7]" style={{ color: WA_GREEN }}>
