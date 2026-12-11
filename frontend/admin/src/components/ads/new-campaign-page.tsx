@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import clsx from "clsx";
-import { createCampaign, getOptions } from "@/lib/ads";
+import { createCampaign, createLeadForm, getOptions } from "@/lib/ads";
 import { modal } from "@/lib/modal";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { NewCampaignValues } from "@/types/ads";
@@ -91,6 +91,7 @@ export function AdsNewCampaignPage() {
   const [step, setStep] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [formBusy, setFormBusy] = useState(false);
   const opts = useLoader(`options:${v.page_id}`, () => getOptions(v.page_id || undefined));
   const o = opts.data;
 
@@ -181,6 +182,21 @@ export function AdsNewCampaignPage() {
         <option value="">Choisir…</option>
         {o?.lead_forms.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
       </select>
+      <button type="button" disabled={formBusy || !pageId} onClick={async () => {
+        setFormBusy(true); setError("");
+        try {
+          const form = await createLeadForm(pageId, `Khadmatona – Prospects ${new Date().toLocaleDateString("fr-FR")}`);
+          setCr({ lead_form_id: form.id });
+          opts.reload();
+          modal.success(form.subscribed ? "Formulaire créé sur la Page. Les leads arriveront dans Leads & agents." : "Formulaire créé. La réception automatique des leads n’a pas pu être activée.");
+        } catch (e) {
+          setError(e instanceof Error ? e.message : "Création du formulaire impossible");
+        } finally {
+          setFormBusy(false);
+        }
+      }} className="self-start text-xs font-semibold text-[#8A6A00] underline disabled:opacity-50">
+        {formBusy ? "Création du formulaire…" : "+ Créer le formulaire Khadmatona (nom, téléphone, projet)"}
+      </button>
     </Field>
   );
 

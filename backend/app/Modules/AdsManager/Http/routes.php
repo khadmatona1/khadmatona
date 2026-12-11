@@ -31,6 +31,7 @@ Route::middleware(['auth:sanctum', 'role:Admin|MediaBuyer|Manager|Commercial|Sen
     Route::delete('/connection', [ConnectionController::class, 'disconnect']);
     Route::post('/sync', [ConnectionController::class, 'sync']);
     Route::get('/options', [ConnectionController::class, 'options']);
+    Route::post('/lead-forms', [ConnectionController::class, 'createLeadForm']);
     Route::get('/logs', [ConnectionController::class, 'logs']);
 
     Route::get('/dashboard', [PerformanceController::class, 'dashboard']);

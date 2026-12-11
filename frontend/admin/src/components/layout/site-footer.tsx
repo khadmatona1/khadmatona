@@ -119,6 +119,7 @@ function SiteFooterContent({ settings }: { settings: Settings }) {
     { href: "/about", label: nav("about") },
     { href: "/contact", label: nav("contact") },
     { href: "/#vendre-louer", label: t("estimateMyProperty") },
+    { href: "/confidentialite", label: "Politique de confidentialité" },
   ];
 
   // Surfaces the site's real service names (same copy as the /services

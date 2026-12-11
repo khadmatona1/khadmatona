@@ -4,7 +4,7 @@ import { listProperties } from "@/lib/properties";
 // Placeholder until the real production domain is known.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.khadmatona.ma";
 
-const STATIC_PAGES = ["/", "/properties", "/services", "/about", "/contact"];
+const STATIC_PAGES = ["/", "/properties", "/services", "/about", "/contact", "/confidentialite"];
 
 // Otherwise new/removed properties would never appear without a rebuild.
 export const revalidate = 3600;
