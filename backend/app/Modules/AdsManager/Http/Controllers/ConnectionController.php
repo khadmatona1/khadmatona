@@ -167,6 +167,7 @@ class ConnectionController extends AdsController
             'privacy_url' => ['required', 'url', 'max:500'],
             'intro' => ['nullable', 'string', 'max:500'],
             'thank_you' => ['nullable', 'string', 'max:300'],
+            'language' => ['nullable', 'in:fr,ar'],
         ]);
 
         return $this->guard(fn () => $forms->create($data, $request->user()));

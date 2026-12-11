@@ -386,3 +386,17 @@ test('the sync reads instant-form leads of the default Page without the webhook,
     expect($prospect->name)->toBe('Salma B.')->and($prospect->ad_external_id)->toBe('a1')
         ->and(DB::table('ads_prospect_touches')->where('ref', 'lead88')->count())->toBe(1);
 });
+
+test('the instant form can be written in Darija with the same service keys', function () {
+    ($this->connect)();
+    $payload = ['page_id' => 'page1', 'name' => 'Khadmatona – Prospects', 'privacy_url' => 'https://khadmatona.com/confidentialite', 'language' => 'ar'];
+    $this->actingAs($this->admin)->postJson('/api/v1/ads/lead-forms', $payload)->assertOk();
+
+    $form = collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'page1/leadgen_forms'));
+    $service = collect(json_decode($form['data']['questions'], true))->firstWhere('type', 'CUSTOM');
+    expect($form['data']['locale'])->toBe('AR_AR')
+        ->and($service['label'])->toBe('شنو الخدمة اللي بغيتي؟')
+        ->and(collect($service['options'])->pluck('key')->all())->toBe(['vente', 'achat', 'location', 'airbnb', 'investissement'])
+        ->and(json_decode($form['data']['context_card'], true)['title'])->toBe('Khadmatona Group');
+    $this->actingAs($this->admin)->postJson('/api/v1/ads/lead-forms', ['language' => 'en'] + $payload)->assertStatus(422);
+});
