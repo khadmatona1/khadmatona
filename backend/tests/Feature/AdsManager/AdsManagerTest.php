@@ -400,3 +400,13 @@ test('the instant form can be written in Darija with the same service keys', fun
         ->and(json_decode($form['data']['context_card'], true)['title'])->toBe('Khadmatona Group');
     $this->actingAs($this->admin)->postJson('/api/v1/ads/lead-forms', ['language' => 'en'] + $payload)->assertStatus(422);
 });
+
+test('a campaign deleted in Ads Manager is marked deleted at sync and leaves the list', function () {
+    ($this->syncNow)();
+    $gone = AdCampaign::create(['account_id' => AdCampaign::first()->account_id, 'external_id' => 'old_test', 'name' => 'Old test', 'status' => 'PAUSED']);
+    ($this->syncNow)();
+    expect($gone->fresh()->status)->toBe('DELETED')->and(AdCampaign::where('external_id', 'c1')->value('status'))->not->toBe('DELETED');
+
+    $rows = $this->actingAs($this->admin)->getJson('/api/v1/ads/campaigns')->assertOk()->json('data');
+    expect(collect($rows)->pluck('external_id')->all())->not->toContain('old_test')->and(array_is_list($rows))->toBeTrue();
+});
