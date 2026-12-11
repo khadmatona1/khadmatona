@@ -27,11 +27,11 @@ class AdsSyncService
 
     public function __construct(private readonly MetaAdsClient $meta, private readonly MetaConnectionService $connections) {}
 
-    /** @return array{accounts: int, campaigns: int, ads: int, insight_rows: int} */
+    /** @return array{accounts: int, campaigns: int, ads: int, insight_rows: int, leads: int} */
     public function syncAll(?int $days = null): array
     {
         $connection = $this->connections->requireConnection();
-        $totals = ['accounts' => 0, 'campaigns' => 0, 'ads' => 0, 'insight_rows' => 0];
+        $totals = ['accounts' => 0, 'campaigns' => 0, 'ads' => 0, 'insight_rows' => 0, 'leads' => 0];
 
         try {
             foreach (AdAccount::where('connection_id', $connection->id)->where('is_selected', true)->get() as $account) {
@@ -41,6 +41,7 @@ class AdsSyncService
                     $totals[$k] += $result[$k];
                 }
             }
+            $totals['leads'] = $this->pullLeads($connection);
             $connection->forceFill(['last_synced_at' => now(), 'status' => 'connected', 'last_error' => null])->save();
         } catch (MetaAdsException $e) {
             $connection->forceFill(['status' => $e->isTokenProblem() ? 'needs_reconnect' : $connection->status, 'last_error' => $e->getMessage()])->save();
@@ -49,6 +50,40 @@ class AdsSyncService
         }
 
         return $totals;
+    }
+
+    /**
+     * Instant-form leads of the default Page, read with the Page token. Works
+     * without the leadgen webhook (which stays the instant path when set up);
+     * recording is idempotent, so a lead seen twice is kept once.
+     */
+    public function pullLeads(AdConnection $connection): int
+    {
+        $pageId = (string) $connection->setting('default_page_id', '');
+        if ($pageId === '') {
+            return 0;
+        }
+        $since = ($connection->last_synced_at ?? now()->subDays(7))->copy()->subHours(2)->timestamp;
+        try {
+            $pageToken = $this->meta->pageToken($pageId, $connection->access_token);
+            $forms = $this->meta->leadForms($pageId, $connection->access_token);
+        } catch (MetaAdsException) {
+            return 0; // leads_retrieval / pages_manage_ads not granted: nothing to read.
+        }
+        $prospects = app(ProspectService::class);
+        $count = 0;
+        foreach ($forms as $form) {
+            try {
+                foreach ($this->meta->formLeads((string) $form['id'], $pageToken, $since) as $lead) {
+                    $prospects->recordLeadAd($lead);
+                    $count++;
+                }
+            } catch (MetaAdsException) {
+                continue;
+            }
+        }
+
+        return $count;
     }
 
     /** @return array{campaigns: int, ads: int, insight_rows: int} */

@@ -75,6 +75,9 @@ beforeEach(function () {
             $path === 'cr1' && $request->method() === 'GET' => Http::response(['id' => 'cr1', 'object_story_spec' => ['video_data' => ['video_id' => 'v1']]]),
             $path === 'page1' && $request->method() === 'GET' => Http::response(['id' => 'page1', 'access_token' => 'page-token']),
             $path === 'page1/leadgen_forms' && $request->method() === 'POST' => Http::response(['id' => 'form42']),
+            $path === 'page1/leadgen_forms' && $request->method() === 'GET' => Http::response(['data' => [['id' => 'form42', 'name' => 'Prospects', 'status' => 'ACTIVE']]]),
+            $path === 'form42/leads' => Http::response(['data' => [['id' => 'lead88', 'created_time' => now()->toIso8601String(), 'ad_id' => 'a1', 'adset_id' => 's1', 'campaign_id' => 'c1', 'form_id' => 'form42', 'platform' => 'fb',
+                'field_data' => [['name' => 'full_name', 'values' => ['Salma B.']], ['name' => 'phone_number', 'values' => ['+212 6 61 23 45 67']]]]]]),
             str_ends_with($path, '/copies') => Http::response(['copied_campaign_id' => 'c9']),
             $path === 'lead77' => Http::response(['id' => 'lead77', 'created_time' => now()->toIso8601String(), 'ad_id' => 'a1', 'adset_id' => 's1', 'campaign_id' => 'c1',
                 'field_data' => [['name' => 'full_name', 'values' => ['Julien M.']], ['name' => 'phone_number', 'values' => ['+33 6 12 34 56 51']]]]),
@@ -371,4 +374,15 @@ test('the instant form is created on the Page with its token and the Page receiv
     expect(collect(json_decode($form['data']['questions'], true))->pluck('type')->all())->toBe(['FULL_NAME', 'PHONE', 'CUSTOM'])
         ->and(json_decode($form['data']['privacy_policy'], true)['url'])->toBe('https://khadmatona.com/confidentialite')
         ->and($sub['data']['subscribed_fields'])->toBe('leadgen');
+});
+
+test('the sync reads instant-form leads of the default Page without the webhook, once', function () {
+    ($this->connect)();
+    DB::table('ads_connections')->update(['settings' => json_encode(['default_page_id' => 'page1'])]);
+    $this->actingAs($this->admin)->postJson('/api/v1/ads/sync')->assertOk()->assertJsonPath('data.leads', 1);
+    $this->actingAs($this->admin)->postJson('/api/v1/ads/sync')->assertOk();
+
+    $prospect = AdProspect::where('channel', 'lead_form')->sole();
+    expect($prospect->name)->toBe('Salma B.')->and($prospect->ad_external_id)->toBe('a1')
+        ->and(DB::table('ads_prospect_touches')->where('ref', 'lead88')->count())->toBe(1);
 });
