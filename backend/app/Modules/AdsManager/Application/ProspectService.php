@@ -73,18 +73,29 @@ class ProspectService
      *
      * @param  array<string, mixed>  $lead
      */
-    public function recordLeadAd(array $lead): ?AdProspect
+    public function recordLeadAd(array $lead, bool $createMissing = true): ?AdProspect
     {
         $fields = collect($lead['field_data'] ?? [])->mapWithKeys(fn ($f) => [(string) ($f['name'] ?? '') => $f['values'][0] ?? null]);
         $phone = PhoneNumber::toE164((string) ($fields['phone_number'] ?? $fields['phone'] ?? ''));
         $email = $fields['email'] ?? null;
         $name = $fields['full_name'] ?? trim(($fields['first_name'] ?? '').' '.($fields['last_name'] ?? '')) ?: null;
         $at = isset($lead['created_time']) ? Carbon::parse($lead['created_time']) : now();
+        // Every answer of the form, in the form's order, shown in the lead detail.
+        $answers = collect($lead['field_data'] ?? [])
+            ->map(fn ($f) => ['name' => (string) ($f['name'] ?? ''), 'value' => implode(', ', array_map('strval', (array) ($f['values'] ?? [])))])
+            ->filter(fn ($a) => $a['name'] !== '')->values()->all();
 
+        if (! $createMissing && ! ($phone ? AdProspect::where('phone', $phone)->exists() : ($email && AdProspect::where('email', $email)->exists()))) {
+            return null;
+        }
         $prospect = $this->findOrCreate($phone, [
             'name' => $name, 'email' => $email, 'channel' => 'lead_form',
             'platform' => ($lead['platform'] ?? null) === 'ig' ? 'instagram' : 'facebook', 'first_contact_at' => $at,
+            'form_id' => $lead['form_id'] ?? null, 'form_answers' => $answers,
         ], $email);
+        if (empty($prospect->form_answers) && $answers) {
+            $prospect->forceFill(['form_answers' => $answers, 'form_id' => $prospect->form_id ?? ($lead['form_id'] ?? null)])->save();
+        }
         if (! empty($lead['ad_id'])) {
             $this->touch($prospect, 'lead_ads', (string) $lead['ad_id'], (string) $lead['id'], $at, null, null, [
                 'campaign' => $lead['campaign_id'] ?? null, 'adset' => $lead['adset_id'] ?? null,
@@ -196,6 +207,9 @@ class ProspectService
         if ($before !== $status->value) {
             $prospect->status_changed_at = $now;
         }
+        if ($prospect->isDirty('assigned_user_id')) {
+            $prospect->assigned_at = $prospect->assigned_user_id ? $now : null;
+        }
         // Each milestone keeps the date it was first reached (the funnel counts depth reached).
         if ($rank >= 1) {
             $prospect->qualified_at ??= $now;
@@ -278,6 +292,12 @@ class ProspectService
             'qualification' => $p->qualification ?? (object) [],
             'service' => $p->service,
             'revenue_cents' => $p->revenue_cents,
+            'form_id' => $p->form_id,
+            'form_answers' => $p->form_answers ?? [],
+            'call_attempts' => (int) $p->call_attempts,
+            'last_call_at' => $p->last_call_at?->toIso8601String(),
+            'callback_at' => $p->callback_at?->toIso8601String(),
+            'assigned_at' => $p->assigned_at?->toIso8601String(),
             'touches' => $p->relationLoaded('adTouches') ? $p->adTouches->sortByDesc('occurred_at')->values()->map(fn (AdProspectTouch $t) => [
                 'source' => $t->source, 'ad_external_id' => $t->ad_external_id, 'headline' => $t->headline, 'occurred_at' => $t->occurred_at->toIso8601String(),
             ])->all() : null,

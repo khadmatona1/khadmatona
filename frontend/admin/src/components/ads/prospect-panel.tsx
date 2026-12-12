@@ -6,7 +6,7 @@ import type { Prospect, ProspectMeta, ProspectStatus, Qualification } from "@/ty
 import { ErrorNote, Pill, PlatformLogo, PrimaryButton, SERVICE_LABELS, dateTime, inputClass, useLoader } from "./ads-ui";
 
 export const STATUS_TONE: Record<ProspectStatus, "green" | "gray" | "red" | "blue" | "yellow"> = {
-  new: "blue", to_contact: "yellow", contacted: "yellow", qualifying: "yellow", qualified: "green", disqualified: "red",
+  new: "blue", to_contact: "yellow", no_answer: "gray", callback: "yellow", contacted: "yellow", qualifying: "yellow", qualified: "green", disqualified: "red",
   appointment: "green", visited: "green", negotiation: "green", converted: "green", lost: "gray",
 };
 

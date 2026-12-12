@@ -1,5 +1,5 @@
 export type ProspectStatus =
-  | "new" | "to_contact" | "contacted" | "qualifying" | "qualified" | "disqualified"
+  | "new" | "to_contact" | "no_answer" | "callback" | "contacted" | "qualifying" | "qualified" | "disqualified"
   | "appointment" | "visited" | "negotiation" | "converted" | "lost";
 
 export type ServiceKey = "sale" | "rental" | "management" | "short_stay";
@@ -105,7 +105,20 @@ export interface Prospect {
   ad_external_id: string | null; creative_external_id: string | null; attribution_source: string | null; attribution_ref: string | null; attributed_at: string | null;
   status: ProspectStatus; status_label: string; disqualification_reason: string | null; qualification: Qualification; service: ServiceKey | null; revenue_cents: number | null;
   touches: { source: string; ad_external_id: string | null; headline: string | null; occurred_at: string }[] | null;
+  form_id?: string | null; form_answers?: { name: string; value: string }[]; call_attempts?: number; last_call_at?: string | null; callback_at?: string | null; assigned_at?: string | null;
 }
+
+export type CallTab = "new" | "no_answer" | "callback" | "qualified" | "disqualified" | "all";
+export interface CallLeadRow {
+  id: number; phone: string | null; first_contact_at: string | null; status: ProspectStatus; assigned_user_id: number | null; assigned_user_name: string | null;
+  call_attempts: number; callback_at: string | null;
+}
+export interface CallLeadList {
+  items: CallLeadRow[]; counts: Record<CallTab, number>; unassigned: number | null;
+  pagination: { current_page: number; last_page: number; total: number };
+  commercials: { id: number; name: string }[]; reasons: { value: string; label: string }[]; can_assign: boolean;
+}
+export type CallOutcome = "no_answer" | "callback" | "qualified" | "disqualified";
 
 export interface ProspectMeta {
   statuses: { value: ProspectStatus; label: string; rank: number }[];

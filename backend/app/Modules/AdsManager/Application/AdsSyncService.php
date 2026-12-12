@@ -6,10 +6,12 @@ use App\Modules\AdsManager\Domain\Models\Ad;
 use App\Modules\AdsManager\Domain\Models\AdAccount;
 use App\Modules\AdsManager\Domain\Models\AdCampaign;
 use App\Modules\AdsManager\Domain\Models\AdConnection;
+use App\Modules\AdsManager\Domain\Models\AdProspect;
 use App\Modules\AdsManager\Domain\Models\AdSet;
 use App\Modules\AdsManager\Infrastructure\MetaAdsClient;
 use App\Modules\AdsManager\Infrastructure\MetaAdsException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -64,6 +66,10 @@ class AdsSyncService
             return 0;
         }
         $since = ($connection->last_synced_at ?? now()->subDays(7))->copy()->subHours(2)->timestamp;
+        // Form leads recorded before the answers were kept: read 30 days back once
+        // to fill them in, without creating prospects for those older leads.
+        $backfill = ! Cache::has('ads:form-answers-backfilled') && AdProspect::where('channel', 'lead_form')->whereNull('form_answers')->exists();
+        $readFrom = $backfill ? min($since, now()->subDays(30)->timestamp) : $since;
         try {
             $pageToken = $this->meta->pageToken($pageId, $connection->access_token);
             $forms = $this->meta->leadForms($pageId, $connection->access_token);
@@ -74,13 +80,18 @@ class AdsSyncService
         $count = 0;
         foreach ($forms as $form) {
             try {
-                foreach ($this->meta->formLeads((string) $form['id'], $pageToken, $since) as $lead) {
-                    $prospects->recordLeadAd($lead);
-                    $count++;
+                foreach ($this->meta->formLeads((string) $form['id'], $pageToken, $readFrom) as $lead) {
+                    $created = isset($lead['created_time']) ? Carbon::parse($lead['created_time'])->timestamp : PHP_INT_MAX;
+                    if ($prospects->recordLeadAd($lead, createMissing: $created >= $since)) {
+                        $count++;
+                    }
                 }
             } catch (MetaAdsException) {
                 continue;
             }
+        }
+        if ($backfill) {
+            Cache::forever('ads:form-answers-backfilled', true);
         }
 
         return $count;

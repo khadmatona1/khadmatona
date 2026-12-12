@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import clsx from "clsx";
-import { CirclePlus, FlaskConical, LayoutGrid, Link2, Megaphone, Users, type LucideIcon } from "lucide-react";
+import { CirclePlus, FlaskConical, LayoutGrid, Link2, Megaphone, PhoneCall, Users, type LucideIcon } from "lucide-react";
 import { modal } from "@/lib/modal";
 import { useAuth } from "@/lib/auth-context";
 import type { AdsFilters, AdsOptions } from "@/types/ads";
@@ -66,6 +66,7 @@ const SECTIONS: [string, string, LucideIcon][] = [
   ["/dashboard/ads/campaigns", "Campagnes", Megaphone],
   ["/dashboard/ads/campaigns/new", "Nouvelle campagne", CirclePlus],
   ["/dashboard/ads/creatives", "Creative Performance", FlaskConical],
+  ["/dashboard/ads/appels", "Leads pubs", PhoneCall],
   ["/dashboard/ads/leads", "Leads & agents", Users],
   ["/dashboard/ads/connections", "Connexions", Link2],
 ];

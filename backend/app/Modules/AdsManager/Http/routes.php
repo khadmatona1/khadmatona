@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\AdsManager\Http\Controllers\CallLeadController;
 use App\Modules\AdsManager\Http\Controllers\CampaignController;
 use App\Modules\AdsManager\Http\Controllers\ConnectionController;
 use App\Modules\AdsManager\Http\Controllers\LeadWebhookController;
@@ -20,6 +21,9 @@ Route::middleware(['auth:sanctum', 'role:Admin|MediaBuyer|Manager|Commercial|Sen
     Route::get('/prospects', [ProspectController::class, 'index']);
     Route::get('/prospects/{prospect}', [ProspectController::class, 'show'])->whereNumber('prospect');
     Route::put('/prospects/{prospect}', [ProspectController::class, 'update'])->whereNumber('prospect');
+    Route::get('/call-leads', [CallLeadController::class, 'index']);
+    Route::post('/call-leads/assign', [CallLeadController::class, 'assign']);
+    Route::post('/call-leads/{prospect}/outcome', [CallLeadController::class, 'outcome'])->whereNumber('prospect');
     Route::get('/conversations/{conversation}/prospect', [ProspectController::class, 'byConversation'])->whereNumber('conversation');
 
     Route::get('/connection', [ConnectionController::class, 'status']);
