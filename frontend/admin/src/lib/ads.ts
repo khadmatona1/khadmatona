@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
 import type {
   ActionLog, AdsFilters, AdsOptions, AdsSettings, AgentRow, AlertRow, CampaignRow, ChangeRequest, ConnectionStatus, CreativeRow, Dashboard,
-  FinanceView, NewCampaignValues, Prospect, ProspectMeta,
+  FinanceView, NewCampaignValues, Prospect, ProspectMeta, CallLeadList, CallOutcome, CallTab,
 } from "@/types/ads";
 import type { Pagination } from "@/types/property";
 
@@ -85,4 +85,8 @@ export const listProspects = (f: AdsFilters & { status?: string; attribution?: s
   api.get<{ items: Prospect[]; pagination: Pagination }>(`${BASE}/prospects?${query(f)}`);
 export const getProspect = (id: number) => api.get<Prospect>(`${BASE}/prospects/${id}`);
 export const getConversationProspect = (conversationId: number) => api.get<Prospect | null>(`${BASE}/conversations/${conversationId}/prospect`);
+export const listCallLeads = (f: { tab: CallTab; assigned?: string; search?: string; page?: number }) => api.get<CallLeadList>(`${BASE}/call-leads?${query(f)}`);
+export const assignCallLeads = (ids: number[], user_id: number | null) => api.post<{ updated: number }>(`${BASE}/call-leads/assign`, { ids, user_id });
+export const recordCallOutcome = (id: number, values: { outcome: CallOutcome; callback_at?: string; disqualification_reason?: string; comment?: string }) =>
+  api.post<Prospect>(`${BASE}/call-leads/${id}/outcome`, values);
 export const qualifyProspect = (id: number, values: Record<string, unknown>) => api.put<Prospect>(`${BASE}/prospects/${id}`, values);

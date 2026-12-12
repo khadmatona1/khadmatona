@@ -7,6 +7,8 @@ enum ProspectStatus: string
 {
     case New = 'new';
     case ToContact = 'to_contact';
+    case NoAnswer = 'no_answer';
+    case Callback = 'callback';
     case Contacted = 'contacted';
     case Qualifying = 'qualifying';
     case Qualified = 'qualified';
@@ -22,6 +24,8 @@ enum ProspectStatus: string
         return match ($this) {
             self::New => 'Nouveau',
             self::ToContact => 'À contacter',
+            self::NoAnswer => 'Pas répondu',
+            self::Callback => 'À rappeler',
             self::Contacted => 'Contacté',
             self::Qualifying => 'En cours de qualification',
             self::Qualified => 'Qualifié',
@@ -38,7 +42,7 @@ enum ProspectStatus: string
     public function rank(): int
     {
         return match ($this) {
-            self::New, self::ToContact, self::Contacted, self::Qualifying, self::Disqualified, self::Lost => 0,
+            self::New, self::ToContact, self::NoAnswer, self::Callback, self::Contacted, self::Qualifying, self::Disqualified, self::Lost => 0,
             self::Qualified => 1,
             self::Appointment => 2,
             self::Visited => 3,

@@ -78,7 +78,7 @@ class PerformanceService
     /** @param  Collection<int, AdProspect>  $prospects */
     public function crmTotals(Collection $prospects): array
     {
-        $pending = [ProspectStatus::New->value, ProspectStatus::ToContact->value, ProspectStatus::Contacted->value, ProspectStatus::Qualifying->value];
+        $pending = [ProspectStatus::New->value, ProspectStatus::ToContact->value, ProspectStatus::Contacted->value, ProspectStatus::Qualifying->value, ProspectStatus::NoAnswer->value, ProspectStatus::Callback->value];
         $total = $prospects->count();
         $qualified = $prospects->whereNotNull('qualified_at')->count();
         $conversationIds = $prospects->pluck('conversation_id')->filter()->values();

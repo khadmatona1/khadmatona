@@ -40,6 +40,7 @@ export function NotificationBell() {
   const t = useTranslations("Notifications");
   const team = useTranslations("TeamWork");
   const router = useRouter();
+  const isCommercialUser = (user?.roles?.some((r) => r === "Commercial" || r === "SeniorCommercial") ?? false) && !(user?.roles?.includes("Admin") ?? false);
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -107,6 +108,10 @@ export function NotificationBell() {
     const data = notification.data;
     if (data.type === "team_task_assigned") {
       router.push("/dashboard/tasks");
+      return;
+    }
+    if (data.type === "ads_leads_assigned") {
+      router.push(isCommercialUser ? "/dashboard/commercial/leads-pub" : "/dashboard/ads/appels");
       return;
     }
     if (data.type === "contract_alert") {
@@ -257,6 +262,8 @@ export function NotificationBell() {
                     <div className="min-w-0 break-words">
                       {notification.data.type === "team_task_assigned" ? (
                         <p className="text-text">{team("assigned", { title: String(notification.data.title ?? "") })}</p>
+                      ) : notification.data.type === "ads_leads_assigned" ? (
+                        <p className="text-text">📞 {Number(notification.data.count ?? 0)} nouveau(x) lead(s) pub à appeler, assigné(s) par {String(notification.data.assigned_by ?? "")}</p>
                       ) : data ? (
                         <p className="text-text">
                           {t("newPropertyPending", {
