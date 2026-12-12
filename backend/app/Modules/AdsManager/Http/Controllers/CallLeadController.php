@@ -67,6 +67,9 @@ class CallLeadController extends AdsController
             'items' => collect($page->items())->map(fn (AdProspect $p) => [
                 'id' => $p->id,
                 'phone' => $p->phone,
+                'name' => $p->name,
+                'city' => self::city($p),
+                'platform' => $p->platform,
                 'first_contact_at' => $p->first_contact_at?->toIso8601String(),
                 'status' => $p->status,
                 'assigned_user_id' => $p->assigned_user_id,
@@ -134,6 +137,19 @@ class CallLeadController extends AdsController
 
             return $this->prospects->serialize($prospect->fresh()->load('adTouches'));
         });
+    }
+
+    /** The city answered in the form (standard CITY question or a custom "ville / المدينة" one). */
+    public static function city(AdProspect $p): ?string
+    {
+        foreach ($p->form_answers ?? [] as $a) {
+            $key = mb_strtolower((string) ($a['name'] ?? ''));
+            if (($a['value'] ?? '') !== '' && ($key === 'city' || str_contains($key, 'ville') || str_contains($key, 'city') || str_contains($key, 'مدين'))) {
+                return (string) $a['value'];
+            }
+        }
+
+        return null;
     }
 
     /** @return list<object{id: int, name: string}> */

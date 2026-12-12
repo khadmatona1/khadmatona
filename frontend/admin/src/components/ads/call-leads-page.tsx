@@ -25,6 +25,8 @@ const OUTCOMES: { key: CallOutcome; label: string; icon: typeof Check; active: s
   { key: "disqualified", label: "Non qualifié", icon: XCircle, active: "border-[#DC2626] bg-[#FDECEC] text-[#9B1C1C]" },
 ];
 
+const PLATFORM_NAMES: Record<string, string> = { facebook: "Facebook", instagram: "Instagram", messenger: "Messenger", whatsapp: "WhatsApp" };
+
 const OUTCOME_LABEL: Record<string, string> = { qualified: "Qualifié", no_answer: "Pas répondu", callback: "À rappeler", disqualified: "Non qualifié" };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -40,7 +42,7 @@ function prettyPhone(phone: string | null) {
 }
 
 const fieldLabel = (name: string) => {
-  const known: Record<string, string> = { full_name: "Nom complet", phone_number: "Téléphone", email: "E-mail", city: "Ville", first_name: "Prénom", last_name: "Nom" };
+  const known: Record<string, string> = { full_name: "Nom complet", phone_number: "Téléphone", email: "E-mail", city: "Ville", service: "Service", first_name: "Prénom", last_name: "Nom" };
   return known[name] ?? name.replace(/_/g, " ").replace(/\s*\?$/, " ?");
 };
 
@@ -299,6 +301,12 @@ export function CallLeadsPage({ commercialView = false }: { commercialView?: boo
                   <button type="button" onClick={() => open(row)} className="flex min-w-0 flex-1 items-center justify-between gap-3 text-start">
                     <span className="min-w-0">
                       <span dir="ltr" className="block font-bold tabular-nums">{prettyPhone(row.phone)}</span>
+                      <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-[#3A404B]">
+                        {row.platform && <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F1F2F4] px-2 py-0.5 font-semibold"><PlatformLogo platform={row.platform} size={12} />{PLATFORM_NAMES[row.platform] ?? row.platform}</span>}
+                        <span className="truncate" dir="auto">{row.name ?? "Sans nom"}</span>
+                        <span className="shrink-0 text-[#8A919C]">·</span>
+                        <span className="truncate" dir="auto">{row.city ?? "Ville —"}</span>
+                      </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-[#5F6672]">
                         {tab === "all" && <Pill tone={STATUS_TONE[row.status]}>{STATUS_LABEL[row.status] ?? row.status}</Pill>}
                         {canAssign && (row.assigned_user_name ? <span className="rounded-full bg-[#E7F0FF] px-2 py-0.5 font-semibold text-[#0753C9]">{row.assigned_user_name}</span> : <span className="rounded-full bg-[#FFF6DB] px-2 py-0.5 font-semibold text-[#7A5600]">Non assigné</span>)}
