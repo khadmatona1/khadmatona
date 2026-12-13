@@ -18,6 +18,8 @@
  * browser is not a logged-in staff account). "denied" drops the queue.
  */
 
+import { reportGoogleAdsConversion } from "./google-ads";
+
 export type AnalyticsEventType =
   | "page_view"
   | "page_leave"
@@ -540,6 +542,7 @@ export function trackEvent(type: AnalyticsEventType, data: EventData = {}, soon 
 
     markInteraction();
     enqueue(event, soon);
+    reportGoogleAdsConversion(type);
   }, undefined);
 }
 

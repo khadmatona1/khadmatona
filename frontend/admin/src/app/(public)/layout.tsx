@@ -1,4 +1,5 @@
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
+import { GoogleAdsTag } from "@/components/analytics/google-ads-tag";
 import { FloatingWhatsApp } from "@/components/layout/floating-whatsapp";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
@@ -19,6 +20,8 @@ export default function PublicLayout({
     <>
       {/* Anonymous visitor analytics - renders nothing, never blocks. */}
       <AnalyticsProvider />
+      {/* Google Ads tag: conversions for the Google campaigns. */}
+      <GoogleAdsTag />
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="public-site flex-1">
         <PageTransition>{children}</PageTransition>

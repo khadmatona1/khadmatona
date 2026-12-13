@@ -14,13 +14,23 @@ const isDev = process.env.NODE_ENV === "development";
 // trade-off. img-src lists every host actually hotlinked: Cloudinary
 // (property/blog photos), Pinterest (hero background, see images.remotePatterns
 // below), Google (review author photos from the Places API).
+//
+// Google Ads tag (src/lib/analytics/google-ads.ts): gtag.js and its
+// conversion/remarketing pings, as listed in Google's CSP guide for the Ads
+// tag. www.google.co.ma covers Moroccan visitors (the ping can use the
+// visitor's country domain; CSP has no wildcard TLD).
+const GOOGLE_ADS_SCRIPT =
+  "https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.google.com";
+const GOOGLE_ADS_PING =
+  "https://www.google.com https://www.google.co.ma https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com";
 const cspHeader = `
   default-src 'self';
-  script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""};
+  script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${GOOGLE_ADS_SCRIPT};
   style-src 'self' 'unsafe-inline';
-  img-src 'self' data: blob: https://res.cloudinary.com https://i.pinimg.com https://*.googleusercontent.com https://*.fbcdn.net;
+  img-src 'self' data: blob: https://res.cloudinary.com https://i.pinimg.com https://*.googleusercontent.com https://*.fbcdn.net ${GOOGLE_ADS_PING};
   font-src 'self';
-  connect-src 'self' https://api.cloudinary.com;
+  connect-src 'self' https://api.cloudinary.com ${GOOGLE_ADS_PING};
+  frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com;
   object-src 'none';
   base-uri 'self';
   form-action 'self';
