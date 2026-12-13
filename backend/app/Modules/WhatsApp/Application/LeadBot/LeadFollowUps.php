@@ -41,6 +41,7 @@ class LeadFollowUps
         private readonly LeadBot $bot,
         private readonly WhatsAppMessenger $messenger,
         private readonly FreeMessageAllowance $allowance,
+        private readonly LeadBotTexts $texts,
     ) {}
 
     /** @return int conversations acted on */
@@ -105,7 +106,7 @@ class LeadFollowUps
         }
 
         $c->forceFill(['followup_stage' => $stage, 'crm_status' => $status, 'crm_status_changed_at' => now()])->save();
-        $this->bot->ask($c, $c->bot_step, LeadBotScript::REMINDER);
+        $this->bot->ask($c, $c->bot_step, $this->texts->get('reminder'));
 
         return true;
     }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use App\Modules\Property\Domain\Models\Property;
 use App\Modules\WhatsApp\Application\InboundWebhookProcessor;
 use App\Modules\WhatsApp\Application\LeadBot\LeadBot;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
@@ -163,12 +164,12 @@ test('the bot never jumps into an existing conversation and does nothing when sw
 });
 
 test('outside a Meta free window the bot stops before the monthly free tier runs out', function () {
-    config(['services.whatsapp.lead_bot.free_monthly_limit' => 8]);
+    config(['services.whatsapp.lead_bot.free_monthly_limit' => 10]);
 
     ($this->text)('salam (REF: GG)');                       // 1 message used
     expect(($this->conversation)()->bot_step)->toBe('intent');
 
-    // A full run may need 8 messages: with 1 used, a second Google/site lead can't start.
+    // A full run may need 10 messages (questions, listings, thanks, PDF): with 1 used, a second Google/site lead can't start.
     ($this->text)('salam', '212600000002');
     expect(Conversation::where('wa_id', '212600000002')->first()->bot_step)->toBe('off')
         ->and(Conversation::where('wa_id', '212600000002')->first()->tags)->toBe(['Direct']);
@@ -281,4 +282,55 @@ test('in "evening" mode the bot only greets new customers outside office hours',
     $this->travelTo('2026-12-14 19:00:00'); // 20:00 local
     ($this->text)('salam', '212600000009');
     expect(Conversation::where('wa_id', '212600000009')->first()->bot_step)->toBe('intent');
+});
+
+test('typed budgets are understood the Moroccan way: buy = budget to budget + 10 مليون, rent per night ±20%', function () {
+    $bot = app(LeadBot::class);
+
+    expect($bot->parseBudget('50 مليون', 'buy'))->toMatchArray(['min' => 500_000, 'max' => 600_000])
+        ->and($bot->parseBudget('٥٠ مليون', 'buy'))->toMatchArray(['min' => 500_000, 'max' => 600_000])
+        ->and($bot->parseBudget('1.2 مليار', 'buy'))->toMatchArray(['min' => 12_000_000, 'max' => 12_100_000])
+        ->and($bot->parseBudget('800.000 درهم', 'buy'))->toMatchArray(['min' => 800_000, 'max' => 900_000])
+        ->and($bot->parseBudget('2 million dh', 'buy'))->toMatchArray(['min' => 2_000_000])
+        ->and($bot->parseBudget('700 درهم الليلة', 'rent'))->toMatchArray(['period' => 'night', 'min' => 560, 'max' => 840])
+        ->and($bot->parseBudget('6000 للشهر', 'rent'))->toMatchArray(['period' => 'month', 'min' => 4800, 'max' => 7200])
+        ->and($bot->parseBudget('ما عرفتش', 'buy'))->toBeNull();
+});
+
+test('after the budget the bot sends matching listings from the site, with their links', function () {
+    config(['app.frontend_url' => 'https://khadmatona.com']);
+    $make = fn (array $attrs) => Property::factory()->create($attrs + [
+        'type' => 'appartement', 'status' => 'disponible', 'approval_status' => 'approved',
+    ]);
+    $hit = $make(['title' => 'Appart Hivernage', 'transaction_type' => 'rent', 'price_period' => 'night', 'price' => 700_00]);
+    $make(['title' => 'Trop cher', 'transaction_type' => 'rent', 'price_period' => 'night', 'price' => 2_000_00]);
+    $make(['title' => 'Au mois', 'transaction_type' => 'rent', 'price_period' => 'month', 'price' => 700_00]);
+    $make(['title' => 'En attente', 'transaction_type' => 'rent', 'price_period' => 'night', 'price' => 700_00, 'approval_status' => 'pending_approval']);
+    $make(['title' => 'A vendre', 'transaction_type' => 'sale', 'price' => 700_00]);
+
+    ($this->text)('salam');
+    ($this->tap)('rent');
+    ($this->tap)('apartment');
+    ($this->tap)('hivernage');
+    ($this->text)('700 درهم لليلة');
+
+    $c = ($this->conversation)();
+    $listings = collect($this->fake->texts)->pluck('body')->first(fn ($b) => str_contains($b, '/properties/'));
+    expect($c->bot_step)->toBe('name')
+        ->and($listings)->toContain('Appart Hivernage')->toContain('https://khadmatona.com/properties/'.$hit->id)->toContain('700 درهم / الليلة')
+        ->not->toContain('Trop cher')->not->toContain('Au mois')->not->toContain('En attente')->not->toContain('A vendre')
+        ->and($c->bot_answers['_proposed'])->toBe([$hit->id]);
+
+    // Buying with "50 مليون": only 50–60 مليون listings.
+    $make(['title' => 'Appart 55M', 'transaction_type' => 'sale', 'price' => 550_000_00]);
+    $make(['title' => 'Appart 70M', 'transaction_type' => 'sale', 'price' => 700_000_00]);
+    $wa = '212600000077';
+    $tap = fn (string $id) => ($this->receive)(['type' => 'interactive', 'interactive' => ['type' => 'list_reply', 'list_reply' => ['id' => $id, 'title' => 'x']]], $wa);
+    ($this->text)('salam', $wa);
+    $tap('buy');
+    $tap('apartment');
+    $tap('gueliz');
+    ($this->text)('50 مليون', $wa);
+    $buy = collect($this->fake->texts)->pluck('body')->last(fn ($b) => str_contains($b, '/properties/'));
+    expect($buy)->toContain('Appart 55M')->toContain('550.000 درهم')->not->toContain('Appart 70M');
 });

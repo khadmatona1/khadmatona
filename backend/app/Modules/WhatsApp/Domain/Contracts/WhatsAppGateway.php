@@ -62,6 +62,16 @@ interface WhatsAppGateway
     public function sendMedia(string $toWaId, string $kind, string $link, ?string $caption = null): array;
 
     /**
+     * A file (PDF...) by public HTTPS link, shown with $filename. Only within the 24h window.
+     *
+     * @return array{id: string}
+     *
+     * @throws WhatsAppNotConfiguredException
+     * @throws WhatsAppRequestFailedException
+     */
+    public function sendDocument(string $toWaId, string $link, string $filename, ?string $caption = null): array;
+
+    /**
      * Reply buttons or a list (Meta's `interactive` object: type, body,
      * action, optional header/footer). Like free text, only within the 24h
      * customer-service window.

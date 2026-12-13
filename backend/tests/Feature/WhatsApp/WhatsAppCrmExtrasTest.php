@@ -111,6 +111,11 @@ test('a property card sends its photos with the details, and links the property'
             return [];
         }
 
+        public function matchListings(array $criteria, int $limit = 3): array
+        {
+            return [];
+        }
+
         public function socialListing(int $id): ?array
         {
             return $id !== 7 ? null : [
