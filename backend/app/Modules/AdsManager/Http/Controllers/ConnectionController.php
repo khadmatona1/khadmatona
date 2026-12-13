@@ -3,7 +3,10 @@
 namespace App\Modules\AdsManager\Http\Controllers;
 
 use App\Models\User;
+use App\Modules\AdsManager\Application\AdsException;
 use App\Modules\AdsManager\Application\AdsSyncService;
+use App\Modules\AdsManager\Application\GoogleAdsSyncService;
+use App\Modules\AdsManager\Application\GoogleConnectionService;
 use App\Modules\AdsManager\Application\LeadFormService;
 use App\Modules\AdsManager\Application\MetaConnectionService;
 use App\Modules\AdsManager\Application\ProspectService;
@@ -73,7 +76,18 @@ class ConnectionController extends AdsController
         $data = $request->validate(['days' => ['nullable', 'integer', 'min:1', 'max:365']]);
 
         return $this->guard(function () use ($data) {
-            $result = $this->sync->syncAll($data['days'] ?? null);
+            $result = $this->connections->connection() ? $this->sync->syncAll($data['days'] ?? null) : [];
+            // Google Ads rides along: its failure is reported without hiding the Meta result.
+            if (app(GoogleConnectionService::class)->connection()) {
+                try {
+                    $result['google'] = app(GoogleAdsSyncService::class)->syncAll($data['days'] ?? null);
+                } catch (AdsException $e) {
+                    $result['google_error'] = $e->getMessage();
+                }
+            }
+            if ($result === []) {
+                throw new AdsException('Aucune plateforme publicitaire connectée.', 409, 'not_connected');
+            }
             $result['prospects_linked'] = $this->prospects->relinkUnmatched();
             $this->prospects->backfillFirstResponses();
 

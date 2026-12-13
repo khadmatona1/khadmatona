@@ -3,10 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { completeAuth, connectToken, disconnect, getAuthUrl, getConnection, getLogs, refreshConnection, saveSettings } from "@/lib/ads";
+import {
+  completeAuth, completeGoogleAuth, connectToken, disconnect, disconnectGoogle, getAuthUrl, getConnection, getGoogleAuthUrl, getGoogleConnection, getLogs,
+  refreshConnection, refreshGoogle, saveGoogleAccounts, saveSettings, syncGoogle,
+} from "@/lib/ads";
 import { modal } from "@/lib/modal";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AdsSettings, ConnectionStatus } from "@/types/ads";
+import type { AdsSettings, ConnectionStatus, GoogleStatus } from "@/types/ads";
 import {
   AdsShell, Card, ErrorNote, GhostButton, Pill, PlatformLogo, PrimaryButton, Sheet, dateTime, inputClass, money, useAdsRole, useLoader, adsModal,
 } from "./ads-ui";
@@ -130,6 +133,106 @@ function SettingsForm({ status, onSaved }: { status: ConnectionStatus; onSaved: 
   );
 }
 
+function statusPill(status: "connected" | "needs_reconnect" | "error") {
+  return status === "connected" ? <Pill tone="green">Connecté</Pill> : status === "needs_reconnect" ? <Pill tone="yellow">Reconnexion requise</Pill> : <Pill tone="red">Erreur</Pill>;
+}
+
+function GoogleCard({ onChanged }: { onChanged: () => void }) {
+  const { isAdmin, canManage } = useAdsRole();
+  const loaded = useLoader("google-connection", () => getGoogleConnection());
+  const [override, setOverride] = useState<GoogleStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const [fx, setFx] = useState<Record<number, string>>({});
+  const [selected, setSelected] = useState<Record<number, boolean>>({});
+  const g = override ?? loaded.data;
+
+  async function run(fn: () => Promise<GoogleStatus>) {
+    setBusy(true); setNote("");
+    try { setOverride(await fn()); onChanged(); } catch (e) { modal.error(errorText(e)); } finally { setBusy(false); }
+  }
+
+  async function login() {
+    setBusy(true);
+    try { window.location.href = (await getGoogleAuthUrl()).url; } catch (e) { modal.error(errorText(e)); setBusy(false); }
+  }
+
+  async function sync() {
+    setBusy(true); setNote("");
+    try {
+      const r = await syncGoogle();
+      setNote(`${r.campaigns} campagnes, ${r.ads} annonces, ${r.insight_rows} lignes de statistiques importées.`);
+      setOverride(await getGoogleConnection()); onChanged();
+    } catch (e) { modal.error(errorText(e)); } finally { setBusy(false); }
+  }
+
+  return (
+    <Card title={<span className="flex items-center gap-2"><PlatformLogo platform="google" size={22} />Google Ads</span>}
+      action={g?.connected && <div className="flex flex-wrap gap-2">
+        {canManage && <GhostButton disabled={busy} onClick={sync}>Synchroniser maintenant</GhostButton>}
+        {canManage && <GhostButton disabled={busy} onClick={() => run(refreshGoogle)}>Actualiser les comptes</GhostButton>}
+        {isAdmin && <GhostButton disabled={busy} onClick={() => modal.confirm({ message: "Déconnecter Google Ads ? Les statistiques déjà synchronisées sont conservées.", confirmLabel: "Déconnecter", cancelLabel: "Annuler", onConfirm: () => run(disconnectGoogle) })}>Déconnecter</GhostButton>}
+      </div>}>
+      <ErrorNote message={loaded.error} />
+      {!g ? <Skeleton className="h-32 rounded-2xl" /> : (
+        <div className="flex flex-col gap-4 text-sm">
+          {!g.configured && (
+            <div className="rounded-xl bg-[#FDECEA] px-3 py-2 text-[#B3261E]">
+              Google Ads n’est pas configuré sur le serveur : GOOGLE_ADS_CLIENT_ID, GOOGLE_ADS_CLIENT_SECRET et GOOGLE_ADS_DEVELOPER_TOKEN.
+              <br />Adresse de retour à autoriser dans le client OAuth : <code className="text-xs">{g.redirect_uri}</code>
+            </div>
+          )}
+          {!g.connected || !g.connection ? (
+            <>
+              <p>Connectez le compte Google qui administre Google Ads (directement ou via un compte administrateur MCC) pour importer campagnes, annonces et dépenses dans le tableau de bord.</p>
+              {isAdmin ? <div><PrimaryButton disabled={busy || !g.configured} onClick={login}>Se connecter avec Google</PrimaryButton></div>
+                : <p className="text-[#5F6672]">Seul l’administrateur peut connecter le compte.</p>}
+            </>
+          ) : (
+            <>
+              <dl className="grid grid-cols-[150px_1fr] gap-y-1.5">
+                <dt className="text-[#5F6672]">Statut</dt><dd>{statusPill(g.connection.status)}</dd>
+                <dt className="text-[#5F6672]">Compte administrateur</dt><dd>{g.connection.manager_name ? `${g.connection.manager_name} (${g.connection.manager_id})` : "Accès direct"}</dd>
+                <dt className="text-[#5F6672]">Connecté le</dt><dd>{dateTime(g.connection.connected_at)}</dd>
+                <dt className="text-[#5F6672]">Dernière synchro</dt><dd>{dateTime(g.connection.last_synced_at)}</dd>
+                {g.connection.last_error && <><dt className="text-[#5F6672]">Dernière erreur</dt><dd className="text-[#B3261E]">{g.connection.last_error}</dd></>}
+              </dl>
+              {g.connection.status === "needs_reconnect" && isAdmin && <div><PrimaryButton disabled={busy} onClick={login}>Reconnecter Google</PrimaryButton></div>}
+              {note && <p className="text-xs text-[#2E6B3F]">{note}</p>}
+              {g.accounts.length === 0 ? <p className="text-[#5F6672]">Aucun compte Google Ads accessible avec ce login.</p> : (
+                <>
+                  <Sheet minWidth={720}>
+                    <thead><tr><th>Suivi</th><th>Compte</th><th>ID</th><th>Devise</th><th>1 unité = … DH</th><th>Statut</th><th>Dernière synchro</th></tr></thead>
+                    <tbody>
+                      {g.accounts.map((a) => (
+                        <tr key={a.id}>
+                          <td><input type="checkbox" aria-label={`Suivre ${a.name}`} disabled={!isAdmin} checked={selected[a.id] ?? a.is_selected} onChange={(e) => setSelected({ ...selected, [a.id]: e.target.checked })} className="h-4 w-4" /></td>
+                          <td className="font-semibold">{a.name}</td><td className="font-mono text-xs">{a.external_id}</td><td>{a.currency}</td>
+                          <td>{a.currency === "MAD" ? "1" : <input type="number" step="0.0001" min="0.0001" disabled={!isAdmin} value={fx[a.id] ?? String(a.fx_rate_to_mad)} onChange={(e) => setFx({ ...fx, [a.id]: e.target.value })} className="w-28 rounded border border-[#DADDE3] px-2 py-1" />}</td>
+                          <td>{a.active ? <Pill tone="green">Actif</Pill> : <Pill tone="red">Désactivé</Pill>}</td>
+                          <td>{dateTime(a.last_synced_at)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </Sheet>
+                  {isAdmin && (
+                    <div className="flex justify-end">
+                      <PrimaryButton disabled={busy} onClick={() => run(() => saveGoogleAccounts(g.accounts.map((a) => ({
+                        id: a.id, is_selected: selected[a.id] ?? a.is_selected, ...(a.currency === "MAD" ? {} : { fx_rate_to_mad: Number(fx[a.id] ?? a.fx_rate_to_mad) || 1 }),
+                      }))))}>Enregistrer les comptes suivis</PrimaryButton>
+                    </div>
+                  )}
+                </>
+              )}
+              <p className="text-xs text-[#5F6672]">Les campagnes Google apparaissent dans Campagnes et le tableau de bord (synchro automatique toutes les 15 min). Pause, activation et budget se font ici avec la même confirmation que Meta. La création de nouvelles campagnes Google arrive dans une prochaine version.</p>
+            </>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function AdsConnectionsPage() {
   const { isAdmin, canManage, canView } = useAdsRole();
   const conn = useLoader("connection", () => getConnection());
@@ -151,7 +254,7 @@ export function AdsConnectionsPage() {
   if (!canView) return <AdsShell title="Connexions"><ErrorNote message="Accès réservé à l’administrateur, au media buyer et au manager." /></AdsShell>;
 
   return (
-    <AdsShell title="Connexions" subtitle="Comptes Meta reliés via les API officielles. Les tokens restent chiffrés côté serveur.">
+    <AdsShell title="Connexions" subtitle="Comptes Meta et Google Ads reliés via les API officielles. Les tokens restent chiffrés côté serveur.">
       <ErrorNote message={conn.error} />
       {!s ? <Skeleton className="h-96 rounded-2xl" /> : (
         <>
@@ -237,9 +340,11 @@ export function AdsConnectionsPage() {
             </>
           )}
 
+          <GoogleCard onChanged={logs.reload} />
+
           <Card title="Autres plateformes">
             <div className="flex flex-wrap gap-2">
-              {s.platforms.map((p) => (
+              {s.platforms.filter((p) => p.key !== "google").map((p) => (
                 <span key={p.key} className="flex items-center gap-2 rounded-full border border-[#E6E8EC] bg-white px-3 py-1.5 text-sm">
                   {p.name} {p.available ? <Pill tone="green">Disponible</Pill> : <Pill tone="gray">Bientôt</Pill>}
                 </span>
@@ -279,6 +384,28 @@ export function AdsConnectionCallbackPage() {
   }, [code, state, immediate, router]);
   return (
     <AdsShell title="Connexion Meta">
+      <Card>{error ? <ErrorNote message={error} /> : <p className="text-sm">Connexion en cours…</p>}</Card>
+    </AdsShell>
+  );
+}
+
+/** Google login redirect target: exchanges the code server-side. */
+export function AdsGoogleCallbackPage() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const [failure, setFailure] = useState("");
+  const done = useRef(false);
+  const code = params.get("code");
+  const state = params.get("state");
+  const immediate = params.get("error") ? (params.get("error") === "access_denied" ? "Connexion Google annulée." : params.get("error") ?? "") : !code || !state ? "Réponse Google incomplète." : "";
+  const error = immediate || failure;
+  useEffect(() => {
+    if (done.current || !code || !state || immediate) return;
+    done.current = true;
+    completeGoogleAuth(code, state).then(() => router.replace("/dashboard/ads/connections")).catch((e: unknown) => setFailure(errorText(e)));
+  }, [code, state, immediate, router]);
+  return (
+    <AdsShell title="Connexion Google Ads">
       <Card>{error ? <ErrorNote message={error} /> : <p className="text-sm">Connexion en cours…</p>}</Card>
     </AdsShell>
   );

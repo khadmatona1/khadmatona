@@ -165,7 +165,7 @@ class MetaConnectionService
                 ['key' => 'tiktok', 'name' => 'TikTok Ads', 'available' => false],
                 ['key' => 'snapchat', 'name' => 'Snapchat Ads', 'available' => false],
                 ['key' => 'linkedin', 'name' => 'LinkedIn Ads', 'available' => false],
-                ['key' => 'google', 'name' => 'Google Ads', 'available' => false],
+                ['key' => 'google', 'name' => 'Google Ads', 'available' => true],
             ],
         ];
     }
