@@ -97,14 +97,15 @@ return [
 
     // Ads Manager - Google Ads API (REST) - see
     // App\Modules\AdsManager\Infrastructure\GoogleAdsClient. Optional: without
-    // client_id / client_secret / developer_token the Google card reports "not
-    // configured". The refresh token comes from the Admin's Google login and is
+    // client_id / client_secret the Google card reports "not configured". The
+    // API access level now belongs to the Google Cloud project of the OAuth
+    // client; developer_token is optional (legacy, ignored by Google). The refresh token comes from the Admin's Google login and is
     // stored encrypted in ads_connections (platform = google).
     'google_ads' => [
         'client_id' => env('GOOGLE_ADS_CLIENT_ID'),
         'client_secret' => env('GOOGLE_ADS_CLIENT_SECRET'),
         'developer_token' => env('GOOGLE_ADS_DEVELOPER_TOKEN'),
-        // Manager (MCC) account id, digits only. Optional: detected from the login when empty.
+        // Manager (MCC) account id, digits only. Optional: only for access through an MCC.
         'login_customer_id' => env('GOOGLE_ADS_LOGIN_CUSTOMER_ID'),
         'api_version' => env('GOOGLE_ADS_API_VERSION', 'v26'),
         // Defaults to {FRONTEND_URL}/dashboard/ads/connections/google/callback.

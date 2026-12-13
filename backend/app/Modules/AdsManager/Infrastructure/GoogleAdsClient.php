@@ -10,8 +10,10 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Google Ads API over plain REST (no SDK, like MetaAdsClient). Auth = OAuth 2
- * refresh token of the Admin's Google login + the developer token of the
- * Manager (MCC) account; the short-lived access token is cached server-side.
+ * refresh token of the Admin's Google login; the short-lived access token is
+ * cached server-side. Since Sept 2026 the API access level belongs to the
+ * Google Cloud project of the OAuth client (Explorer/Basic/Standard), so the
+ * developer token is optional (sent only when set, ignored by Google).
  * Customer ids are passed as digits only ("1234567890").
  */
 class GoogleAdsClient
@@ -20,8 +22,7 @@ class GoogleAdsClient
 
     public function isConfigured(): bool
     {
-        return filled(config('services.google_ads.client_id')) && filled(config('services.google_ads.client_secret'))
-            && filled(config('services.google_ads.developer_token'));
+        return filled(config('services.google_ads.client_id')) && filled(config('services.google_ads.client_secret'));
     }
 
     public function authorizationUrl(string $state, string $redirectUri): string
@@ -148,7 +149,10 @@ class GoogleAdsClient
     /** @param  array<string, mixed>  $body  @return array<string, mixed> */
     private function request(string $method, string $path, string $refreshToken, array $body = [], ?string $loginCustomerId = null, bool $retried = false): array
     {
-        $headers = ['developer-token' => (string) config('services.google_ads.developer_token')];
+        $headers = [];
+        if (filled($token = config('services.google_ads.developer_token'))) {
+            $headers['developer-token'] = (string) $token;
+        }
         if ($login = self::digits((string) ($loginCustomerId ?: config('services.google_ads.login_customer_id')))) {
             $headers['login-customer-id'] = $login;
         }
@@ -179,7 +183,7 @@ class GoogleAdsClient
         Log::warning('ads.google.request_failed', ['path' => $this->safePath($path), 'status' => $response->status(), 'code' => $code, 'request_id' => data_get($error, 'details.0.requestId'), 'message' => $message]);
 
         $kind = match (true) {
-            in_array($code, ['DEVELOPER_TOKEN_NOT_APPROVED', 'DEVELOPER_TOKEN_PROHIBITED', 'DEVELOPER_TOKEN_NOT_ON_ALLOWLIST'], true) => 'developer_token',
+            in_array($code, ['DEVELOPER_TOKEN_NOT_APPROVED', 'DEVELOPER_TOKEN_PROHIBITED', 'DEVELOPER_TOKEN_NOT_ON_ALLOWLIST', 'CLOUD_PROJECT_NOT_APPROVED_FOR_PRODUCTION'], true) || str_contains($message, 'CLOUD_PROJECT_NOT_APPROVED') => 'developer_token',
             $status === 'UNAUTHENTICATED' || in_array($code, ['OAUTH_TOKEN_EXPIRED', 'OAUTH_TOKEN_REVOKED', 'OAUTH_TOKEN_INVALID'], true) => 'token',
             $status === 'PERMISSION_DENIED' => 'permission',
             $status === 'RESOURCE_EXHAUSTED' => 'throttle',
@@ -187,7 +191,7 @@ class GoogleAdsClient
             default => 'rejected',
         };
         if ($kind === 'developer_token') {
-            $message = "Le developer token Google Ads n'a pas encore l'accès nécessaire (niveau test ou en attente). ".$message;
+            $message = "Le projet Google Cloud n'a pas encore l'accès Google Ads API aux vrais comptes (niveau Test) : demandez l'accès Explorer ou Basic dans Google Cloud Console > Google Ads API. ".$message;
         }
 
         throw new GoogleAdsException($message, $kind);
