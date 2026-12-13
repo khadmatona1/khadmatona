@@ -31,11 +31,19 @@ final class LeadBotScript
 
     public const ASK_BUDGET_RENT = 'شحال باغي تخلص فالشهر تقريبا؟ 💰';
 
-    public const ASK_NAME = 'آخر سؤال: شنو سميتك الكريمة؟ ✍️';
+    public const ASK_NAME = "آخر حاجة: خلي لينا سميتك ونمرة التيليفون باش نعيطو ليك ✍️\n(إلا هي نفس نمرة الواتساب، كتب غير السمية)";
+
+    /** The customer asks the price mid-way: the team answers, the bot takes their contact. */
+    public const PRICE_ASKED = "الثمن كيتبدل على حسب العقار والبلاصة، والفريق ديالنا غادي يعطيك كاع التفاصيل 👌\nخلي لينا سميتك ونمرة التيليفون باش نعيطو ليك ✍️\n(إلا هي نفس نمرة الواتساب، كتب غير السمية)";
 
     public const DONE = "شكرا %s 🙏\nتوصلنا بالطلب ديالك، وواحد من الفريق ديالنا غادي يتواصل معاك قريب إن شاء الله.";
 
     public const DONE_NO_NAME = "شكرا بزاف 🙏\nتوصلنا بالطلب ديالك، وواحد من الفريق ديالنا غادي يتواصل معاك قريب إن شاء الله.";
+
+    /** Same, outside office hours (evening/night): the call comes in the morning. */
+    public const DONE_EVENING = "شكرا %s 🙏\nتوصلنا بالطلب ديالك، وغدا فالصباح غادي يتصل بيك واحد من الفريق ديالنا إن شاء الله.";
+
+    public const DONE_EVENING_NO_NAME = "شكرا بزاف 🙏\nتوصلنا بالطلب ديالك، وغدا فالصباح غادي يتصل بيك واحد من الفريق ديالنا إن شاء الله.";
 
     public const RETRY = "عافاك ختار من الاختيارات اللي تحت 👇\n\n";
 
@@ -108,6 +116,9 @@ final class LeadBotScript
         'rent' => ['نكري', 'كرا', 'الكرا', 'كراء', 'location', 'louer', 'rent'],
         'sell' => ['نبيع', 'بيع', 'البيع', 'vendre', 'vente', 'sell'],
     ];
+
+    /** Words that mean "how much?" in free text (whole words). */
+    public const PRICE_WORDS = ['ثمن', 'الثمن', 'تمن', 'التمن', 'بشحال', 'شحال', 'السومة', 'سومة', 'prix', 'combien', 'tarif', 'price'];
 
     /** Words that identify a property type in free text. */
     public const TYPE_WORDS = [

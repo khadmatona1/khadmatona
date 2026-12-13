@@ -92,6 +92,11 @@ return [
             'timezone' => env('WHATSAPP_LEAD_BOT_TIMEZONE', '+01:00'),
             'quiet_from' => (int) env('WHATSAPP_LEAD_BOT_QUIET_FROM', 21),
             'quiet_until' => (int) env('WHATSAPP_LEAD_BOT_QUIET_UNTIL', 9),
+            // Office hours (local): outside them the bot's thanks says "we call you in the morning".
+            'office_opens' => (int) env('WHATSAPP_LEAD_BOT_OFFICE_OPENS', 9),
+            'office_closes' => (int) env('WHATSAPP_LEAD_BOT_OFFICE_CLOSES', 19),
+            // "always" = greets every new customer; "evening" = only outside office hours.
+            'hours' => env('WHATSAPP_LEAD_BOT_HOURS', 'always'),
         ],
     ],
 

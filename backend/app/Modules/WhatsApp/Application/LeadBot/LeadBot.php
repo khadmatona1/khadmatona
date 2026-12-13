@@ -69,6 +69,9 @@ class LeadBot
     private function step(Conversation $conversation, Message $inbound): void
     {
         if ($conversation->bot_step === null) {
+            if (! self::activeNow()) {
+                return; // office hours and the bot is evening-only: the team answers
+            }
             $this->start($conversation, $inbound);
 
             return;
@@ -152,9 +155,21 @@ class LeadBot
             'type' => $this->pick(LeadBotScript::TYPES, $replyId, $text, LeadBotScript::TYPE_WORDS),
             'zone' => $this->pick(LeadBotScript::ZONES, $replyId, $text) ?? ($text !== '' ? 'text:'.$text : null),
             'budget' => $this->pick($this->budgets($answers), $replyId, $text) ?? ($text !== '' ? 'text:'.$text : null),
-            'zone_text', 'name' => $text !== '' ? Str::limit($text, 60, '') : null,
+            'zone_text' => $text !== '' ? Str::limit($text, 60, '') : null,
+            'name' => $text !== '' ? Str::limit($text, 80, '') : null,
             default => null,
         };
+
+        // "Bchhal?" mid-way: the team gives prices; take the contact now.
+        if ($value === null && $step !== 'name' && $this->asksPrice($text)) {
+            unset($answers['_retry']);
+            $conversation->fill(['bot_answers' => $answers])->save();
+            if ($this->send($conversation, LeadBotScript::PRICE_ASKED, null)) {
+                $conversation->fill(['bot_step' => 'name', 'bot_prompted_at' => now()])->save();
+            }
+
+            return;
+        }
 
         if ($value === null) {
             if (($answers['_retry'] ?? null) === $step) {
@@ -228,8 +243,13 @@ class LeadBot
     private function finish(Conversation $conversation): void
     {
         $answers = $conversation->bot_answers ?? [];
-        $name = $answers['name'] ?? null;
-        $thanks = filled($name) ? sprintf(LeadBotScript::DONE, $name) : LeadBotScript::DONE_NO_NAME;
+        // "Ahmed 0612345678" -> greet "Ahmed".
+        $name = trim(preg_replace('/[+\d][\d\s.\-]{5,}/u', ' ', (string) ($answers['name'] ?? '')) ?? '');
+        $name = Str::limit(trim(preg_replace('/\s+/u', ' ', $name) ?? ''), 30, '');
+        $evening = self::outsideOfficeHours();
+        $thanks = $name !== ''
+            ? sprintf($evening ? LeadBotScript::DONE_EVENING : LeadBotScript::DONE, $name)
+            : ($evening ? LeadBotScript::DONE_EVENING_NO_NAME : LeadBotScript::DONE_NO_NAME);
 
         $this->send($conversation, $thanks, null);
         $conversation->forceFill(['bot_step' => 'done'])->save();
@@ -265,7 +285,7 @@ class LeadBot
             'النوع' => $label(LeadBotScript::TYPES, $a['type'] ?? null),
             'الحي' => $label(LeadBotScript::ZONES, $a['zone'] ?? null),
             'الميزانية' => $label($budgets, $a['budget'] ?? null),
-            'السمية' => $a['name'] ?? null,
+            'السمية / التيليفون' => $a['name'] ?? null,
         ]);
 
         if ($lines === []) {
@@ -308,12 +328,37 @@ class LeadBot
         }
     }
 
+    /** A commercial wrote since the bot started (dashboard or phone). */
     private function staffHasWritten(Conversation $conversation): bool
     {
+        $firstBotMessageId = $conversation->messages()->where('sender_type', MessageSenderType::Ai->value)->min('id');
+
         return $conversation->messages()
             ->where('direction', MessageDirection::Outbound->value)
             ->where('sender_type', MessageSenderType::Agent->value)
+            ->when($firstBotMessageId, fn ($q) => $q->where('id', '>', $firstBotMessageId))
             ->exists();
+    }
+
+    private function asksPrice(string $text): bool
+    {
+        $tokens = preg_split('/\s+/u', $this->normalize($text)) ?: [];
+
+        return array_intersect($tokens, array_map(fn ($w) => $this->normalize($w), LeadBotScript::PRICE_WORDS)) !== [];
+    }
+
+    /** Evening/night (local time): nobody calls before the morning. */
+    public static function outsideOfficeHours(): bool
+    {
+        $hour = (int) now((string) config('services.whatsapp.lead_bot.timezone', '+01:00'))->format('G');
+
+        return $hour >= (int) config('services.whatsapp.lead_bot.office_closes', 19) || $hour < (int) config('services.whatsapp.lead_bot.office_opens', 9);
+    }
+
+    /** When the bot greets new customers: all day, or only outside office hours. */
+    public static function activeNow(): bool
+    {
+        return config('services.whatsapp.lead_bot.hours', 'always') !== 'evening' || self::outsideOfficeHours();
     }
 
     private function detectSource(string $body, bool $referral): string

@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Modules\WhatsApp\Application\InboundWebhookProcessor;
+use App\Modules\WhatsApp\Application\LeadBot\LeadBot;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
 use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Enums\MessageDirection;
@@ -83,7 +84,7 @@ test('a new customer is asked buy/rent/sell, type, area, budget and name; the an
         ->and(end($this->fake->texts)['body'])->toContain('شكرا Ahmed');
 
     $note = ConversationNote::where('conversation_id', $c->id)->sole();
-    expect($note->body)->toContain('الطلب: 🏠 نشري')->toContain('الحي: جليز')->toContain('السمية: Ahmed')->toContain('المصدر: الموقع');
+    expect($note->body)->toContain('الطلب: 🏠 نشري')->toContain('الحي: جليز')->toContain('السمية / التيليفون: Ahmed')->toContain('المصدر: الموقع');
 
     // Done: further messages are for the commercial.
     $sent = count($this->fake->texts) + count($this->fake->interactives);
@@ -118,7 +119,7 @@ test('"للبيع" is not mistaken for selling, and a second answer it cannot un
         ->and(($this->lastInteractive)()['action']['buttons'])->toHaveCount(3)
         ->and(($this->lastInteractive)()['body']['text'])->toStartWith('عافاك ختار');
 
-    ($this->text)('بغيت نعرف الثمن');
+    ($this->text)('واش كاين شي حاجة زوينة؟');
     $c = ($this->conversation)();
     expect($c->bot_step)->toBe('handoff');
 });
@@ -242,4 +243,42 @@ test('Meta ad leads get the follow-up template on day 2 only inside their free w
     $this->travelTo('2026-12-18 11:00:00'); // 97h: task for the commercial, no paid message
     $this->artisan('whatsapp:lead-followups')->assertSuccessful();
     expect($c->fresh()->crm_status)->toBe(CrmStatus::Reporte)->and($this->fake->templates)->toHaveCount(1);
+});
+
+test('asking the price mid-way: the bot takes name + phone, and at night promises a call in the morning', function () {
+    $this->travelTo('2026-12-14 20:30:00'); // 21:30 in Marrakech
+    ($this->text)('salam');
+    ($this->text)('بشحال الشقة؟');
+
+    expect(($this->conversation)()->bot_step)->toBe('name')
+        ->and(end($this->fake->texts)['body'])->toContain('خلي لينا سميتك ونمرة التيليفون');
+
+    ($this->text)('Karim 0612345678');
+    $c = ($this->conversation)();
+    expect($c->bot_step)->toBe('done')
+        ->and($c->bot_answers['name'])->toBe('Karim 0612345678')
+        ->and(end($this->fake->texts)['body'])->toStartWith('شكرا Karim 🙏')->toContain('غدا فالصباح');
+});
+
+test('a commercial\'s OLD messages do not stop a bot started later; only new ones do', function () {
+    $c = Conversation::factory()->create(['wa_id' => '212612345678', 'business_phone_number_id' => '111222333', 'last_inbound_at' => now()]);
+    Message::create(['conversation_id' => $c->id, 'direction' => MessageDirection::Outbound, 'sender_type' => MessageSenderType::Agent,
+        'type' => 'text', 'body' => 'old reply', 'status' => MessageStatus::Sent, 'occurred_at' => now()->subDay(), 'wa_message_id' => 'wamid.OLDAGENT']);
+    $c->forceFill(['bot_answers' => [], 'lead_source' => 'site'])->save();
+    app(LeadBot::class)->ask($c->fresh(), 'intent');
+
+    $this->travel(5)->seconds();
+    ($this->tap)('rent');
+    expect($c->fresh()->bot_step)->toBe('type');
+});
+
+test('in "evening" mode the bot only greets new customers outside office hours', function () {
+    config(['services.whatsapp.lead_bot.hours' => 'evening']);
+
+    ($this->text)('salam'); // 11:00 local: the team answers
+    expect(($this->conversation)()->bot_step)->toBeNull()->and($this->fake->interactives)->toBe([]);
+
+    $this->travelTo('2026-12-14 19:00:00'); // 20:00 local
+    ($this->text)('salam', '212600000009');
+    expect(Conversation::where('wa_id', '212600000009')->first()->bot_step)->toBe('intent');
 });
