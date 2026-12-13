@@ -83,6 +83,11 @@ class Dialog360Gateway implements WhatsAppGateway
         return $this->sendMessage(['to' => $toWaId, 'type' => 'template', 'template' => $template]);
     }
 
+    public function sendInteractive(string $toWaId, array $interactive): array
+    {
+        return $this->sendMessage(['to' => $toWaId, 'type' => 'interactive', 'interactive' => $interactive]);
+    }
+
     public function sendMedia(string $toWaId, string $kind, string $link, ?string $caption = null): array
     {
         $type = $kind === 'video' ? 'video' : 'image';

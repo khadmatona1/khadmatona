@@ -291,6 +291,10 @@ class InboundWebhookProcessor
             case 'interactive':
                 $reply = $raw['interactive']['button_reply'] ?? $raw['interactive']['list_reply'] ?? [];
                 $body = $reply['title'] ?? null;
+                // Which button/row was tapped - what the lead bot reads.
+                if (isset($reply['id'])) {
+                    $payload = ['reply_id' => (string) $reply['id']];
+                }
                 break;
 
             case 'reaction':

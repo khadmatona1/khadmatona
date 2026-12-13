@@ -90,6 +90,18 @@ class FakeWhatsAppGateway implements WhatsAppGateway
         return ['id' => 'wamid.FAKE'.++$this->counter];
     }
 
+    /** @var array<int, array{to: string, interactive: array<string, mixed>}> */
+    public array $interactives = [];
+
+    public function sendInteractive(string $toWaId, array $interactive): array
+    {
+        $this->guard();
+        $this->sentFrom = $this->sender;
+        $this->interactives[] = ['to' => $toWaId, 'interactive' => $interactive];
+
+        return ['id' => 'wamid.FAKE'.++$this->counter];
+    }
+
     public function sendTemplate(string $toWaId, string $name, string $language, array $bodyParams = []): array
     {
         $this->guard();
