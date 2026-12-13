@@ -36,6 +36,9 @@ class LeadBot
     /** Meta's free entry point window for click-to-WhatsApp ad leads (Meta allows up to 7 days; 72h is the safe floor). */
     public const FREE_WINDOW_HOURS = 72;
 
+    /** Messages from the same first burst that still make a conversation "new". */
+    private const BURST_MINUTES = 5;
+
     /** Messages a full run can need (questions + thanks + 2 reminders). */
     private const RUN_BUDGET = 8;
 
@@ -105,7 +108,12 @@ class LeadBot
 
     private function start(Conversation $conversation, Message $inbound): void
     {
-        $isNew = ! $conversation->messages()->where('id', '!=', $inbound->id)->exists();
+        // New = we never wrote to them and they had not written before. Messages
+        // arriving in the same burst (a customer sending two at once) still count as new.
+        $since = ($inbound->occurred_at ?? now())->copy()->subMinutes(self::BURST_MINUTES);
+        $isNew = ! $conversation->messages()->where('id', '!=', $inbound->id)
+            ->where(fn ($q) => $q->where('direction', MessageDirection::Outbound->value)->orWhere('occurred_at', '<', $since))
+            ->exists();
         if (! $isNew) {
             $conversation->forceFill(['bot_step' => 'off'])->save();
 
