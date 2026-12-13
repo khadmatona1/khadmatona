@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->seq = 0;
     /** Delivers one customer message (text, tapped button/row, audio...) through the real webhook processor. */
     $this->receive = function (array $message, string $from = '212612345678', ?array $referral = null) {
-        $raw = ['from' => $from, 'id' => 'wamid.IN'.++$this->seq, 'timestamp' => (string) now()->timestamp] + $message;
+        $raw = $message + ['from' => $from, 'id' => 'wamid.IN'.++$this->seq, 'timestamp' => (string) now()->timestamp];
         if ($referral) {
             $raw['referral'] = $referral;
         }
@@ -136,6 +136,16 @@ test('a voice note, or a commercial answering, makes the bot step aside', functi
     $before = count($this->fake->interactives);
     ($this->receive)(['type' => 'interactive', 'interactive' => ['button_reply' => ['id' => 'buy', 'title' => 'x']]], '212699999999');
     expect($other->fresh()->bot_step)->toBe('handoff')->and(count($this->fake->interactives))->toBe($before);
+});
+
+test('two first messages arriving together (even "unsupported" ones) get one welcome, not silence', function () {
+    // Both sent in the same second; the webhooks reach us a moment later, one after the other.
+    $sentAt = (string) now()->subSeconds(2)->timestamp;
+    ($this->receive)(['type' => 'unsupported', 'timestamp' => $sentAt]);
+    ($this->receive)(['type' => 'unsupported', 'timestamp' => $sentAt]);
+
+    expect(($this->conversation)()->bot_step)->toBe('intent')
+        ->and($this->fake->interactives)->toHaveCount(1);
 });
 
 test('the bot never jumps into an existing conversation and does nothing when switched off', function () {
