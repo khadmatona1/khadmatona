@@ -111,6 +111,18 @@ return [
         'redirect_uri' => env('GOOGLE_ADS_REDIRECT_URI'),
     ],
 
+    // Ads Manager - TikTok API for Business (Marketing API) - see
+    // App\Modules\AdsManager\Infrastructure\TikTokAdsClient. Optional: without
+    // app_id / secret the TikTok card reports "not configured". The access token
+    // comes from the advertiser authorization, stored encrypted (platform = tiktok).
+    'tiktok_ads' => [
+        'app_id' => env('TIKTOK_ADS_APP_ID'),
+        'secret' => env('TIKTOK_ADS_SECRET'),
+        'api_version' => env('TIKTOK_ADS_API_VERSION', 'v1.3'),
+        // Defaults to {FRONTEND_URL}/dashboard/ads/connections/tiktok/callback.
+        'redirect_uri' => env('TIKTOK_ADS_REDIRECT_URI'),
+    ],
+
     // Homepage "Nos clients parlent de nous" testimonials section - see
     // App\Modules\Reviews\Infrastructure\GooglePlacesReviewsProvider.
     'google_places' => [

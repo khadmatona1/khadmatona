@@ -162,7 +162,7 @@ class MetaConnectionService
                 ->map(fn (AdAsset $a) => ['id' => $a->id, 'type' => $a->type, 'external_id' => $a->external_id, 'name' => $a->name, 'meta' => $a->meta])->all() : [],
             'platforms' => [
                 ['key' => 'meta', 'name' => 'Meta (Facebook, Instagram, Messenger, WhatsApp)', 'available' => true],
-                ['key' => 'tiktok', 'name' => 'TikTok Ads', 'available' => false],
+                ['key' => 'tiktok', 'name' => 'TikTok Ads', 'available' => true],
                 ['key' => 'snapchat', 'name' => 'Snapchat Ads', 'available' => false],
                 ['key' => 'linkedin', 'name' => 'LinkedIn Ads', 'available' => false],
                 ['key' => 'google', 'name' => 'Google Ads', 'available' => true],

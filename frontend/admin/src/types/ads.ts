@@ -28,20 +28,20 @@ export interface AdsSettings {
   default_page_id: string | null; default_instagram_id: string | null; default_whatsapp_id: string | null;
 }
 
-export interface GoogleAccount {
+export interface PlatformAccount {
   id: number; external_id: string; name: string; currency: string; timezone: string | null; active: boolean;
   fx_rate_to_mad: number; is_selected: boolean; last_synced_at: string | null;
 }
 
-export interface GoogleStatus {
+export interface PlatformStatus {
   configured: boolean;
   connected: boolean;
   redirect_uri: string;
   connection: null | {
-    status: "connected" | "needs_reconnect" | "error"; manager_id: string | null; manager_name: string | null;
+    status: "connected" | "needs_reconnect" | "error"; manager_id?: string | null; manager_name?: string | null;
     last_synced_at: string | null; last_error: string | null; connected_at: string | null;
   };
-  accounts: GoogleAccount[];
+  accounts: PlatformAccount[];
 }
 
 export interface ConnectionStatus {

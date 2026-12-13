@@ -4,12 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, XCircle } from "lucide-react";
 import {
-  completeAuth, completeGoogleAuth, connectToken, disconnect, disconnectGoogle, getAuthUrl, getConnection, getGoogleAuthUrl, getGoogleConnection, getLogs,
-  refreshConnection, refreshGoogle, saveGoogleAccounts, saveSettings, syncGoogle,
+  completeAuth, connectToken, disconnect, getAuthUrl, getConnection, getLogs, platformApi, refreshConnection, saveSettings, type AdPlatform,
 } from "@/lib/ads";
 import { modal } from "@/lib/modal";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AdsSettings, ConnectionStatus, GoogleStatus } from "@/types/ads";
+import type { AdsSettings, ConnectionStatus, PlatformStatus } from "@/types/ads";
 import {
   AdsShell, Card, ErrorNote, GhostButton, Pill, PlatformLogo, PrimaryButton, Sheet, dateTime, inputClass, money, useAdsRole, useLoader, adsModal,
 } from "./ads-ui";
@@ -137,69 +136,84 @@ function statusPill(status: "connected" | "needs_reconnect" | "error") {
   return status === "connected" ? <Pill tone="green">Connecté</Pill> : status === "needs_reconnect" ? <Pill tone="yellow">Reconnexion requise</Pill> : <Pill tone="red">Erreur</Pill>;
 }
 
-function GoogleCard({ onChanged }: { onChanged: () => void }) {
+const PLATFORM_CARD: Record<AdPlatform, { name: string; login: string; env: string; intro: string; manager: string; footer: string }> = {
+  google: {
+    name: "Google Ads", login: "Se connecter avec Google", env: "GOOGLE_ADS_CLIENT_ID, GOOGLE_ADS_CLIENT_SECRET et GOOGLE_ADS_DEVELOPER_TOKEN",
+    intro: "Connectez le compte Google qui administre Google Ads (directement ou via un compte administrateur MCC) pour importer campagnes, annonces et dépenses dans le tableau de bord.",
+    manager: "Google Ads", footer: "Google Ads",
+  },
+  tiktok: {
+    name: "TikTok Ads", login: "Se connecter avec TikTok", env: "TIKTOK_ADS_APP_ID et TIKTOK_ADS_SECRET",
+    intro: "Autorisez l’application Khadmatona sur votre compte TikTok Ads Manager pour importer campagnes, annonces et dépenses dans le tableau de bord.",
+    manager: "TikTok Ads Manager", footer: "TikTok Ads Manager",
+  },
+};
+
+function PlatformCard({ platform, onChanged }: { platform: AdPlatform; onChanged: () => void }) {
   const { isAdmin, canManage } = useAdsRole();
-  const loaded = useLoader("google-connection", () => getGoogleConnection());
-  const [override, setOverride] = useState<GoogleStatus | null>(null);
+  const cfg = PLATFORM_CARD[platform];
+  const apiP = platformApi(platform);
+  const loaded = useLoader(`${platform}-connection`, () => apiP.status());
+  const [override, setOverride] = useState<PlatformStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
   const [fx, setFx] = useState<Record<number, string>>({});
   const [selected, setSelected] = useState<Record<number, boolean>>({});
   const g = override ?? loaded.data;
 
-  async function run(fn: () => Promise<GoogleStatus>) {
+  async function run(fn: () => Promise<PlatformStatus>) {
     setBusy(true); setNote("");
     try { setOverride(await fn()); onChanged(); } catch (e) { modal.error(errorText(e)); } finally { setBusy(false); }
   }
 
   async function login() {
     setBusy(true);
-    try { window.location.href = (await getGoogleAuthUrl()).url; } catch (e) { modal.error(errorText(e)); setBusy(false); }
+    try { window.location.href = (await apiP.authUrl()).url; } catch (e) { modal.error(errorText(e)); setBusy(false); }
   }
 
   async function sync() {
     setBusy(true); setNote("");
     try {
-      const r = await syncGoogle();
+      const r = await apiP.sync();
       setNote(`${r.campaigns} campagnes, ${r.ads} annonces, ${r.insight_rows} lignes de statistiques importées.`);
-      setOverride(await getGoogleConnection()); onChanged();
+      setOverride(await apiP.status()); onChanged();
     } catch (e) { modal.error(errorText(e)); } finally { setBusy(false); }
   }
 
   return (
-    <Card title={<span className="flex items-center gap-2"><PlatformLogo platform="google" size={22} />Google Ads</span>}
+    <Card title={<span className="flex items-center gap-2"><PlatformLogo platform={platform} size={22} />{cfg.name}</span>}
       action={g?.connected && <div className="flex flex-wrap gap-2">
         {canManage && <GhostButton disabled={busy} onClick={sync}>Synchroniser maintenant</GhostButton>}
-        {canManage && <GhostButton disabled={busy} onClick={() => run(refreshGoogle)}>Actualiser les comptes</GhostButton>}
-        {isAdmin && <GhostButton disabled={busy} onClick={() => modal.confirm({ message: "Déconnecter Google Ads ? Les statistiques déjà synchronisées sont conservées.", confirmLabel: "Déconnecter", cancelLabel: "Annuler", onConfirm: () => run(disconnectGoogle) })}>Déconnecter</GhostButton>}
+        {canManage && <GhostButton disabled={busy} onClick={() => run(apiP.refresh)}>Actualiser les comptes</GhostButton>}
+        {isAdmin && <GhostButton disabled={busy} onClick={() => modal.confirm({ message: `Déconnecter ${cfg.name} ? Les statistiques déjà synchronisées sont conservées.`, confirmLabel: "Déconnecter", cancelLabel: "Annuler", onConfirm: () => run(apiP.disconnect) })}>Déconnecter</GhostButton>}
       </div>}>
       <ErrorNote message={loaded.error} />
       {!g ? <Skeleton className="h-32 rounded-2xl" /> : (
         <div className="flex flex-col gap-4 text-sm">
           {!g.configured && (
             <div className="rounded-xl bg-[#FDECEA] px-3 py-2 text-[#B3261E]">
-              Google Ads n’est pas configuré sur le serveur : GOOGLE_ADS_CLIENT_ID, GOOGLE_ADS_CLIENT_SECRET et GOOGLE_ADS_DEVELOPER_TOKEN.
-              <br />Adresse de retour à autoriser dans le client OAuth : <code className="text-xs">{g.redirect_uri}</code>
+              {cfg.name} n’est pas configuré sur le serveur : {cfg.env}.
+              <br />Adresse de retour à autoriser dans l’application : <code className="text-xs">{g.redirect_uri}</code>
             </div>
           )}
           {!g.connected || !g.connection ? (
             <>
-              <p>Connectez le compte Google qui administre Google Ads (directement ou via un compte administrateur MCC) pour importer campagnes, annonces et dépenses dans le tableau de bord.</p>
-              {isAdmin ? <div><PrimaryButton disabled={busy || !g.configured} onClick={login}>Se connecter avec Google</PrimaryButton></div>
+              <p>{cfg.intro}</p>
+              {isAdmin ? <div><PrimaryButton disabled={busy || !g.configured} onClick={login}>{cfg.login}</PrimaryButton></div>
                 : <p className="text-[#5F6672]">Seul l’administrateur peut connecter le compte.</p>}
             </>
           ) : (
             <>
               <dl className="grid grid-cols-[150px_1fr] gap-y-1.5">
                 <dt className="text-[#5F6672]">Statut</dt><dd>{statusPill(g.connection.status)}</dd>
-                <dt className="text-[#5F6672]">Compte administrateur</dt><dd>{g.connection.manager_name ? `${g.connection.manager_name} (${g.connection.manager_id})` : "Accès direct"}</dd>
+                {platform === "google" && <><dt className="text-[#5F6672]">Compte administrateur</dt><dd>{g.connection.manager_name ? `${g.connection.manager_name} (${g.connection.manager_id})` : "Accès direct"}</dd></>}
                 <dt className="text-[#5F6672]">Connecté le</dt><dd>{dateTime(g.connection.connected_at)}</dd>
                 <dt className="text-[#5F6672]">Dernière synchro</dt><dd>{dateTime(g.connection.last_synced_at)}</dd>
                 {g.connection.last_error && <><dt className="text-[#5F6672]">Dernière erreur</dt><dd className="text-[#B3261E]">{g.connection.last_error}</dd></>}
               </dl>
-              {g.connection.status === "needs_reconnect" && isAdmin && <div><PrimaryButton disabled={busy} onClick={login}>Reconnecter Google</PrimaryButton></div>}
+              {g.connection.status === "needs_reconnect" && isAdmin && <div><PrimaryButton disabled={busy} onClick={login}>Reconnecter {cfg.name}</PrimaryButton></div>}
               {note && <p className="text-xs text-[#2E6B3F]">{note}</p>}
-              {g.accounts.length === 0 ? <p className="text-[#5F6672]">Aucun compte Google Ads accessible avec ce login.</p> : (
+              {g.accounts.length === 0 ? <p className="text-[#5F6672]">Aucun compte {cfg.name} accessible avec cette connexion.</p> : (
                 <>
                   <Sheet minWidth={720}>
                     <thead><tr><th>Suivi</th><th>Compte</th><th>ID</th><th>Devise</th><th>1 unité = … DH</th><th>Statut</th><th>Dernière synchro</th></tr></thead>
@@ -217,14 +231,14 @@ function GoogleCard({ onChanged }: { onChanged: () => void }) {
                   </Sheet>
                   {isAdmin && (
                     <div className="flex justify-end">
-                      <PrimaryButton disabled={busy} onClick={() => run(() => saveGoogleAccounts(g.accounts.map((a) => ({
+                      <PrimaryButton disabled={busy} onClick={() => run(() => apiP.saveAccounts(g.accounts.map((a) => ({
                         id: a.id, is_selected: selected[a.id] ?? a.is_selected, ...(a.currency === "MAD" ? {} : { fx_rate_to_mad: Number(fx[a.id] ?? a.fx_rate_to_mad) || 1 }),
                       }))))}>Enregistrer les comptes suivis</PrimaryButton>
                     </div>
                   )}
                 </>
               )}
-              <p className="text-xs text-[#5F6672]">Les campagnes Google apparaissent dans Campagnes et le tableau de bord (synchro automatique toutes les 15 min). Pause, activation et budget se font ici avec la même confirmation que Meta. La création de nouvelles campagnes Google arrive dans une prochaine version.</p>
+              <p className="text-xs text-[#5F6672]">Les campagnes {cfg.name} apparaissent dans Campagnes et le tableau de bord (synchro automatique toutes les 15 min). Pause, activation et budget se font ici avec la même confirmation que Meta. Pour l’instant, créez les nouvelles campagnes dans {cfg.footer} (en pause) : elles arrivent ici à la synchro.</p>
             </>
           )}
         </div>
@@ -254,7 +268,7 @@ export function AdsConnectionsPage() {
   if (!canView) return <AdsShell title="Connexions"><ErrorNote message="Accès réservé à l’administrateur, au media buyer et au manager." /></AdsShell>;
 
   return (
-    <AdsShell title="Connexions" subtitle="Comptes Meta et Google Ads reliés via les API officielles. Les tokens restent chiffrés côté serveur.">
+    <AdsShell title="Connexions" subtitle="Comptes Meta, Google Ads et TikTok Ads reliés via les API officielles. Les tokens restent chiffrés côté serveur.">
       <ErrorNote message={conn.error} />
       {!s ? <Skeleton className="h-96 rounded-2xl" /> : (
         <>
@@ -340,11 +354,12 @@ export function AdsConnectionsPage() {
             </>
           )}
 
-          <GoogleCard onChanged={logs.reload} />
+          <PlatformCard platform="google" onChanged={logs.reload} />
+          <PlatformCard platform="tiktok" onChanged={logs.reload} />
 
           <Card title="Autres plateformes">
             <div className="flex flex-wrap gap-2">
-              {s.platforms.filter((p) => p.key !== "google").map((p) => (
+              {s.platforms.filter((p) => p.key !== "google" && p.key !== "tiktok").map((p) => (
                 <span key={p.key} className="flex items-center gap-2 rounded-full border border-[#E6E8EC] bg-white px-3 py-1.5 text-sm">
                   {p.name} {p.available ? <Pill tone="green">Disponible</Pill> : <Pill tone="gray">Bientôt</Pill>}
                 </span>
@@ -389,23 +404,25 @@ export function AdsConnectionCallbackPage() {
   );
 }
 
-/** Google login redirect target: exchanges the code server-side. */
-export function AdsGoogleCallbackPage() {
+/** Google / TikTok login redirect target: exchanges the code server-side. */
+export function AdsPlatformCallbackPage({ platform }: { platform: AdPlatform }) {
   const params = useSearchParams();
   const router = useRouter();
   const [failure, setFailure] = useState("");
   const done = useRef(false);
-  const code = params.get("code");
+  const name = PLATFORM_CARD[platform].name;
+  // TikTok sends auth_code (and code); Google sends code.
+  const code = params.get("auth_code") ?? params.get("code");
   const state = params.get("state");
-  const immediate = params.get("error") ? (params.get("error") === "access_denied" ? "Connexion Google annulée." : params.get("error") ?? "") : !code || !state ? "Réponse Google incomplète." : "";
+  const immediate = params.get("error") ? (params.get("error") === "access_denied" ? `Connexion ${name} annulée.` : params.get("error") ?? "") : !code || !state ? `Réponse ${name} incomplète.` : "";
   const error = immediate || failure;
   useEffect(() => {
     if (done.current || !code || !state || immediate) return;
     done.current = true;
-    completeGoogleAuth(code, state).then(() => router.replace("/dashboard/ads/connections")).catch((e: unknown) => setFailure(errorText(e)));
-  }, [code, state, immediate, router]);
+    platformApi(platform).complete(code, state).then(() => router.replace("/dashboard/ads/connections")).catch((e: unknown) => setFailure(errorText(e)));
+  }, [code, state, immediate, router, platform]);
   return (
-    <AdsShell title="Connexion Google Ads">
+    <AdsShell title={`Connexion ${name}`}>
       <Card>{error ? <ErrorNote message={error} /> : <p className="text-sm">Connexion en cours…</p>}</Card>
     </AdsShell>
   );

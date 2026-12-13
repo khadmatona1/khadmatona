@@ -37,7 +37,7 @@ beforeEach(function () {
             $path === 'customers:listAccessibleCustomers' => Http::response(['resourceNames' => ['customers/1112223333']]),
             str_contains($query, 'FROM customer_client') => Http::response(['results' => [
                 ['customerClient' => ['id' => '1112223333', 'descriptiveName' => 'Khadmatona MCC', 'manager' => true, 'level' => '0']],
-                ['customerClient' => ['id' => '4445556666', 'descriptiveName' => 'Khadmatona Group', 'currencyCode' => 'MAD', 'timeZone' => 'Africa/Casablanca', 'manager' => false, 'status' => 'ENABLED', 'level' => '1']],
+                ['customerClient' => ['id' => '4445556666', 'descriptiveName' => 'Khadmatona Group', 'currencyCode' => 'USD', 'timeZone' => 'Africa/Casablanca', 'manager' => false, 'status' => 'ENABLED', 'level' => '1']],
             ]]),
             str_contains($query, 'campaign.campaign_budget') => Http::response(['results' => [['campaign' => ['campaignBudget' => 'customers/4445556666/campaignBudgets/77'], 'campaignBudget' => ['explicitlyShared' => false]]]]),
             str_contains($query, 'FROM campaign WHERE campaign.status') => Http::response(['results' => [
@@ -82,7 +82,7 @@ it('connects with Google, finds the account under the manager and syncs campaign
     $c = AdConnection::where('platform', 'google')->firstOrFail();
     expect($c->access_token)->toBe('1//refresh')->and($c->business_name)->toBe('Khadmatona MCC');
     $account = AdAccount::where('external_id', 'customers/4445556666')->firstOrFail();
-    expect($account->platform)->toBe('google')->and($account->is_selected)->toBeTrue()->and($account->currency)->toBe('MAD');
+    expect($account->platform)->toBe('google')->and($account->is_selected)->toBeTrue()->and($account->currency)->toBe('USD');
 
     $this->getJson('/api/v1/ads/google/connection')->assertOk()
         ->assertJsonPath('data.connection.manager_id', '111-222-3333')->assertJsonPath('data.accounts.0.external_id', '444-555-6666');
