@@ -110,7 +110,7 @@ export interface Prospect {
 
 export type CallTab = "new" | "no_answer" | "callback" | "qualified" | "disqualified" | "all";
 export interface CallLeadRow {
-  id: number; phone: string | null; first_contact_at: string | null; status: ProspectStatus; assigned_user_id: number | null; assigned_user_name: string | null;
+  id: number; phone: string | null; name: string | null; city: string | null; platform: string | null; first_contact_at: string | null; status: ProspectStatus; assigned_user_id: number | null; assigned_user_name: string | null;
   call_attempts: number; callback_at: string | null;
 }
 export interface CallLeadList {

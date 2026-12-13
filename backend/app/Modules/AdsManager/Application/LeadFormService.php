@@ -62,6 +62,7 @@ class LeadFormService
             'questions' => [
                 ['type' => 'FULL_NAME'],
                 ['type' => 'PHONE'],
+                ['type' => 'CITY'],
                 ['type' => 'CUSTOM', 'key' => 'service', 'label' => $t['question'],
                     'options' => array_map(fn ($k, $v) => ['key' => $k, 'value' => $v], array_keys($services), $services)],
             ],

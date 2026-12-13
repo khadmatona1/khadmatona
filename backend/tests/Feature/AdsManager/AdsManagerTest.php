@@ -371,7 +371,7 @@ test('the instant form is created on the Page with its token and the Page receiv
 
     $form = collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'page1/leadgen_forms'));
     $sub = collect($this->posts)->first(fn ($p) => str_ends_with($p['url'], 'page1/subscribed_apps'));
-    expect(collect(json_decode($form['data']['questions'], true))->pluck('type')->all())->toBe(['FULL_NAME', 'PHONE', 'CUSTOM'])
+    expect(collect(json_decode($form['data']['questions'], true))->pluck('type')->all())->toBe(['FULL_NAME', 'PHONE', 'CITY', 'CUSTOM'])
         ->and(json_decode($form['data']['privacy_policy'], true)['url'])->toBe('https://khadmatona.com/confidentialite')
         ->and($sub['data']['subscribed_fields'])->toBe('leadgen');
 });

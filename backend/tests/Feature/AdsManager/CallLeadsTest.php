@@ -15,17 +15,16 @@ beforeEach(function () {
     $service = app(ProspectService::class);
     $this->leads = collect(['+212661000001', '+212661000002', '+212661000003'])->map(fn ($phone, $i) => $service->recordLeadAd([
         'id' => "lead{$i}", 'created_time' => now()->subMinutes(10 - $i)->toIso8601String(), 'form_id' => 'form1', 'platform' => 'fb',
-        'field_data' => [['name' => 'full_name', 'values' => ["Client {$i}"]], ['name' => 'phone_number', 'values' => [$phone]], ['name' => 'شنو_الخدمة_اللي_بغيتي؟', 'values' => ['شرا']]],
+        'field_data' => [['name' => 'full_name', 'values' => ["Client {$i}"]], ['name' => 'phone_number', 'values' => [$phone]], ['name' => 'city', 'values' => ['Marrakech']], ['name' => 'شنو_الخدمة_اللي_بغيتي؟', 'values' => ['شرا']]],
     ]));
 });
 
 it('keeps the form answers and lists phone + date only', function () {
-    expect($this->leads[0]->form_answers)->toHaveCount(3);
+    expect($this->leads[0]->form_answers)->toHaveCount(4);
 
     $res = $this->actingAs($this->admin)->getJson('/api/v1/ads/call-leads')->assertOk();
     $res->assertJsonPath('data.counts.new', 3)->assertJsonPath('data.unassigned', 3)->assertJsonPath('data.can_assign', true);
-    expect(array_keys($res->json('data.items.0')))->not->toContain('name')
-        ->and($res->json('data.items.0.phone'))->toBe('+212661000003')
+    expect($res->json('data.items.0'))->toMatchArray(['phone' => '+212661000003', 'name' => 'Client 2', 'city' => 'Marrakech', 'platform' => 'facebook'])
         ->and(collect($res->json('data.commercials'))->pluck('name')->all())->toBe(['Amina', 'Loubna']);
 });
 
