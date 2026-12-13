@@ -73,6 +73,26 @@ return [
         // Global switch for the AutoReplyStrategy (AI) hook - see
         // App\Modules\WhatsApp\Domain\Contracts\AutoReplyStrategy.
         'ai_enabled' => (bool) env('WHATSAPP_AI_ENABLED', false),
+        // The lead bot (App\Modules\WhatsApp\Application\LeadBot): asks a new
+        // customer buy/rent, type, area, budget and name with buttons, then
+        // follows up if they go quiet. Built to stay FREE: Meta click-to-
+        // WhatsApp ad leads are free for 72h, other leads use the monthly free
+        // tier of service messages and the bot stops before going past it.
+        'lead_bot' => [
+            'enabled' => (bool) env('WHATSAPP_LEAD_BOT_ENABLED', false),
+            // Meta gives 1,000 free service messages per number per month; keep a margin.
+            'free_monthly_limit' => (int) env('WHATSAPP_FREE_MONTHLY_LIMIT', 900),
+            // Optional approved template (no variables) for the day-2 follow-up
+            // of Meta ad leads, sent only while their free window is open.
+            // Empty = a "Reporté" task for the commercial instead.
+            'followup_template' => env('WHATSAPP_FOLLOWUP_TEMPLATE'),
+            'followup_template_language' => env('WHATSAPP_FOLLOWUP_TEMPLATE_LANGUAGE', 'ar'),
+            // No reminders at night (local time).
+            // Morocco is UTC+1 except during Ramadan (a fixed offset avoids stale tz databases).
+            'timezone' => env('WHATSAPP_LEAD_BOT_TIMEZONE', '+01:00'),
+            'quiet_from' => (int) env('WHATSAPP_LEAD_BOT_QUIET_FROM', 21),
+            'quiet_until' => (int) env('WHATSAPP_LEAD_BOT_QUIET_UNTIL', 9),
+        ],
     ],
 
     // Facebook Page + Instagram publishing - see

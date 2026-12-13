@@ -55,6 +55,12 @@ class Conversation extends Model
         'property_id',
         'blocked_at',
         'unanswered_alerted_at',
+        'bot_step',
+        'bot_answers',
+        'bot_prompted_at',
+        'followup_stage',
+        'lead_source',
+        'free_window_until',
     ];
 
     protected function casts(): array
@@ -73,6 +79,10 @@ class Conversation extends Model
             'property_id' => 'integer',
             'blocked_at' => 'datetime',
             'unanswered_alerted_at' => 'datetime',
+            'bot_answers' => 'array',
+            'bot_prompted_at' => 'datetime',
+            'followup_stage' => 'integer',
+            'free_window_until' => 'datetime',
         ];
     }
 
@@ -109,6 +119,12 @@ class Conversation extends Model
     public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_user_id');
+    }
+
+    /** Meta click-to-WhatsApp ad lead still inside its free entry point window. */
+    public function inFreeWindow(): bool
+    {
+        return $this->free_window_until?->isFuture() ?? false;
     }
 
     public function windowExpiresAt(): ?Carbon

@@ -61,6 +61,19 @@ interface WhatsAppGateway
      */
     public function sendMedia(string $toWaId, string $kind, string $link, ?string $caption = null): array;
 
+    /**
+     * Reply buttons or a list (Meta's `interactive` object: type, body,
+     * action, optional header/footer). Like free text, only within the 24h
+     * customer-service window.
+     *
+     * @param  array<string, mixed>  $interactive
+     * @return array{id: string}
+     *
+     * @throws WhatsAppNotConfiguredException
+     * @throws WhatsAppRequestFailedException
+     */
+    public function sendInteractive(string $toWaId, array $interactive): array;
+
     /** Tells Meta an inbound message was read (blue ticks for the customer). Best-effort. */
     public function markRead(string $waMessageId): void;
 

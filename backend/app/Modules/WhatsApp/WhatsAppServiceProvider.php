@@ -4,8 +4,10 @@ namespace App\Modules\WhatsApp;
 
 use App\Modules\WhatsApp\Application\Console\AlertUnansweredConversations;
 use App\Modules\WhatsApp\Application\Console\SendCallbackReminders;
+use App\Modules\WhatsApp\Application\Console\SendLeadFollowUps;
 use App\Modules\WhatsApp\Application\Listeners\AttemptAutoReply;
 use App\Modules\WhatsApp\Application\Listeners\NotifyStaffOfInboundMessage;
+use App\Modules\WhatsApp\Application\Listeners\RunLeadBot;
 use App\Modules\WhatsApp\Domain\Contracts\AutoReplyStrategy;
 use App\Modules\WhatsApp\Domain\Contracts\ConversationRepositoryInterface;
 use App\Modules\WhatsApp\Domain\Contracts\CustomerDirectory;
@@ -71,9 +73,10 @@ class WhatsAppServiceProvider extends ServiceProvider
 
         Event::listen(WhatsAppMessageReceived::class, NotifyStaffOfInboundMessage::class);
         Event::listen(WhatsAppMessageReceived::class, AttemptAutoReply::class);
+        Event::listen(WhatsAppMessageReceived::class, RunLeadBot::class);
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SendCallbackReminders::class, AlertUnansweredConversations::class]);
+            $this->commands([SendCallbackReminders::class, AlertUnansweredConversations::class, SendLeadFollowUps::class]);
         }
 
         // Meta delivers from a shared pool and can burst (a status callback

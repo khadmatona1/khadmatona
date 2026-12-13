@@ -23,6 +23,8 @@ Schedule::command('social:publish-due')->everyMinute()->withoutOverlapping();
 // WhatsApp CRM: "Reporté" conversations remind their commercial (the day before by default).
 Schedule::command('whatsapp:remind-callbacks')->everyMinute()->withoutOverlapping();
 Schedule::command('whatsapp:alert-unanswered')->everyFiveMinutes()->withoutOverlapping();
+// Lead bot: free reminders to customers who stopped answering, then a task for the commercial.
+Schedule::command('whatsapp:lead-followups')->everyFiveMinutes()->withoutOverlapping();
 
 // Contrats: lease end, unpaid rent, rent revision, unsigned links -> bell for the commercial + admins.
 Schedule::command('contracts:notify-alerts')->dailyAt('09:00')->timezone(config('app.business_timezone'))->withoutOverlapping();

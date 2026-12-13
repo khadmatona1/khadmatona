@@ -115,6 +115,33 @@ class WhatsAppMessenger
         );
     }
 
+    /**
+     * Reply buttons or a list (the lead bot). Stored with a readable body -
+     * the question plus its options - so the CRM thread shows what was asked.
+     *
+     * @param  array<string, mixed>  $interactive
+     *
+     * @throws WhatsAppNotConfiguredException
+     * @throws ConversationWindowClosedException
+     * @throws WhatsAppRequestFailedException
+     */
+    public function sendInteractive(Conversation $conversation, string $preview, array $interactive, MessageSenderType $sender): Message
+    {
+        $this->ensureConfigured($conversation);
+
+        if (! $conversation->isWindowOpen()) {
+            throw ConversationWindowClosedException::make();
+        }
+
+        return $this->deliver(
+            $conversation,
+            ['type' => 'interactive', 'body' => $preview, 'payload' => ['interactive' => $interactive]],
+            $sender,
+            null,
+            fn () => $this->gatewayFor($conversation)->sendInteractive($conversation->wa_id, $interactive),
+        );
+    }
+
     /** Replies go out from the number the customer wrote to. */
     private function gatewayFor(Conversation $conversation): WhatsAppGateway
     {

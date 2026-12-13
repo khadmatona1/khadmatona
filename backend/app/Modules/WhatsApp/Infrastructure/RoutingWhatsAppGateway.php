@@ -98,6 +98,11 @@ class RoutingWhatsAppGateway implements WhatsAppGateway
         return $this->target()->sendTemplate($toWaId, $name, $language, $bodyParams);
     }
 
+    public function sendInteractive(string $toWaId, array $interactive): array
+    {
+        return $this->target()->sendInteractive($toWaId, $interactive);
+    }
+
     public function sendMedia(string $toWaId, string $kind, string $link, ?string $caption = null): array
     {
         return $this->target()->sendMedia($toWaId, $kind, $link, $caption);
