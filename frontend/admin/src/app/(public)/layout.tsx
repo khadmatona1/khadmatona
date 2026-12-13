@@ -1,4 +1,5 @@
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
+import { FloatingWhatsApp } from "@/components/layout/floating-whatsapp";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { PageTransition } from "@/components/ui/page-transition";
@@ -23,6 +24,7 @@ export default function PublicLayout({
         <PageTransition>{children}</PageTransition>
       </main>
       <SiteFooter />
+      <FloatingWhatsApp />
     </>
   );
 }
