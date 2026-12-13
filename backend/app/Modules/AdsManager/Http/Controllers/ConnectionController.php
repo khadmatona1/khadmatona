@@ -10,6 +10,8 @@ use App\Modules\AdsManager\Application\GoogleConnectionService;
 use App\Modules\AdsManager\Application\LeadFormService;
 use App\Modules\AdsManager\Application\MetaConnectionService;
 use App\Modules\AdsManager\Application\ProspectService;
+use App\Modules\AdsManager\Application\TikTokAdsSyncService;
+use App\Modules\AdsManager\Application\TikTokConnectionService;
 use App\Modules\AdsManager\Domain\Models\AdActionLog;
 use App\Modules\AdsManager\Infrastructure\MetaAdsClient;
 use App\Modules\AdsManager\Infrastructure\MetaAdsException;
@@ -83,6 +85,13 @@ class ConnectionController extends AdsController
                     $result['google'] = app(GoogleAdsSyncService::class)->syncAll($data['days'] ?? null);
                 } catch (AdsException $e) {
                     $result['google_error'] = $e->getMessage();
+                }
+            }
+            if (app(TikTokConnectionService::class)->connection()) {
+                try {
+                    $result['tiktok'] = app(TikTokAdsSyncService::class)->syncAll($data['days'] ?? null);
+                } catch (AdsException $e) {
+                    $result['tiktok_error'] = $e->getMessage();
                 }
             }
             if ($result === []) {

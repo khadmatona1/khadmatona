@@ -133,7 +133,9 @@ class GoogleConnectionService
                     'account_status' => ($c['status'] ?? 'ENABLED') === 'ENABLED' ? 1 : 2,
                 ]);
                 if ($isNew) {
-                    $account->fx_rate_to_mad = $account->currency === 'MAD' ? 1 : $account->fx_rate_to_mad;
+                    if ($account->currency === 'MAD') {
+                        $account->fx_rate_to_mad = 1; // other currencies keep the column default until the admin sets the rate
+                    }
                     $account->is_selected = count($found) === 1; // several accounts: the admin picks which to follow
                     $new++;
                 }

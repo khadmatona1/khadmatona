@@ -39,7 +39,18 @@ class CampaignService
         private readonly MetaConnectionService $connections,
         private readonly AdsSyncService $sync,
         private readonly GoogleCampaignActions $google,
+        private readonly TikTokCampaignActions $tiktok,
     ) {}
+
+    /** Google / TikTok campaigns go through their platform; null = Meta. */
+    private function external(AdCampaign|Ad $subject): GoogleCampaignActions|TikTokCampaignActions|null
+    {
+        return match (true) {
+            GoogleCampaignActions::owns($subject) => $this->google,
+            TikTokCampaignActions::owns($subject) => $this->tiktok,
+            default => null,
+        };
+    }
 
     /**
      * @param  array<string, mixed>  $data  validated by CampaignController::store
@@ -48,7 +59,7 @@ class CampaignService
     {
         $account = AdAccount::findOrFail($data['account_id']);
         if ($account->platform !== 'meta') {
-            throw new AdsException('La création de campagnes depuis Khadmatona est disponible pour Meta. Pour Google Ads, créez-la dans Google Ads (en pause) : elle apparaît ici à la synchro.', 422, 'platform_not_supported');
+            throw new AdsException('La création de campagnes depuis Khadmatona est disponible pour Meta. Pour Google Ads ou TikTok, créez-la dans leur gestionnaire (en pause) : elle apparaît ici à la synchro.', 422, 'platform_not_supported');
         }
         $token = $this->connections->requireConnection()->access_token;
         [$objective, $goal] = self::OBJECTIVES[$data['objective']];
@@ -415,8 +426,8 @@ class CampaignService
 
     private function applyStatus(AdCampaign $campaign, string $status, User $user): void
     {
-        if (GoogleCampaignActions::owns($campaign)) {
-            $this->google->setCampaignStatus($campaign, $status);
+        if ($external = $this->external($campaign)) {
+            $external->setCampaignStatus($campaign, $status);
             $campaign->update(['status' => $status, 'effective_status' => $status === 'ACTIVE' ? 'PENDING' : 'PAUSED']);
             $this->logStatus($campaign, $status, $user);
 
@@ -452,8 +463,8 @@ class CampaignService
         if ($status === 'ACTIVE' && ! AdsAccess::isAdmin($user)) {
             throw new AdsException("Seul l'administrateur peut activer une publicité.", 403, 'forbidden');
         }
-        if (GoogleCampaignActions::owns($ad)) {
-            $this->google->setAdStatus($ad, $status);
+        if ($external = $this->external($ad)) {
+            $external->setAdStatus($ad, $status);
         } else {
             $token = $this->connections->requireConnection()->access_token;
             $this->call(fn () => $this->meta->post($ad->external_id, $token, ['status' => $status]));
@@ -485,8 +496,8 @@ class CampaignService
     {
         $field = $campaign->lifetime_budget_cents ? 'lifetime_budget' : 'daily_budget';
         $old = $this->budget($campaign);
-        if (GoogleCampaignActions::owns($campaign)) {
-            $this->google->setBudget($campaign, $newCents);
+        if ($external = $this->external($campaign)) {
+            $external->setBudget($campaign, $newCents);
         } else {
             $token = $this->connections->requireConnection()->access_token;
             $this->call(fn () => $this->meta->post($campaign->external_id, $token, [$field => $newCents]));
@@ -590,8 +601,8 @@ class CampaignService
      */
     private function metaOnly(AdCampaign|Ad $subject): void
     {
-        if (GoogleCampaignActions::owns($subject)) {
-            throw new AdsException('La duplication se fait dans Google Ads pour les campagnes Google.', 422, 'platform_not_supported');
+        if ($this->external($subject)) {
+            throw new AdsException('La duplication se fait dans Google Ads / TikTok Ads Manager pour ces campagnes.', 422, 'platform_not_supported');
         }
     }
 

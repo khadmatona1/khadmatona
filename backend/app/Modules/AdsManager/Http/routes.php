@@ -7,6 +7,7 @@ use App\Modules\AdsManager\Http\Controllers\GoogleConnectionController;
 use App\Modules\AdsManager\Http\Controllers\LeadWebhookController;
 use App\Modules\AdsManager\Http\Controllers\PerformanceController;
 use App\Modules\AdsManager\Http\Controllers\ProspectController;
+use App\Modules\AdsManager\Http\Controllers\TikTokConnectionController;
 use App\Modules\AdsManager\Http\Middleware\VerifyAdsWebhookSignature;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +47,14 @@ Route::middleware(['auth:sanctum', 'role:Admin|MediaBuyer|Manager|Commercial|Sen
     Route::put('/google/connection/accounts', [GoogleConnectionController::class, 'accounts']);
     Route::delete('/google/connection', [GoogleConnectionController::class, 'disconnect']);
     Route::post('/google/sync', [GoogleConnectionController::class, 'sync']);
+
+    Route::get('/tiktok/connection', [TikTokConnectionController::class, 'status']);
+    Route::get('/tiktok/connection/auth-url', [TikTokConnectionController::class, 'authUrl']);
+    Route::post('/tiktok/connection/callback', [TikTokConnectionController::class, 'callback']);
+    Route::post('/tiktok/connection/refresh', [TikTokConnectionController::class, 'refresh']);
+    Route::put('/tiktok/connection/accounts', [TikTokConnectionController::class, 'accounts']);
+    Route::delete('/tiktok/connection', [TikTokConnectionController::class, 'disconnect']);
+    Route::post('/tiktok/sync', [TikTokConnectionController::class, 'sync']);
 
     Route::get('/dashboard', [PerformanceController::class, 'dashboard']);
     Route::get('/creatives', [PerformanceController::class, 'creatives']);
