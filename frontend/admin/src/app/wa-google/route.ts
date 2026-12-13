@@ -9,7 +9,7 @@
 // (non-ASCII header value) and the request ended in a 500.
 const WHATSAPP_NUMBER = "212660628693";
 const MESSAGE =
-  "السلام، شفت الإعلان ديالكم فجوجل وبغيت معلومات على العقار 🏠 (REF: GG)";
+  "السلام، شفت الإعلان ديالكم فجوجل وبغيت معلومات على العقار (REF: GG)";
 
 export function GET() {
   // encodeURIComponent (spaces as %20, not "+") so every WhatsApp client
