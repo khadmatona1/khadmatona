@@ -38,6 +38,7 @@ class CampaignService
         private readonly MetaAdsClient $meta,
         private readonly MetaConnectionService $connections,
         private readonly AdsSyncService $sync,
+        private readonly GoogleCampaignActions $google,
     ) {}
 
     /**
@@ -45,8 +46,11 @@ class CampaignService
      */
     public function create(array $data, User $user): AdCampaign
     {
-        $token = $this->connections->requireConnection()->access_token;
         $account = AdAccount::findOrFail($data['account_id']);
+        if ($account->platform !== 'meta') {
+            throw new AdsException('La création de campagnes depuis Khadmatona est disponible pour Meta. Pour Google Ads, créez-la dans Google Ads (en pause) : elle apparaît ici à la synchro.', 422, 'platform_not_supported');
+        }
+        $token = $this->connections->requireConnection()->access_token;
         [$objective, $goal] = self::OBJECTIVES[$data['objective']];
         // Leads collected in a conversation (WhatsApp / Messenger / Direct) are optimised on conversations.
         if ($data['objective'] === 'leads' && isset(self::DESTINATIONS[$data['destination']])) {
@@ -411,6 +415,13 @@ class CampaignService
 
     private function applyStatus(AdCampaign $campaign, string $status, User $user): void
     {
+        if (GoogleCampaignActions::owns($campaign)) {
+            $this->google->setCampaignStatus($campaign, $status);
+            $campaign->update(['status' => $status, 'effective_status' => $status === 'ACTIVE' ? 'PENDING' : 'PAUSED']);
+            $this->logStatus($campaign, $status, $user);
+
+            return;
+        }
         $token = $this->connections->requireConnection()->access_token;
         $this->call(fn () => $this->meta->post($campaign->external_id, $token, ['status' => $status]));
         // A campaign built here was created with paused children: activating it activates them too.
@@ -425,6 +436,11 @@ class CampaignService
             }
         }
         $campaign->update(['status' => $status, 'effective_status' => $status === 'ACTIVE' ? 'IN_PROCESS' : 'PAUSED']);
+        $this->logStatus($campaign, $status, $user);
+    }
+
+    private function logStatus(AdCampaign $campaign, string $status, User $user): void
+    {
         $budget = $this->budget($campaign);
         AdsLog::record($user, $status === 'ACTIVE' ? 'activate' : 'pause',
             ($status === 'ACTIVE' ? 'Activation' : 'Mise en pause')." de « {$campaign->name} »".($status === 'ACTIVE' ? ' · budget confirmé '.number_format($budget / 100, 2, ',', ' ') : ''),
@@ -436,8 +452,12 @@ class CampaignService
         if ($status === 'ACTIVE' && ! AdsAccess::isAdmin($user)) {
             throw new AdsException("Seul l'administrateur peut activer une publicité.", 403, 'forbidden');
         }
-        $token = $this->connections->requireConnection()->access_token;
-        $this->call(fn () => $this->meta->post($ad->external_id, $token, ['status' => $status]));
+        if (GoogleCampaignActions::owns($ad)) {
+            $this->google->setAdStatus($ad, $status);
+        } else {
+            $token = $this->connections->requireConnection()->access_token;
+            $this->call(fn () => $this->meta->post($ad->external_id, $token, ['status' => $status]));
+        }
         $ad->update(['status' => $status]);
         AdsLog::record($user, $status === 'ACTIVE' ? 'activate_ad' : 'pause_ad', ($status === 'ACTIVE' ? 'Activation' : 'Mise en pause')." de la publicité « {$ad->name} »", 'ad', $ad->id);
 
@@ -463,10 +483,14 @@ class CampaignService
 
     private function applyBudget(AdCampaign $campaign, int $newCents, User $user): void
     {
-        $token = $this->connections->requireConnection()->access_token;
         $field = $campaign->lifetime_budget_cents ? 'lifetime_budget' : 'daily_budget';
         $old = $this->budget($campaign);
-        $this->call(fn () => $this->meta->post($campaign->external_id, $token, [$field => $newCents]));
+        if (GoogleCampaignActions::owns($campaign)) {
+            $this->google->setBudget($campaign, $newCents);
+        } else {
+            $token = $this->connections->requireConnection()->access_token;
+            $this->call(fn () => $this->meta->post($campaign->external_id, $token, [$field => $newCents]));
+        }
         $campaign->update([$field.'_cents' => $newCents]);
         AdsLog::record($user, 'budget', "Budget de « {$campaign->name} » : ".number_format($old / 100, 2, ',', ' ').' → '.number_format($newCents / 100, 2, ',', ' '),
             'campaign', $campaign->id, ['from_cents' => $old, 'to_cents' => $newCents, 'field' => $field]);
@@ -474,6 +498,7 @@ class CampaignService
 
     public function duplicateCampaign(AdCampaign $campaign, User $user): array
     {
+        $this->metaOnly($campaign);
         $token = $this->connections->requireConnection()->access_token;
         $res = $this->call(fn () => $this->meta->post("{$campaign->external_id}/copies", $token, [
             'deep_copy' => true, 'status_option' => 'PAUSED', 'rename_options' => ['rename_suffix' => ' – Copie'],
@@ -486,6 +511,7 @@ class CampaignService
 
     public function duplicateAd(Ad $ad, User $user): array
     {
+        $this->metaOnly($ad);
         $token = $this->connections->requireConnection()->access_token;
         $res = $this->call(fn () => $this->meta->post("{$ad->external_id}/copies", $token, ['status_option' => 'PAUSED']));
         AdsLog::record($user, 'duplicate_ad', "Publicité « {$ad->name} » dupliquée (en pause)", 'ad', $ad->id, ['copy' => $res['copied_ad_id'] ?? null]);
@@ -562,13 +588,20 @@ class CampaignService
      * @param  callable(): T  $call
      * @return T
      */
+    private function metaOnly(AdCampaign|Ad $subject): void
+    {
+        if (GoogleCampaignActions::owns($subject)) {
+            throw new AdsException('La duplication se fait dans Google Ads pour les campagnes Google.', 422, 'platform_not_supported');
+        }
+    }
+
     private function call(callable $call): mixed
     {
         try {
             return $call();
         } catch (MetaAdsException $e) {
             if ($e->isTokenProblem()) {
-                DB::table('ads_connections')->update(['status' => 'needs_reconnect', 'last_error' => $e->getMessage()]);
+                DB::table('ads_connections')->where('platform', 'meta')->update(['status' => 'needs_reconnect', 'last_error' => $e->getMessage()]);
             }
 
             throw new AdsException($e->getMessage(), $e->kind === 'permission' ? 403 : 502, 'meta_'.$e->kind);

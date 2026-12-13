@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
 import type {
   ActionLog, AdsFilters, AdsOptions, AdsSettings, AgentRow, AlertRow, CampaignRow, ChangeRequest, ConnectionStatus, CreativeRow, Dashboard,
-  FinanceView, NewCampaignValues, Prospect, ProspectMeta, CallLeadList, CallOutcome, CallTab,
+  FinanceView, GoogleStatus, NewCampaignValues, Prospect, ProspectMeta, CallLeadList, CallOutcome, CallTab,
 } from "@/types/ads";
 import type { Pagination } from "@/types/property";
 
@@ -27,6 +27,14 @@ export const syncNow = (days?: number) => api.post<{ accounts: number; campaigns
 export const getOptions = (pageId?: string) => api.get<AdsOptions>(`${BASE}/options?${query({ page_id: pageId })}`);
 export const createLeadForm = (page_id: string, name: string) =>
   api.post<{ id: string; name: string; subscribed: boolean }>(`${BASE}/lead-forms`, { page_id, name, privacy_url: "https://khadmatona.com/confidentialite", language: "ar" });
+export const getGoogleConnection = () => api.get<GoogleStatus>(`${BASE}/google/connection`);
+export const getGoogleAuthUrl = () => api.get<{ url: string }>(`${BASE}/google/connection/auth-url`);
+export const completeGoogleAuth = (code: string, state: string) => api.post<GoogleStatus>(`${BASE}/google/connection/callback`, { code, state });
+export const refreshGoogle = () => api.post<GoogleStatus>(`${BASE}/google/connection/refresh`, {});
+export const saveGoogleAccounts = (accounts: { id: number; fx_rate_to_mad?: number; is_selected?: boolean }[]) =>
+  api.put<GoogleStatus>(`${BASE}/google/connection/accounts`, { accounts });
+export const disconnectGoogle = () => api.delete<GoogleStatus>(`${BASE}/google/connection`);
+export const syncGoogle = (days?: number) => api.post<{ accounts: number; campaigns: number; ads: number; insight_rows: number }>(`${BASE}/google/sync`, days ? { days } : {});
 export const getLogs = (campaignId?: number) => api.get<ActionLog[]>(`${BASE}/logs?${query({ campaign_id: campaignId })}`);
 
 export const getDashboard = (f: AdsFilters) => api.get<Dashboard>(`${BASE}/dashboard?${query(f)}`);

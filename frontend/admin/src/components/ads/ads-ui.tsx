@@ -17,11 +17,11 @@ export const YELLOW = "#FFC629";
 export const META_BLUE = "#0866FF";
 export const PLATFORM_COLORS: Record<string, string> = {
   facebook: "#0866FF", instagram: "#E1306C", messenger: "#00B2FF", whatsapp: "#25D366", audience_network: "#7B61FF", threads: "#111111", all: "#8A909B",
-  inconnu: "#B8BDC6", non_attribue: "#D5D9DF", website: "#F59E0B",
+  inconnu: "#B8BDC6", non_attribue: "#D5D9DF", website: "#F59E0B", google: "#4285F4", tiktok: "#111111",
 };
 export const PLATFORM_LABELS: Record<string, string> = {
   facebook: "Facebook", instagram: "Instagram", messenger: "Messenger", whatsapp: "WhatsApp", audience_network: "Audience Network", threads: "Threads",
-  all: "Toutes", inconnu: "Plateforme inconnue", non_attribue: "Non attribué", website: "Site web",
+  all: "Toutes", inconnu: "Plateforme inconnue", non_attribue: "Non attribué", website: "Site web", google: "Google Ads", tiktok: "TikTok",
 };
 export const SERVICE_LABELS: Record<string, string> = { sale: "Vente", rental: "Location", management: "Gestion locative", short_stay: "Location saisonnière" };
 export const ALLOCATION_LABELS: Record<string, string> = { agency: "Agence", property: "Appartement", owner: "Propriétaire (refacturé)", service: "Service immobilier" };
@@ -210,6 +210,8 @@ export function PlatformLogo({ platform, size = 20 }: { platform: string; size?:
       return <svg {...common}><circle cx="12" cy="12" r="12" fill="#25D366" /><path d="M12 5.6a6.3 6.3 0 0 0-5.4 9.6l-.8 2.9 3-.8A6.3 6.3 0 1 0 12 5.6zm3.1 8.7c-.1.4-.8.7-1.1.8-.3 0-.6.1-2-.5-1.7-.7-2.7-2.4-2.8-2.5-.1-.1-.7-.9-.7-1.7s.4-1.2.6-1.4c.1-.2.3-.2.4-.2h.3c.1 0 .2 0 .4.3l.6 1.3c0 .1.1.2 0 .3l-.2.3-.3.3c-.1.1-.2.2-.1.4.1.2.5.8 1.1 1.3.7.6 1.3.8 1.5.9.2.1.3.1.4-.1l.5-.7c.1-.2.3-.1.4-.1l1.2.6c.2.1.3.1.3.2 0 0 0 .4-.1.8z" fill="#fff" /></svg>;
     case "meta":
       return <svg {...common}><rect width="24" height="24" rx="6" fill="#E7F0FF" /><path d="M5 14.5c0-3 1.6-5.8 3.6-5.8 2.6 0 4.6 6.1 7 6.1 1.5 0 2.4-1.4 2.4-3 0-1.9-1-3-2.1-3-2.6 0-4.6 6.1-7.2 6.1C6.6 14.9 5 14.6 5 14.5z" fill="none" stroke="#0866FF" strokeWidth="1.9" strokeLinecap="round" /></svg>;
+    case "google":
+      return <svg {...common}><rect width="24" height="24" rx="6" fill="#fff" /><path d="M20.6 12.2c0-.6-.1-1.2-.2-1.7H12v3.3h4.8a4.1 4.1 0 0 1-1.8 2.7v2.2h2.9c1.7-1.6 2.7-3.9 2.7-6.5z" fill="#4285F4" /><path d="M12 21c2.4 0 4.5-.8 5.9-2.2L15 16.5c-.8.5-1.8.9-3 .9-2.3 0-4.3-1.6-5-3.7H4v2.3A9 9 0 0 0 12 21z" fill="#34A853" /><path d="M7 13.7a5.4 5.4 0 0 1 0-3.4V8H4a9 9 0 0 0 0 8z" fill="#FBBC05" /><path d="M12 6.6c1.3 0 2.5.5 3.4 1.3l2.6-2.6A9 9 0 0 0 4 8l3 2.3c.7-2.1 2.7-3.7 5-3.7z" fill="#EA4335" /></svg>;
     default:
       return <span aria-hidden="true" className="inline-block rounded-md" style={{ width: size, height: size, background: PLATFORM_COLORS[platform] ?? "#B8BDC6" }} />;
   }

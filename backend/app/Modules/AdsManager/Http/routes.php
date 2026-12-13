@@ -3,6 +3,7 @@
 use App\Modules\AdsManager\Http\Controllers\CallLeadController;
 use App\Modules\AdsManager\Http\Controllers\CampaignController;
 use App\Modules\AdsManager\Http\Controllers\ConnectionController;
+use App\Modules\AdsManager\Http\Controllers\GoogleConnectionController;
 use App\Modules\AdsManager\Http\Controllers\LeadWebhookController;
 use App\Modules\AdsManager\Http\Controllers\PerformanceController;
 use App\Modules\AdsManager\Http\Controllers\ProspectController;
@@ -37,6 +38,14 @@ Route::middleware(['auth:sanctum', 'role:Admin|MediaBuyer|Manager|Commercial|Sen
     Route::get('/options', [ConnectionController::class, 'options']);
     Route::post('/lead-forms', [ConnectionController::class, 'createLeadForm']);
     Route::get('/logs', [ConnectionController::class, 'logs']);
+
+    Route::get('/google/connection', [GoogleConnectionController::class, 'status']);
+    Route::get('/google/connection/auth-url', [GoogleConnectionController::class, 'authUrl']);
+    Route::post('/google/connection/callback', [GoogleConnectionController::class, 'callback']);
+    Route::post('/google/connection/refresh', [GoogleConnectionController::class, 'refresh']);
+    Route::put('/google/connection/accounts', [GoogleConnectionController::class, 'accounts']);
+    Route::delete('/google/connection', [GoogleConnectionController::class, 'disconnect']);
+    Route::post('/google/sync', [GoogleConnectionController::class, 'sync']);
 
     Route::get('/dashboard', [PerformanceController::class, 'dashboard']);
     Route::get('/creatives', [PerformanceController::class, 'creatives']);
