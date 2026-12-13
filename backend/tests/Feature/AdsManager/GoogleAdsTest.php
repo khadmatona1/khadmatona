@@ -71,9 +71,16 @@ function connectGoogle($test): void
 }
 
 it('reports not configured without credentials and refuses the login', function () {
-    config(['services.google_ads.developer_token' => null]);
+    config(['services.google_ads.client_secret' => null]);
     $this->actingAs($this->admin)->getJson('/api/v1/ads/google/connection')->assertOk()->assertJsonPath('data.configured', false)->assertJsonPath('data.connected', false);
     $this->getJson('/api/v1/ads/google/connection/auth-url')->assertStatus(409);
+});
+
+it('works without a developer token (access level is on the Cloud project)', function () {
+    config(['services.google_ads.developer_token' => null]);
+    $this->actingAs($this->admin)->getJson('/api/v1/ads/google/connection')->assertOk()->assertJsonPath('data.configured', true);
+    connectGoogle($this);
+    Http::assertSent(fn ($r) => str_contains($r->url(), 'googleads.googleapis.com') && ! $r->hasHeader('developer-token'));
 });
 
 it('connects with Google, finds the account under the manager and syncs campaigns, ads and spend', function () {
