@@ -97,22 +97,6 @@ const nextConfig: NextConfig = {
   // 404 locally since there's no proxy without it. Keeps local dev and the
   // deployed-on-Vercel case behave identically: the browser always talks to
   // its own origin, same-site cookies work the same way in both.
-  // Ad-tracking WhatsApp links: Google Ads only accepts links on the
-  // ad's own domain, so the Google campaign's "WhatsApp" sitelink points
-  // here and we bounce to wa.me with a prefilled message carrying a
-  // "REF: GG" tag - leads from Google/YouTube are then recognisable in
-  // WhatsApp, separate from the Meta and TikTok ads.
-  async redirects() {
-    return [
-      {
-        source: "/wa-google",
-        destination: `https://wa.me/212660628693?text=${encodeURIComponent(
-          "السلام، شفت الإعلان ديالكم فجوجل وبغيت معلومات على العقار 🏠 (REF: GG)",
-        ).replace(/\(/g, "%28").replace(/\)/g, "%29")}`,
-        permanent: false,
-      },
-    ];
-  },
   async rewrites() {
     const backend = process.env.NEXT_PUBLIC_API_URL || "http://localhost";
     return [
