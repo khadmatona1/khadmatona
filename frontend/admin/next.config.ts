@@ -19,7 +19,8 @@ const isDev = process.env.NODE_ENV === "development";
 // conversion/remarketing pings, as listed in Google's CSP guide for the Ads
 // tag. www.google.co.ma covers Moroccan visitors (the ping can use the
 // visitor's country domain; CSP has no wildcard TLD).
-const GOOGLE_ADS_SCRIPT = "https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.google.com";
+const GOOGLE_ADS_SCRIPT =
+  "https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.google.com";
 const GOOGLE_ADS_PING =
   "https://www.google.com https://www.google.co.ma https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com";
 const cspHeader = `

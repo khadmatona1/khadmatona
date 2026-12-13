@@ -10,17 +10,21 @@
  *
  * The tag id and conversion labels are public (they end up in every page's
  * HTML anyway), so they live here with an optional NEXT_PUBLIC_ override,
- * which spares a Docker build argument per value. Leaving the id empty
- * turns the whole thing off.
+ * which spares a Docker build argument per value. Setting
+ * NEXT_PUBLIC_GOOGLE_ADS_ID to an empty string at build time turns it off.
  */
 
-const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID ?? "";
+// Google Ads account KHADMATONA (417-704-5062).
+const GOOGLE_ADS_ID = process.env.NEXT_PUBLIC_GOOGLE_ADS_ID ?? "AW-18632912721";
 
 /** Conversion label per tracker event (the part after the slash in send_to). */
 const CONVERSION_LABELS: Partial<Record<string, string>> = {
-  whatsapp_click: process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL_WHATSAPP ?? "",
-  phone_click: process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL_PHONE ?? "",
-  form_submitted: process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL_FORM ?? "",
+  whatsapp_click:
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL_WHATSAPP ?? "PWoNCLG158sdENHe7rRF", // "Site - Clic WhatsApp"
+  phone_click:
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL_PHONE ?? "pKJxCLS158sdENHe7rRF", // "Click to call"
+  form_submitted:
+    process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL_FORM ?? "GfBOCK6158sdENHe7rRF", // "Site - Formulaire envoye"
 };
 
 type Gtag = (...args: unknown[]) => void;
@@ -41,7 +45,13 @@ export function reportGoogleAdsConversion(eventType: string): void {
   try {
     const id = googleAdsId();
     const label = CONVERSION_LABELS[eventType];
-    if (!id || !label || typeof window === "undefined" || typeof window.gtag !== "function") return;
+    if (
+      !id ||
+      !label ||
+      typeof window === "undefined" ||
+      typeof window.gtag !== "function"
+    )
+      return;
     window.gtag("event", "conversion", { send_to: `${id}/${label}` });
   } catch {
     // Tracking must never break the page.
