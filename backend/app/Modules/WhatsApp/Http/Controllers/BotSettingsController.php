@@ -3,8 +3,13 @@
 namespace App\Modules\WhatsApp\Http\Controllers;
 
 use App\Core\Support\Http\ApiResponse;
+use App\Modules\WhatsApp\Application\Agent\AgentPrompt;
+use App\Modules\WhatsApp\Application\Agent\AiAgent;
+use App\Modules\WhatsApp\Application\Agent\AiBudget;
 use App\Modules\WhatsApp\Application\LeadBot\LeadBot;
 use App\Modules\WhatsApp\Application\LeadBot\LeadBotTexts;
+use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
+use App\Modules\WhatsApp\Domain\Contracts\SpeechToText;
 use App\Modules\WhatsApp\Domain\Models\BotFile;
 use App\Modules\WhatsApp\Domain\Models\BotSettings;
 use Illuminate\Http\JsonResponse;
@@ -38,6 +43,11 @@ class BotSettingsController
             'texts.*' => ['nullable', 'string', 'max:'.LeadBotTexts::MAX_LENGTH],
             'pdf_send' => ['sometimes', 'boolean'],
             'pdf_caption' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'ai_enabled' => ['sometimes', 'boolean'],
+            'ai_model' => ['sometimes', Rule::in(array_keys(AiBudget::MODELS))],
+            'ai_cap_mad' => ['sometimes', 'integer', 'min:0', 'max:5000'],
+            'ai_scope' => ['sometimes', Rule::in(['meta', 'all'])],
+            'ai_instructions' => ['sometimes', 'nullable', 'string', 'max:'.AgentPrompt::MAX_INSTRUCTIONS],
         ]);
 
         $settings = BotSettings::editable();
@@ -111,6 +121,7 @@ class BotSettingsController
     private function payload(BotSettings $settings): array
     {
         $texts = $settings->texts ?? [];
+        $budget = app(AiBudget::class);
 
         return [
             'enabled' => LeadBot::enabled(),
@@ -133,6 +144,19 @@ class BotSettingsController
             ] : null,
             'pdf_send' => (bool) ($settings->pdf_send ?? true),
             'pdf_caption' => $settings->pdf_caption,
+            'ai' => [
+                'enabled' => (bool) $settings->ai_enabled,
+                'configured' => app(AgentBrain::class)->isConfigured(),
+                'voice_configured' => app(SpeechToText::class)->isConfigured(),
+                'model' => app(AiAgent::class)->model(),
+                'models' => collect(AiBudget::MODELS)->map(fn (string $label, string $id) => ['id' => $id, 'label' => $label])->values()->all(),
+                'cap_mad' => $budget->capMad(),
+                'spent_mad' => $budget->spentMad(),
+                'month' => $budget->monthCounts(),
+                'scope' => AiAgent::scope(),
+                'instructions' => $settings->ai_instructions,
+                'max_instructions' => AgentPrompt::MAX_INSTRUCTIONS,
+            ],
         ];
     }
 }

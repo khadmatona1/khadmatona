@@ -98,6 +98,31 @@ return [
             // "always" = greets every new customer; "evening" = only outside office hours.
             'hours' => env('WHATSAPP_LEAD_BOT_HOURS', 'always'),
         ],
+        // The AI agent (App\Modules\WhatsApp\Application\Agent): answers new
+        // leads like a person (Claude), understands voice notes (ElevenLabs
+        // speech-to-text) and photos, sends listing photos and books visits.
+        // PAID per use, so it stops for the month at a hard cap (MAD) set on
+        // the dashboard's "Bot WhatsApp" page, then the free lead bot takes over.
+        'ai_agent' => [
+            'model' => env('WHATSAPP_AI_MODEL', 'claude-opus-5-5'),
+            'monthly_cap_mad' => (int) env('WHATSAPP_AI_MONTHLY_CAP_MAD', 200),
+            'usd_to_mad' => (float) env('WHATSAPP_AI_USD_TO_MAD', 10.0),
+            // Waits this long after a message so several messages in a row get one answer.
+            'debounce_seconds' => (int) env('WHATSAPP_AI_DEBOUNCE_SECONDS', 6),
+            // Estimated speech-to-text price, counted in the monthly cap.
+            'stt_usd_per_minute' => (float) env('WHATSAPP_AI_STT_USD_PER_MINUTE', 0.01),
+        ],
+    ],
+
+    // Claude (the WhatsApp AI agent). Empty = the agent stays off.
+    'anthropic' => [
+        'api_key' => env('ANTHROPIC_API_KEY'),
+    ],
+
+    // ElevenLabs speech-to-text for WhatsApp voice notes. Empty = voice notes go to a human.
+    'elevenlabs' => [
+        'api_key' => env('ELEVENLABS_API_KEY'),
+        'stt_model' => env('ELEVENLABS_STT_MODEL', 'scribe_v3'),
     ],
 
     // Facebook Page + Instagram publishing - see

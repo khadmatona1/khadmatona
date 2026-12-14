@@ -8,10 +8,12 @@ use App\Modules\WhatsApp\Application\Console\SendLeadFollowUps;
 use App\Modules\WhatsApp\Application\Listeners\AttemptAutoReply;
 use App\Modules\WhatsApp\Application\Listeners\NotifyStaffOfInboundMessage;
 use App\Modules\WhatsApp\Application\Listeners\RunLeadBot;
+use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
 use App\Modules\WhatsApp\Domain\Contracts\AutoReplyStrategy;
 use App\Modules\WhatsApp\Domain\Contracts\ConversationRepositoryInterface;
 use App\Modules\WhatsApp\Domain\Contracts\CustomerDirectory;
 use App\Modules\WhatsApp\Domain\Contracts\MessageRepositoryInterface;
+use App\Modules\WhatsApp\Domain\Contracts\SpeechToText;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
 use App\Modules\WhatsApp\Domain\Events\WhatsAppMessageReceived;
 use App\Modules\WhatsApp\Domain\Models\BlacklistedNumber;
@@ -21,7 +23,9 @@ use App\Modules\WhatsApp\Domain\Models\QuickReply;
 use App\Modules\WhatsApp\Domain\Models\WhatsAppNumber;
 use App\Modules\WhatsApp\Http\Middleware\VerifyMetaSignature;
 use App\Modules\WhatsApp\Http\Policies\ConversationPolicy;
+use App\Modules\WhatsApp\Infrastructure\ClaudeAgentBrain;
 use App\Modules\WhatsApp\Infrastructure\DatabaseCustomerDirectory;
+use App\Modules\WhatsApp\Infrastructure\ElevenLabsSpeechToText;
 use App\Modules\WhatsApp\Infrastructure\MetaCloudApiGateway;
 use App\Modules\WhatsApp\Infrastructure\NullAutoReplyStrategy;
 use App\Modules\WhatsApp\Infrastructure\Repositories\EloquentConversationRepository;
@@ -57,6 +61,10 @@ class WhatsAppServiceProvider extends ServiceProvider
 
         // <- the AI seam: swap NullAutoReplyStrategy for a real implementation.
         $this->app->bind(AutoReplyStrategy::class, NullAutoReplyStrategy::class);
+
+        // The lead AI agent (Application\Agent\AiAgent): Claude + voice notes.
+        $this->app->bind(AgentBrain::class, ClaudeAgentBrain::class);
+        $this->app->bind(SpeechToText::class, ElevenLabsSpeechToText::class);
     }
 
     public function boot(Router $router): void
