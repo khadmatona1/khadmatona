@@ -72,6 +72,16 @@ interface WhatsAppGateway
     public function sendDocument(string $toWaId, string $link, string $filename, ?string $caption = null): array;
 
     /**
+     * A voice note (Ogg/Opus) by public HTTPS link, shown with a play button. Only within the 24h window.
+     *
+     * @return array{id: string}
+     *
+     * @throws WhatsAppNotConfiguredException
+     * @throws WhatsAppRequestFailedException
+     */
+    public function sendVoice(string $toWaId, string $link): array;
+
+    /**
      * Reply buttons or a list (Meta's `interactive` object: type, body,
      * action, optional header/footer). Like free text, only within the 24h
      * customer-service window.

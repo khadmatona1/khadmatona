@@ -10,6 +10,7 @@ use App\Modules\WhatsApp\Application\LeadBot\LeadBot;
 use App\Modules\WhatsApp\Application\LeadBot\LeadBotTexts;
 use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
 use App\Modules\WhatsApp\Domain\Contracts\SpeechToText;
+use App\Modules\WhatsApp\Domain\Contracts\TextToSpeech;
 use App\Modules\WhatsApp\Domain\Models\BotFile;
 use App\Modules\WhatsApp\Domain\Models\BotSettings;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +49,8 @@ class BotSettingsController
             'ai_cap_mad' => ['sometimes', 'integer', 'min:0', 'max:5000'],
             'ai_scope' => ['sometimes', Rule::in(['meta', 'all'])],
             'ai_instructions' => ['sometimes', 'nullable', 'string', 'max:'.AgentPrompt::MAX_INSTRUCTIONS],
+            'ai_voice_replies' => ['sometimes', 'boolean'],
+            'ai_voice_id' => ['sometimes', 'nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
         ]);
 
         $settings = BotSettings::editable();
@@ -117,6 +120,20 @@ class BotSettingsController
         ]);
     }
 
+    /** A voice reply of the AI agent, downloaded by WhatsApp (public, the token is the secret). */
+    public function voiceFile(string $token): Response
+    {
+        $file = BotFile::where('token', $token)->first();
+        if (! $file || $token === BotSettings::current()->pdf_token) {
+            throw new NotFoundHttpException;
+        }
+
+        return response((string) $file->content, 200, [
+            'Content-Type' => 'audio/ogg',
+            'Cache-Control' => 'public, max-age=300',
+        ]);
+    }
+
     /** @return array<string, mixed> */
     private function payload(BotSettings $settings): array
     {
@@ -156,6 +173,9 @@ class BotSettingsController
                 'scope' => AiAgent::scope(),
                 'instructions' => $settings->ai_instructions,
                 'max_instructions' => AgentPrompt::MAX_INSTRUCTIONS,
+                'voice_replies' => $settings->ai_voice_replies !== false,
+                'voice_id' => $settings->ai_voice_id ?: config('services.elevenlabs.voice_id'),
+                'voices' => app(TextToSpeech::class)->voices(),
             ],
         ];
     }

@@ -42,6 +42,10 @@ Route::middleware('throttle:whatsapp-webhooks')->group(function () {
 Route::middleware('throttle:60,1')->get('/whatsapp/bot-file/{token}/{name}.pdf', [BotSettingsController::class, 'file'])
     ->where(['token' => '[A-Za-z0-9]{48}', 'name' => '[a-z0-9-]{1,100}'])
     ->name('whatsapp.bot-file');
+// The AI agent's voice replies, same idea.
+Route::middleware('throttle:120,1')->get('/whatsapp/bot-file/{token}/{name}.ogg', [BotSettingsController::class, 'voiceFile'])
+    ->where(['token' => '[A-Za-z0-9]{48}', 'name' => '[a-z0-9-]{1,100}'])
+    ->name('whatsapp.bot-voice');
 
 // Inbox. Admin sees every conversation; a Commercial/SeniorCommercial only
 // those assigned to them (ConversationFilter/ConversationPolicy).

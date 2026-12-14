@@ -74,6 +74,9 @@ export function MessageBubble({ message }: { message: WhatsAppMessage }) {
         {message.outbound_media?.kind === "video" && message.outbound_media.url && (
           <video controls preload="none" poster={message.outbound_media.preview_url ?? undefined} src={message.outbound_media.url} className="mb-1 max-h-72 rounded-md" />
         )}
+        {message.outbound_media?.kind === "audio" && message.outbound_media.url && (
+          <audio controls preload="none" src={message.outbound_media.url} className="mb-1 max-w-full" />
+        )}
         {message.has_media && message.type === "image" && (
           // eslint-disable-next-line @next/next/no-img-element -- authenticated proxy URL, not optimizable by next/image
           <img

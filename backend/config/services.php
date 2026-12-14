@@ -123,6 +123,9 @@ return [
     'elevenlabs' => [
         'api_key' => env('ELEVENLABS_API_KEY'),
         'stt_model' => env('ELEVENLABS_STT_MODEL', 'scribe_v3'),
+        'tts_model' => env('ELEVENLABS_TTS_MODEL', 'eleven_v3'),
+        'tts_format' => env('ELEVENLABS_TTS_FORMAT', 'opus_48000_32'),
+        'voice_id' => env('ELEVENLABS_VOICE_ID'),
     ],
 
     // Facebook Page + Instagram publishing - see
