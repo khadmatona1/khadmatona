@@ -506,7 +506,7 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
                     !on && n === 0 && "opacity-50",
                   )}
                   style={on ? { background: s.soft, borderColor: s.color, color: s.color } : undefined}
-                  title={`Leads venus de ${s.label}`}
+                  title={s.hint}
                 >
                   <LeadSourceLogo source={s.value} size={14} />
                   {s.label}
