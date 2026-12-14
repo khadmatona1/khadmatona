@@ -108,6 +108,11 @@ class RoutingWhatsAppGateway implements WhatsAppGateway
         return $this->target()->sendMedia($toWaId, $kind, $link, $caption);
     }
 
+    public function sendDocument(string $toWaId, string $link, string $filename, ?string $caption = null): array
+    {
+        return $this->target()->sendDocument($toWaId, $link, $filename, $caption);
+    }
+
     public function markRead(string $waMessageId): void
     {
         $this->target()->markRead($waMessageId);

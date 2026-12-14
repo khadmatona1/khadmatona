@@ -130,6 +130,11 @@ class YCloudGateway implements WhatsAppGateway
         return $this->sendMessage($toWaId, ['type' => $type, $type => $media]);
     }
 
+    public function sendDocument(string $toWaId, string $link, string $filename, ?string $caption = null): array
+    {
+        return $this->sendMessage($toWaId, ['type' => 'document', 'document' => array_filter(['link' => $link, 'filename' => $filename, 'caption' => filled($caption) ? $caption : null])]);
+    }
+
     public function markRead(string $waMessageId): void
     {
         // YCloud marks read by its own inbound id, not the wamid we keep:

@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\WhatsApp\Http\Controllers\BotSettingsController;
 use App\Modules\WhatsApp\Http\Controllers\ConversationController;
 use App\Modules\WhatsApp\Http\Controllers\CrmController;
 use App\Modules\WhatsApp\Http\Controllers\CrmExtrasController;
@@ -35,6 +36,12 @@ Route::middleware('throttle:whatsapp-webhooks')->group(function () {
         ->where('token', '[A-Za-z0-9]{32,64}')
         ->name('webhooks.whatsapp.ycloud');
 });
+
+// The lead bot's PDF, downloaded by WhatsApp when the bot sends it: public,
+// the 48-character token is the secret.
+Route::middleware('throttle:60,1')->get('/whatsapp/bot-file/{token}/{name}.pdf', [BotSettingsController::class, 'file'])
+    ->where(['token' => '[A-Za-z0-9]{48}', 'name' => '[a-z0-9-]{1,100}'])
+    ->name('whatsapp.bot-file');
 
 // Inbox. Admin sees every conversation; a Commercial/SeniorCommercial only
 // those assigned to them (ConversationFilter/ConversationPolicy).
@@ -91,5 +98,11 @@ Route::middleware(['auth:sanctum', 'role:Admin'])->prefix('whatsapp')->group(fun
     Route::get('/crm/team', [CrmExtrasController::class, 'team']);
     Route::get('/crm/export', [CrmExtrasController::class, 'export'])->middleware('throttle:10,1');
     Route::get('/blacklist', [CrmExtrasController::class, 'blacklist']);
+
+    // The owner's "Bot WhatsApp" page: on/off, hours, texts, PDF.
+    Route::get('/lead-bot', [BotSettingsController::class, 'show']);
+    Route::put('/lead-bot', [BotSettingsController::class, 'update'])->middleware('throttle:30,1');
+    Route::post('/lead-bot/pdf', [BotSettingsController::class, 'uploadPdf'])->middleware('throttle:10,1');
+    Route::delete('/lead-bot/pdf', [BotSettingsController::class, 'deletePdf']);
     Route::delete('/blacklist/{entry}', [CrmExtrasController::class, 'unblock'])->whereNumber('entry');
 });

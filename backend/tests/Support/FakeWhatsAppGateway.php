@@ -71,6 +71,17 @@ class FakeWhatsAppGateway implements WhatsAppGateway
         return ['id' => 'wamid.FAKE'.++$this->counter];
     }
 
+    /** @var array<int, array{to: string, link: string, filename: string, caption: ?string}> */
+    public array $documents = [];
+
+    public function sendDocument(string $toWaId, string $link, string $filename, ?string $caption = null): array
+    {
+        $this->guard();
+        $this->documents[] = ['to' => $toWaId, 'link' => $link, 'filename' => $filename, 'caption' => $caption];
+
+        return ['id' => 'wamid.FAKE'.++$this->counter];
+    }
+
     public function verifyToken(): ?string
     {
         return 'verify-me';

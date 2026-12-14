@@ -142,6 +142,30 @@ class WhatsAppMessenger
         );
     }
 
+    /**
+     * A file by public link (the bot's PDF) - only within the 24h window.
+     *
+     * @throws WhatsAppNotConfiguredException
+     * @throws ConversationWindowClosedException
+     * @throws WhatsAppRequestFailedException
+     */
+    public function sendDocument(Conversation $conversation, string $link, string $filename, ?string $caption, MessageSenderType $sender): Message
+    {
+        $this->ensureConfigured($conversation);
+
+        if (! $conversation->isWindowOpen()) {
+            throw ConversationWindowClosedException::make();
+        }
+
+        return $this->deliver(
+            $conversation,
+            ['type' => 'document', 'body' => trim('📄 '.$filename."\n".($caption ?? '')), 'payload' => ['link' => $link, 'filename' => $filename]],
+            $sender,
+            null,
+            fn () => $this->gatewayFor($conversation)->sendDocument($conversation->wa_id, $link, $filename, $caption),
+        );
+    }
+
     /** Replies go out from the number the customer wrote to. */
     private function gatewayFor(Conversation $conversation): WhatsAppGateway
     {

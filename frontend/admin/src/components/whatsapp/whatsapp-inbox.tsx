@@ -7,6 +7,7 @@ import {
   Activity,
   Ban,
   BarChart3,
+  Bot,
   Download,
   MoreHorizontal,
   Timer,
@@ -23,6 +24,7 @@ import {
   Users,
   XCircle,
 } from "lucide-react";
+import Link from "next/link";
 import { ContactDetailContent } from "@/components/contacts/contact-detail-content";
 import { LeadDetailContent } from "@/components/leads/lead-detail-content";
 import { ConversationThread } from "@/components/whatsapp/conversation-thread";
@@ -246,6 +248,9 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
                   ))}
                 </select>
               </label>
+              <Link href="/dashboard/whatsapp/bot" className={control}>
+                <Bot className="h-4 w-4 text-text-muted" aria-hidden="true" /> Bot WhatsApp
+              </Link>
               <button type="button" className={control} onClick={openCreativesCrm}>
                 <BarChart3 className="h-4 w-4 text-text-muted" aria-hidden="true" /> Créatives
               </button>

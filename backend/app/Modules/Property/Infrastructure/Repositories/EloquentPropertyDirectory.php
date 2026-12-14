@@ -53,6 +53,48 @@ class EloquentPropertyDirectory implements PropertyDirectory
         ];
     }
 
+    public function matchListings(array $criteria, int $limit = 3): array
+    {
+        $min = $criteria['min_cents'] ?? null;
+        $max = $criteria['max_cents'] ?? null;
+        $types = array_values(array_filter($criteria['types'] ?? []));
+
+        $candidates = Property::query()->with(['city.translations', 'district.translations'])
+            ->where('approval_status', 'approved')->where('status', 'disponible')
+            ->where('transaction_type', $criteria['transaction'])
+            ->when(($criteria['period'] ?? null) !== null, fn ($q) => $q->where('price_period', $criteria['period']))
+            ->when($types !== [], fn ($q) => $q->whereIn('type', $types))
+            ->when($min !== null, fn ($q) => $q->where('price', '>=', $min))
+            ->when($max !== null, fn ($q) => $q->where('price', '<=', $max))
+            ->where('price', '>', 0)
+            ->limit(60)->get();
+
+        $target = $criteria['target_cents'] ?? ($min !== null && $max !== null ? intdiv($min + $max, 2) : ($min ?? $max ?? 0));
+        $district = mb_strtolower(trim((string) ($criteria['district'] ?? '')));
+        $front = rtrim((string) config('app.frontend_url'), '/');
+
+        return $candidates
+            ->map(fn (Property $p) => [
+                'id' => $p->id,
+                'title' => (string) $p->title,
+                'type' => $p->type->value,
+                'transaction_type' => $p->transaction_type,
+                'price_period' => $p->price_period,
+                'city' => $p->city?->translate('name', 'fr'),
+                'district' => $p->district?->translate('name', 'fr'),
+                'price_cents' => (int) $p->price,
+                'surface' => (int) $p->surface,
+                'bedrooms' => (int) $p->bedrooms,
+                'bathrooms' => (int) $p->bathrooms,
+                'url' => $front.'/properties/'.$p->id,
+            ])
+            ->sortBy(fn (array $l) => [
+                $district !== '' && $l['district'] !== null && str_contains(mb_strtolower($l['district']), $district) ? 0 : 1,
+                abs($l['price_cents'] - $target),
+            ])
+            ->take($limit)->values()->all();
+    }
+
     public function financeCards(array $ids): array
     {
         if ($ids === []) {

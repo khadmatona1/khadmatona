@@ -2,6 +2,7 @@
 
 namespace App\Modules\WhatsApp\Application\LeadBot;
 
+use App\Core\Support\Contracts\PropertyDirectory;
 use App\Modules\WhatsApp\Application\WhatsAppMessenger;
 use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Enums\MessageDirection;
@@ -9,6 +10,7 @@ use App\Modules\WhatsApp\Domain\Enums\MessageSenderType;
 use App\Modules\WhatsApp\Domain\Exceptions\ConversationWindowClosedException;
 use App\Modules\WhatsApp\Domain\Exceptions\WhatsAppNotConfiguredException;
 use App\Modules\WhatsApp\Domain\Exceptions\WhatsAppRequestFailedException;
+use App\Modules\WhatsApp\Domain\Models\BotSettings;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
 use App\Modules\WhatsApp\Domain\Models\ConversationNote;
 use App\Modules\WhatsApp\Domain\Models\Message;
@@ -40,16 +42,19 @@ class LeadBot
     private const BURST_MINUTES = 5;
 
     /** Messages a full run can need (questions + thanks + 2 reminders). */
-    private const RUN_BUDGET = 8;
+    private const RUN_BUDGET = 10;
 
     public function __construct(
         private readonly WhatsAppMessenger $messenger,
         private readonly FreeMessageAllowance $allowance,
+        private readonly LeadBotTexts $texts,
+        private readonly PropertyDirectory $properties,
     ) {}
 
+    /** On/off: the dashboard switch when set, else WHATSAPP_LEAD_BOT_ENABLED. */
     public static function enabled(): bool
     {
-        return (bool) config('services.whatsapp.lead_bot.enabled', false);
+        return BotSettings::current()->enabled ?? (bool) config('services.whatsapp.lead_bot.enabled', false);
     }
 
     public function handle(Message $inbound): void
@@ -154,7 +159,7 @@ class LeadBot
             'intent' => $this->pick(LeadBotScript::INTENTS, $replyId, $text, LeadBotScript::INTENT_WORDS),
             'type' => $this->pick(LeadBotScript::TYPES, $replyId, $text, LeadBotScript::TYPE_WORDS),
             'zone' => $this->pick(LeadBotScript::ZONES, $replyId, $text) ?? ($text !== '' ? 'text:'.$text : null),
-            'budget' => $this->pick($this->budgets($answers), $replyId, $text) ?? ($text !== '' ? 'text:'.$text : null),
+            'budget' => $this->pick($this->budgets($answers), $replyId, $text) ?? ($text !== '' ? 'text:'.Str::limit($text, 60, '') : null),
             'zone_text' => $text !== '' ? Str::limit($text, 60, '') : null,
             'name' => $text !== '' ? Str::limit($text, 80, '') : null,
             default => null,
@@ -164,7 +169,7 @@ class LeadBot
         if ($value === null && $step !== 'name' && $this->asksPrice($text)) {
             unset($answers['_retry']);
             $conversation->fill(['bot_answers' => $answers])->save();
-            if ($this->send($conversation, LeadBotScript::PRICE_ASKED, null)) {
+            if ($this->send($conversation, $this->texts->get('price_asked'), null)) {
                 $conversation->fill(['bot_step' => 'name', 'bot_prompted_at' => now()])->save();
             }
 
@@ -179,7 +184,7 @@ class LeadBot
             }
             $answers['_retry'] = $step;
             $conversation->fill(['bot_answers' => $answers])->save();
-            $this->ask($conversation, $step, LeadBotScript::RETRY);
+            $this->ask($conversation, $step, $this->texts->get('retry'));
 
             return;
         }
@@ -204,6 +209,10 @@ class LeadBot
             return;
         }
 
+        if ($step === 'budget') {
+            $this->proposeListings($conversation);
+        }
+
         $this->ask($conversation, $next);
     }
 
@@ -223,12 +232,12 @@ class LeadBot
         $intent = $answers['intent'] ?? 'buy';
 
         [$interactive, $preview] = match ($step) {
-            'intent' => $this->buttons($prefix === '' ? LeadBotScript::WELCOME : $prefix.LeadBotScript::ASK_INTENT, LeadBotScript::INTENTS),
-            'type' => $this->list($prefix.($intent === 'sell' ? LeadBotScript::ASK_TYPE_SELL : LeadBotScript::ASK_TYPE), LeadBotScript::TYPES),
-            'zone' => $this->list($prefix.($intent === 'sell' ? LeadBotScript::ASK_ZONE_SELL : LeadBotScript::ASK_ZONE), LeadBotScript::ZONES),
-            'budget' => $this->list($prefix.($intent === 'rent' ? LeadBotScript::ASK_BUDGET_RENT : LeadBotScript::ASK_BUDGET_BUY), $this->budgets($answers)),
-            'zone_text' => [null, $prefix.LeadBotScript::ASK_ZONE_TEXT],
-            default => [null, $prefix.LeadBotScript::ASK_NAME],
+            'intent' => $this->buttons($prefix === '' ? $this->texts->get('welcome') : $prefix.$this->texts->get('ask_intent'), LeadBotScript::INTENTS),
+            'type' => $this->list($prefix.$this->texts->get($intent === 'sell' ? 'ask_type_sell' : 'ask_type'), LeadBotScript::TYPES),
+            'zone' => $this->list($prefix.$this->texts->get($intent === 'sell' ? 'ask_zone_sell' : 'ask_zone'), LeadBotScript::ZONES),
+            'budget' => $this->list($prefix.$this->texts->get($intent === 'rent' ? 'ask_budget_rent' : 'ask_budget_buy'), $this->budgets($answers)),
+            'zone_text' => [null, $prefix.$this->texts->get('ask_zone_text')],
+            default => [null, $prefix.$this->texts->get('ask_name')],
         };
 
         if (! $this->send($conversation, $preview, $interactive)) {
@@ -246,12 +255,10 @@ class LeadBot
         // "Ahmed 0612345678" -> greet "Ahmed".
         $name = trim(preg_replace('/[+\d][\d\s.\-]{5,}/u', ' ', (string) ($answers['name'] ?? '')) ?? '');
         $name = Str::limit(trim(preg_replace('/\s+/u', ' ', $name) ?? ''), 30, '');
-        $evening = self::outsideOfficeHours();
-        $thanks = $name !== ''
-            ? sprintf($evening ? LeadBotScript::DONE_EVENING : LeadBotScript::DONE, $name)
-            : ($evening ? LeadBotScript::DONE_EVENING_NO_NAME : LeadBotScript::DONE_NO_NAME);
+        $thanks = $this->texts->get(self::outsideOfficeHours() ? 'done_evening' : 'done', $name !== '' ? $name : null);
 
         $this->send($conversation, $thanks, null);
+        $this->sendPdf($conversation);
         $conversation->forceFill(['bot_step' => 'done'])->save();
         $this->writeUp($conversation);
     }
@@ -297,6 +304,9 @@ class LeadBot
             $body .= "{$k}: {$v}\n";
         }
         $body .= 'المصدر: '.(LeadBotScript::SOURCES[$source][0] ?? $source);
+        if (! empty($a['_proposed'])) {
+            $body .= "\nعقارات تصيفطو ليه: ".implode(', ', array_map(fn ($id) => '#'.$id, $a['_proposed']));
+        }
         if ($conversation->bot_step === 'handoff') {
             $body .= "\n(ما كملش الأسئلة)";
         }
@@ -358,7 +368,9 @@ class LeadBot
     /** When the bot greets new customers: all day, or only outside office hours. */
     public static function activeNow(): bool
     {
-        return config('services.whatsapp.lead_bot.hours', 'always') !== 'evening' || self::outsideOfficeHours();
+        $hours = BotSettings::current()->hours ?? config('services.whatsapp.lead_bot.hours', 'always');
+
+        return $hours !== 'evening' || self::outsideOfficeHours();
     }
 
     private function detectSource(string $body, bool $referral): string
@@ -415,6 +427,146 @@ class LeadBot
         }
 
         return count($hits) === 1 ? array_key_first($hits) : null;
+    }
+
+    /** Up to 3 published listings matching the answers, in one message with their links (skipped when none). */
+    private function proposeListings(Conversation $conversation): void
+    {
+        $a = $conversation->bot_answers ?? [];
+        $intent = $a['intent'] ?? null;
+        if (! in_array($intent, ['buy', 'rent'], true) || ! $this->allowance->allows($conversation)) {
+            return;
+        }
+
+        $range = $this->budgetRange($a);
+        $zone = $a['zone'] ?? null;
+        $district = $zone === null ? null : (str_starts_with($zone, 'text:') ? substr($zone, 5) : (LeadBotScript::ZONES[$zone][1] ?? null));
+
+        try {
+            $listings = $this->properties->matchListings([
+                'transaction' => $intent === 'rent' ? 'rent' : 'sale',
+                'period' => $range['period'] ?? null,
+                'types' => LeadBotScript::SITE_TYPES[$a['type'] ?? ''] ?? [],
+                'min_cents' => isset($range['min']) ? $range['min'] * 100 : null,
+                'max_cents' => isset($range['max']) ? $range['max'] * 100 : null,
+                'target_cents' => isset($range['target']) ? $range['target'] * 100 : null,
+                'district' => $district,
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('whatsapp.lead_bot.match_failed', ['conversation_id' => $conversation->id, 'error' => $e->getMessage()]);
+
+            return;
+        }
+
+        if ($listings === []) {
+            return;
+        }
+
+        $blocks = array_map(fn (array $l) => $this->listingText($l), $listings);
+        $body = trim($this->texts->get('matches_intro')."\n\n".implode("\n\n", $blocks)."\n\n".$this->texts->get('matches_outro'));
+        if ($this->send($conversation, Str::limit($body, 4000, ''), null)) {
+            $a['_proposed'] = array_column($listings, 'id');
+            $conversation->forceFill(['bot_answers' => $a])->save();
+        }
+    }
+
+    /** @param  array<string, mixed>  $l */
+    private function listingText(array $l): string
+    {
+        $price = number_format(((int) $l['price_cents']) / 100, 0, ',', '.').' درهم';
+        $price .= match ($l['price_period'] ?? null) {
+            'night' => ' / الليلة',
+            'month' => ' / الشهر',
+            default => '',
+        };
+        $facts = array_filter([
+            ($l['surface'] ?? 0) ? $l['surface'].' m²' : null,
+            ($l['bedrooms'] ?? 0) ? $l['bedrooms'].' بيوت' : null,
+        ]);
+
+        return implode("\n", array_filter([
+            '🏠 '.$l['title'],
+            filled($l['district'] ?? null) ? '📍 '.$l['district'] : null,
+            '💰 '.$price.($facts ? ' · '.implode(' · ', $facts) : ''),
+            '👉 '.$l['url'],
+        ]));
+    }
+
+    /**
+     * The DH range to search with: a tapped choice's range, or a typed budget
+     * (buy: budget to budget + 10 مليون; rent: ±20%).
+     *
+     * @return array{period?: ?string, min?: ?int, max?: ?int, target?: ?int}
+     */
+    private function budgetRange(array $answers): array
+    {
+        $budget = (string) ($answers['budget'] ?? '');
+        if (isset(LeadBotScript::BUDGET_RANGES[$budget])) {
+            [$period, $min, $max] = LeadBotScript::BUDGET_RANGES[$budget];
+
+            return ['period' => $period, 'min' => $min, 'max' => $max];
+        }
+
+        return str_starts_with($budget, 'text:') ? ($this->parseBudget(substr($budget, 5), $answers['intent'] ?? 'buy') ?? []) : [];
+    }
+
+    /**
+     * "50 مليون", "1.2 مليار", "800000", "700 درهم الليلة", "5000 فالشهر"...
+     * Moroccan usage: مليون = 10,000 DH, مليار = 10,000,000 DH.
+     *
+     * @return array{period: ?string, min: int, max: int, target: int}|null
+     */
+    public function parseBudget(string $text, string $intent): ?array
+    {
+        $t = mb_strtolower(strtr($text, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9', '٫' => '.', '،' => ',']));
+        if (! preg_match('/\d+(?:[ .,]\d{3})*(?:[.,]\d+)?/u', $t, $m)) {
+            return null;
+        }
+        $raw = $m[0];
+        // "500 000" / "500.000" = thousands; "1.5" / "1,5" = decimal.
+        $n = preg_match('/^\d{1,3}([ .,]\d{3})+$/', $raw) ? (float) preg_replace('/\D/', '', $raw) : (float) str_replace(',', '.', $raw);
+        if ($n <= 0) {
+            return null;
+        }
+
+        if ($intent === 'rent') {
+            $night = preg_match('/ليل|nuit|night/u', $t) === 1 || (preg_match('/شهر|mois|month/u', $t) !== 1 && $n <= 2500);
+            $dh = (int) round($n);
+
+            return ['period' => $night ? 'night' : 'month', 'min' => (int) round($dh * 0.8), 'max' => (int) round($dh * 1.2), 'target' => $dh];
+        }
+
+        $dh = match (true) {
+            preg_match('/مليار|milliard/u', $t) === 1 => $n * 10_000_000,
+            preg_match('/(مليون|million).*(درهم|dh|mad)/u', $t) === 1 => $n * 1_000_000,
+            preg_match('/مليون|million|\bm\b/u', $t) === 1 => $n * 10_000,
+            $n >= 10_000 => $n,
+            default => $n * 10_000, // "50" alone = 50 مليون
+        };
+        $dh = (int) round($dh);
+
+        return ['period' => null, 'min' => $dh, 'max' => $dh + 100_000, 'target' => $dh + 50_000];
+    }
+
+    /** The owner's PDF (catalogue...) after the thank-you, if set and switched on. */
+    private function sendPdf(Conversation $conversation): void
+    {
+        $settings = BotSettings::current();
+        if (! $settings->hasPdf() || ! $settings->pdf_send || ! $this->allowance->allows($conversation)) {
+            return;
+        }
+
+        try {
+            $this->messenger->sendDocument(
+                $conversation,
+                (string) $settings->pdfUrl(),
+                (string) $settings->pdf_name,
+                filled($settings->pdf_caption) ? (string) $settings->pdf_caption : null,
+                MessageSenderType::Ai,
+            );
+        } catch (WhatsAppNotConfiguredException|ConversationWindowClosedException|WhatsAppRequestFailedException $e) {
+            Log::warning('whatsapp.lead_bot.pdf_failed', ['conversation_id' => $conversation->id, 'reason' => $e->getMessage()]);
+        }
     }
 
     private function normalize(string $s): string
