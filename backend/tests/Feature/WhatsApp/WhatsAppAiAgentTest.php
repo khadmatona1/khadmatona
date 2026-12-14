@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use App\Modules\Property\Domain\Models\Property;
+use App\Modules\WhatsApp\Application\Agent\AiAgent;
 use App\Modules\WhatsApp\Application\InboundWebhookProcessor;
 use App\Modules\WhatsApp\Application\WhatsAppMessenger;
 use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
@@ -245,4 +246,23 @@ test('ElevenLabs transcription: sends the voice note, reads the text and its len
     Http::assertSent(fn ($request) => $request->url() === 'https://api.elevenlabs.io/v1/speech-to-text'
         && $request->hasHeader('xi-api-key', 'xi-test')
         && collect($request->data())->contains(fn ($part) => ($part['name'] ?? null) === 'model_id' && $part['contents'] === 'scribe_v3'));
+});
+
+test('started by hand on an old chat, old staff messages do not stop the agent', function () {
+    BotSettings::editable()->fill(['ai_enabled' => false])->save();
+    ($this->text)('salam', '212600000009', false);
+    $c = Conversation::where('wa_id', '212600000009')->first();
+    app(WhatsAppMessenger::class)->sendText($c, 'Bonjour, Loubna de Khadmatona', MessageSenderType::Agent, $this->admin);
+    $this->travel(1)->minutes();
+    $c->forceFill(['bot_step' => 'off'])->save();
+
+    BotSettings::editable()->fill(['ai_enabled' => true, 'ai_scope' => 'all'])->save();
+    ($this->text)('بغيت شقة فجليز', '212600000009', false);
+    $c->refresh();
+    $this->brain->then('مرحبا بيك! شحال الميزانية ديالك؟');
+    app(AiAgent::class)->start($c, $c->messages()->latest('id')->first());
+
+    expect($c->fresh()->bot_step)->toBe('ai')
+        ->and($this->brain->calls)->toHaveCount(1)
+        ->and(end($this->fake->texts)['body'])->toBe('مرحبا بيك! شحال الميزانية ديالك؟');
 });
