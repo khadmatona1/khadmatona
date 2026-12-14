@@ -5,6 +5,7 @@ namespace App\Modules\WhatsApp\Http\Filters;
 use App\Core\Support\QueryFilters\BaseQueryFilter;
 use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
+use App\Modules\WhatsApp\Domain\Support\LeadSource;
 use Illuminate\Database\Eloquent\Builder;
 use Spatie\QueryBuilder\AllowedFilter;
 
@@ -42,6 +43,11 @@ class ConversationFilter extends BaseQueryFilter
                 foreach ((array) $value as $tag) {
                     $query->whereJsonContains('tags', (string) $tag);
                 }
+            }),
+            AllowedFilter::callback('lead_source', function ($query, $value) {
+                $values = array_values(array_intersect((array) $value, LeadSource::SOURCES));
+                $query->where(fn ($q) => $q->whereIn('lead_source', $values === [] ? ['-'] : $values)
+                    ->when(in_array('direct', $values, true), fn ($q) => $q->orWhereNull('lead_source')));
             }),
             AllowedFilter::callback('unread', function ($query, $value) {
                 if (filter_var($value, FILTER_VALIDATE_BOOLEAN)) {

@@ -11,6 +11,7 @@ use App\Modules\WhatsApp\Domain\Enums\MessageStatus;
 use App\Modules\WhatsApp\Domain\Events\WhatsAppMessageReceived;
 use App\Modules\WhatsApp\Domain\Models\BlacklistedNumber;
 use App\Modules\WhatsApp\Domain\Models\Message;
+use App\Modules\WhatsApp\Domain\Support\LeadSource;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -122,8 +123,14 @@ class InboundWebhookProcessor
             return; // lost a race with a concurrent delivery of the same message
         }
 
+        // Where the lead came from: set on the first message, and upgraded
+        // from "direct" when a later message comes from an ad or a tracked link.
+        $source = LeadSource::detect($body, is_array($payload['referral'] ?? null) ? $payload['referral'] : null);
+        $sourceUpdate = ($conversation->lead_source === null || ($conversation->lead_source === 'direct' && $source !== 'direct'))
+            ? ['lead_source' => $source] : [];
+
         // Keep the newest timestamps if messages arrive out of order.
-        $this->conversations->update($conversation, [
+        $this->conversations->update($conversation, $sourceUpdate + [
             'last_message_at' => $conversation->last_message_at?->gt($occurredAt) ? $conversation->last_message_at : $occurredAt,
             'last_inbound_at' => $conversation->last_inbound_at?->gt($occurredAt) ? $conversation->last_inbound_at : $occurredAt,
             'last_message_preview' => Str::limit($body ?: "[{$type}]", 100),

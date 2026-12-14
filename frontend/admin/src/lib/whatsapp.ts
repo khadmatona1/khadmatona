@@ -2,6 +2,7 @@ import { api } from "@/lib/api";
 import type { Pagination } from "@/types/property";
 import type {
   CrmStatus,
+  LeadSource,
   MediaItem,
   QuickReply,
   RemindMode,
@@ -34,6 +35,7 @@ export interface ListConversationsParams {
   crmStatus?: CrmStatus | CrmStatus[];
   assignedUserId?: number | string;
   tag?: string;
+  leadSource?: string;
 }
 
 export async function listConversations(
@@ -49,6 +51,7 @@ export async function listConversations(
   }
   if (params.assignedUserId) query.set("filter[assigned_user_id]", String(params.assignedUserId));
   if (params.tag) query.set("filter[tag]", params.tag);
+  if (params.leadSource) query.set("filter[lead_source]", params.leadSource);
 
   const envelope = await api.getWithMeta<WhatsAppConversation[]>(`${BASE}/conversations?${query.toString()}`);
 
@@ -112,7 +115,7 @@ export function markConversationRead(id: number): Promise<WhatsAppConversation> 
 /** Admin only. */
 export function updateConversation(
   id: number,
-  patch: { assigned_user_id?: number | null; lead_id?: number | null; contact_id?: number | null; ai_enabled?: boolean },
+  patch: { assigned_user_id?: number | null; lead_id?: number | null; contact_id?: number | null; ai_enabled?: boolean; lead_source?: LeadSource },
 ): Promise<WhatsAppConversation> {
   return api.patch<WhatsAppConversation>(`${BASE}/conversations/${id}`, patch);
 }
@@ -128,7 +131,9 @@ export function whatsappMediaUrl(messageId: number): string {
 
 /* ------------------------------------------------------------------ CRM */
 
-export function getCrmCounts(assignedUserId?: number | string): Promise<{ counts: Record<CrmStatus, number> }> {
+export function getCrmCounts(
+  assignedUserId?: number | string,
+): Promise<{ counts: Record<CrmStatus, number>; sources?: Partial<Record<LeadSource, number>> }> {
   return api.get(`${BASE}/crm/counts${assignedUserId ? `?assigned_user_id=${assignedUserId}` : ""}`);
 }
 

@@ -34,6 +34,7 @@ class CrmController
 
         return ApiResponse::success([
             'counts' => $this->crm->counts($user, $agent),
+            'sources' => $this->crm->sourceCounts($user, $agent),
             'statuses' => array_map(fn (CrmStatus $s) => ['value' => $s->value, 'label' => $s->label()], CrmStatus::cases()),
         ]);
     }

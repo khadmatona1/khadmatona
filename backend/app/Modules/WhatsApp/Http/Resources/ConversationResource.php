@@ -44,6 +44,7 @@ class ConversationResource extends JsonResource
             'remind_at' => $this->remind_at,
             'callback_note' => $this->callback_note,
             'tags' => array_values($this->tags ?? []),
+            'lead_source' => $this->lead_source ?? 'direct',
             'property_id' => $this->property_id,
             'property_title' => $this->property_id ? (app(PropertyDirectory::class)->titles([$this->property_id])[$this->property_id] ?? null) : null,
             'blocked_at' => $this->blocked_at,

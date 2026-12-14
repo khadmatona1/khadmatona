@@ -15,6 +15,7 @@ use App\Modules\WhatsApp\Domain\Models\BotSettings;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
 use App\Modules\WhatsApp\Domain\Models\ConversationNote;
 use App\Modules\WhatsApp\Domain\Models\Message;
+use App\Modules\WhatsApp\Domain\Support\LeadSource;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -391,21 +392,7 @@ class LeadBot
 
     private function detectSource(string $body, bool $referral): string
     {
-        if ($referral) {
-            return 'meta';
-        }
-
-        if (preg_match('/REF\s*:\s*([A-Z]+)/i', $body, $m)) {
-            return match (strtoupper($m[1])) {
-                'GG', 'GOOGLE' => 'google',
-                'SITE', 'WEB' => 'site',
-                'TT', 'TIKTOK' => 'tiktok',
-                'META', 'FB', 'IG' => 'meta',
-                default => 'direct',
-            };
-        }
-
-        return 'direct';
+        return LeadSource::detect($body, $referral ? ['ad' => true] : null);
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Events\ConversationCrmStatusChanged;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
 use App\Modules\WhatsApp\Domain\Models\WhatsAppNumber;
+use App\Modules\WhatsApp\Domain\Support\LeadSource;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -91,6 +92,20 @@ class CrmService
             ->selectRaw('crm_status, COUNT(*) as n')->groupBy('crm_status')->pluck('n', 'crm_status');
 
         return collect(CrmStatus::values())->mapWithKeys(fn (string $s) => [$s => (int) ($rows[$s] ?? 0)])->all();
+    }
+
+    /**
+     * Conversations per lead source (meta, google, tiktok, site, direct).
+     *
+     * @return array<string, int>
+     */
+    public function sourceCounts(?User $user, ?int $assignedUserId = null): array
+    {
+        $rows = Conversation::query()->visibleTo($user)->whereNull('blocked_at')
+            ->when($assignedUserId, fn (Builder $q) => $q->where('assigned_user_id', $assignedUserId))
+            ->selectRaw("COALESCE(lead_source, 'direct') as source, COUNT(*) as n")->groupBy('source')->pluck('n', 'source');
+
+        return collect(LeadSource::SOURCES)->mapWithKeys(fn (string $s) => [$s => (int) ($rows[$s] ?? 0)])->all();
     }
 
     /** Sends every callback reminder that is due. @return int how many */
