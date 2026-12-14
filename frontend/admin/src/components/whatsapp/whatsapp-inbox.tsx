@@ -27,6 +27,7 @@ import {
 import Link from "next/link";
 import { ContactDetailContent } from "@/components/contacts/contact-detail-content";
 import { LeadDetailContent } from "@/components/leads/lead-detail-content";
+import { LEAD_SOURCES, LeadSourceBadge, LeadSourceLogo, leadSource } from "@/components/crm/lead-source";
 import { ConversationThread } from "@/components/whatsapp/conversation-thread";
 import { StartConversationContent } from "@/components/whatsapp/start-conversation-content";
 import { modal } from "@/lib/modal";
@@ -35,7 +36,7 @@ import { CRM_STATUSES, WA_GREEN, avatarColor, crmStatus, dateTimeFormatter, init
 import { useAuth } from "@/lib/auth-context";
 import { listUsers } from "@/lib/users";
 import { openBlacklist, openCreativesCrm, openNumbersManager, openTeamStats } from "@/components/crm/admin-tools";
-import type { CrmStatus, WhatsAppConversation, WhatsAppStatus } from "@/types/whatsapp";
+import type { CrmStatus, LeadSource, WhatsAppConversation, WhatsAppStatus } from "@/types/whatsapp";
 import type { User } from "@/types/api";
 
 const POLL_INTERVAL_MS = 10_000;
@@ -97,6 +98,9 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [tag, setTag] = useState("");
   const [tags, setTags] = useState<{ tag: string; count: number }[]>([]);
+  // Separate the leads by where they came from (Meta ads, Google, TikTok, site, direct).
+  const [source, setSource] = useState<LeadSource | "">("");
+  const [sourceCounts, setSourceCounts] = useState<Partial<Record<LeadSource, number>>>({});
   const [menu, setMenu] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -130,12 +134,14 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
             crmStatus: tab === "all" ? undefined : tab,
             assignedUserId: agentId || undefined,
             tag: tag || undefined,
+            leadSource: source || undefined,
           }),
           getCrmCounts(agentId || undefined).catch(() => null),
           listCrmTags().catch(() => null),
         ]);
         if (cancelled) return;
         if (crmCounts) setCounts(crmCounts.counts);
+        if (crmCounts?.sources) setSourceCounts(crmCounts.sources);
         if (tagList) setTags(tagList);
         setConversations(result.conversations);
         setNow(Date.now());
@@ -158,7 +164,7 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
       cancelled = true;
       clearInterval(interval);
     };
-  }, [perPage, search, unreadOnly, tab, agentId, tag]);
+  }, [perPage, search, unreadOnly, tab, agentId, tag, source]);
 
   useEffect(() => {
     if (!isAdmin) return;
@@ -468,6 +474,48 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
             </div>
           </div>
 
+          <div className="flex flex-wrap gap-1.5 px-4 pb-3" role="group" aria-label="Filtrer par source">
+            <button
+              type="button"
+              onClick={() => {
+                setSource("");
+                setSelectedId(null);
+              }}
+              className={clsx(
+                "inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold",
+                source === "" ? "border-[#1A1D23] bg-[#1A1D23] text-white" : "border-border text-text-muted",
+              )}
+            >
+              Toutes sources
+            </button>
+            {LEAD_SOURCES.map((s) => {
+              const n = sourceCounts[s.value] ?? 0;
+              const on = source === s.value;
+              return (
+                <button
+                  key={s.value}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    setSource(on ? "" : s.value);
+                    setSelectedId(null);
+                  }}
+                  className={clsx(
+                    "inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold",
+                    !on && "border-border text-text-muted",
+                    !on && n === 0 && "opacity-50",
+                  )}
+                  style={on ? { background: s.soft, borderColor: s.color, color: s.color } : undefined}
+                  title={`Leads venus de ${s.label}`}
+                >
+                  <LeadSourceLogo source={s.value} size={14} />
+                  {s.label}
+                  <span className="text-[0.65rem] font-semibold opacity-80">{n}</span>
+                </button>
+              );
+            })}
+          </div>
+
           <div className="min-h-0 flex-1 overflow-y-auto border-t border-border">
             {isLoading ? (
               <p className="p-4 text-sm text-text-muted">{t("loading")}</p>
@@ -477,7 +525,7 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
               <div className="p-6 text-center">
                 <p className="font-semibold text-text">{t("noConversationsTitle")}</p>
                 <p className="mt-1 text-sm text-text-muted">
-                  {search || unreadOnly || tag || tab !== "all" ? t("noConversationsSearch") : t("noConversations")}
+                  {search || unreadOnly || tag || source || tab !== "all" ? t("noConversationsSearch") : t("noConversations")}
                 </p>
               </div>
             ) : (
@@ -501,10 +549,16 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
                         )}
                       >
                         <span
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+                          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold"
                           style={{ background: color.bg, color: color.fg }}
                         >
                           {initials(name) || "#"}
+                          <span
+                            className="absolute -bottom-0.5 -end-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-white shadow ring-1 ring-black/5"
+                            title={`Source : ${leadSource(conversation.lead_source).label}`}
+                          >
+                            <LeadSourceLogo source={conversation.lead_source} size={13} />
+                          </span>
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
@@ -532,6 +586,7 @@ export function WhatsAppInbox({ title, subtitle }: { title: string; subtitle: st
                             )}
                           </span>
                           <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                            <LeadSourceBadge source={conversation.lead_source} compact />
                             {tab === "all" && (
                               <span className="rounded-full px-2 py-0.5 text-[0.62rem] font-bold" style={{ background: s.soft, color: s.color }}>
                                 {s.short}

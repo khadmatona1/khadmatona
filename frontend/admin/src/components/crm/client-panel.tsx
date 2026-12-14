@@ -9,9 +9,10 @@ import { ApiError } from "@/lib/api";
 import { WA_GREEN, avatarColor, crmStatus, dateTimeFormatter, initials } from "@/lib/crm";
 import { modal } from "@/lib/modal";
 import { listUsers } from "@/lib/users";
+import { LEAD_SOURCES, LeadSourceBadge } from "@/components/crm/lead-source";
 import { addNote, blockConversation, deleteNote, listNotes, sendPropertyCard, updateConversation, updateConversationDetails } from "@/lib/whatsapp";
 import type { User } from "@/types/api";
-import type { ConversationNote, WhatsAppConversation, WhatsAppMessage } from "@/types/whatsapp";
+import type { ConversationNote, LeadSource, WhatsAppConversation, WhatsAppMessage } from "@/types/whatsapp";
 
 const TAG_SUGGESTIONS = ["Achat", "Location", "Location courte durée", "Appartement", "Villa", "Riad", "Terrain", "Budget < 1 M", "Budget 1–3 M", "Budget > 3 M", "Guéliz", "Hivernage", "Palmeraie", "Targa", "Route de l’Ourika"];
 
@@ -188,6 +189,7 @@ export function ClientPanel({
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
+          <LeadSourceBadge source={conversation.lead_source} />
           <span className="rounded-full px-2.5 py-1 text-xs font-bold" style={{ background: status.soft, color: status.color }}>
             {status.label}
           </span>
@@ -230,6 +232,24 @@ export function ClientPanel({
             </span>
           )}
         </div>
+        {isAdmin && (
+          <div className={row}>
+            <span className={rowLabel}>Source</span>
+            <select
+              aria-label="Source du lead"
+              value={conversation.lead_source ?? "direct"}
+              disabled={saving}
+              onChange={(e) => save({ lead_source: e.target.value as LeadSource })}
+              className="min-h-[42px] w-full rounded-xl border border-border bg-surface px-3 text-sm font-semibold text-text outline-none"
+            >
+              {LEAD_SOURCES.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         {isAdmin && aiAvailable && (
           <label className="flex items-center gap-2 text-sm font-semibold text-text">
             <input

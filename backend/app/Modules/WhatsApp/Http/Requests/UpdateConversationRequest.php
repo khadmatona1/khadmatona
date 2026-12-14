@@ -2,6 +2,7 @@
 
 namespace App\Modules\WhatsApp\Http\Requests;
 
+use App\Modules\WhatsApp\Domain\Support\LeadSource;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -26,6 +27,8 @@ class UpdateConversationRequest extends FormRequest
             'lead_id' => ['sometimes', 'nullable', 'integer', 'exists:leads,id'],
             'contact_id' => ['sometimes', 'nullable', 'integer', 'exists:contacts,id'],
             'ai_enabled' => ['sometimes', 'boolean'],
+            // Admin correction of where the lead came from.
+            'lead_source' => ['sometimes', 'string', 'in:'.implode(',', LeadSource::SOURCES)],
         ];
     }
 }
