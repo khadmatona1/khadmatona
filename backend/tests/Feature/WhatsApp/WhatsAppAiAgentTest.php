@@ -3,6 +3,7 @@
 use App\Models\User;
 use App\Modules\Property\Domain\Models\Property;
 use App\Modules\WhatsApp\Application\Agent\AiAgent;
+use App\Modules\WhatsApp\Application\Agent\SpokenDarija;
 use App\Modules\WhatsApp\Application\InboundWebhookProcessor;
 use App\Modules\WhatsApp\Application\WhatsAppMessenger;
 use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
@@ -331,4 +332,15 @@ test('ElevenLabs voice: asks for Ogg/Opus in the chosen voice, and lists the voi
 
     Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://api.elevenlabs.io/v1/text-to-speech/abc123?output_format=opus_48000_32')
         && $r['text'] === 'مرحبا بيك' && $r['model_id'] === 'eleven_v3' && $r->hasHeader('xi-api-key', 'xi-test'));
+});
+
+test('the voice says الكرا and الشرا the Moroccan way, whole words only', function () {
+    expect(SpokenDarija::forVoice('بغيتي للكرا ولا للشرا؟ الكرا بالشهر، كرا مزيان. شراب كراتي'))
+        ->toBe('بغيتي للكْراء ولا للشّراء؟ الكْراء بالشهر، كْراء مزيان. شراب كراتي');
+
+    BotSettings::editable()->fill(['ai_voice_id' => 'voiceBadr'])->save();
+    $this->brain->then('واش بغيتي للكرا؟');
+    ($this->receive)(['type' => 'audio', 'audio' => ['id' => 'media-1', 'mime_type' => 'audio/ogg', 'voice' => true]]);
+    expect($this->voice->spoken[0]['text'])->toBe('واش بغيتي للكْراء؟')
+        ->and(($this->conversation)()->messages()->latest('id')->first()->body)->toBe('واش بغيتي للكرا؟');
 });
