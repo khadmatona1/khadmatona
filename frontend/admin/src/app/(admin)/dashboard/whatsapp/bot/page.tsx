@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
-import { ArrowLeft, Bot, FileText, RotateCcw, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, Bot, FileText, RotateCcw, Sparkles, Trash2, Upload } from "lucide-react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,6 +29,7 @@ export default function LeadBotPage() {
   const [settings, setSettings] = useState<LeadBotSettings | null>(null);
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [caption, setCaption] = useState("");
+  const [ai, setAi] = useState({ model: "", cap: "200", scope: "meta" as "meta" | "all", instructions: "" });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -39,6 +40,7 @@ export default function LeadBotPage() {
     setSettings(s);
     setTexts(Object.fromEntries(s.texts.map((t) => [t.key, t.value])));
     setCaption(s.pdf_caption ?? "");
+    setAi({ model: s.ai.model, cap: String(s.ai.cap_mad), scope: s.ai.scope, instructions: s.ai.instructions ?? "" });
   };
 
   useEffect(() => {
@@ -68,6 +70,21 @@ export default function LeadBotPage() {
 
   const dirty = settings.texts.some((t) => (texts[t.key] ?? "") !== t.value) || caption !== (settings.pdf_caption ?? "");
 
+  const aiDirty =
+    ai.model !== settings.ai.model ||
+    ai.cap !== String(settings.ai.cap_mad) ||
+    ai.scope !== settings.ai.scope ||
+    ai.instructions !== (settings.ai.instructions ?? "");
+  const spentPct = settings.ai.cap_mad > 0 ? Math.min(100, (settings.ai.spent_mad / settings.ai.cap_mad) * 100) : 100;
+
+  const saveAi = async () => {
+    const cap = Math.max(0, Math.min(5000, Math.round(Number(ai.cap) || 0)));
+    await run(
+      () => updateLeadBot({ ai_model: ai.model, ai_cap_mad: cap, ai_scope: ai.scope, ai_instructions: ai.instructions.trim() === "" ? null : ai.instructions }),
+      "Réglages de l’agent IA enregistrés.",
+    );
+  };
+
   const saveTexts = async () => {
     setSaving(true);
     await run(() => updateLeadBot({ texts, pdf_caption: caption.trim() === "" ? null : caption }), "Les messages sont enregistrés. Le bot les utilise dès maintenant.");
@@ -95,7 +112,7 @@ export default function LeadBotPage() {
           </span>
           <div>
             <h1 className="font-display text-2xl font-bold text-text sm:text-3xl">Bot WhatsApp</h1>
-            <p className="text-sm text-text-muted">Les réponses automatiques envoyées aux nouveaux clients (gratuit).</p>
+            <p className="text-sm text-text-muted">Les réponses automatiques envoyées aux nouveaux clients.</p>
           </div>
         </div>
         <Link href="/dashboard/whatsapp" className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold-primary hover:underline">
@@ -146,6 +163,117 @@ export default function LeadBotPage() {
           Après le budget, le bot cherche automatiquement les biens publiés sur le site (achat : budget à budget + 10 millions de centimes ;
           location : prix proche, à la nuit ou au mois) et envoie jusqu’à 3 liens.
         </p>
+      </Card>
+
+      <Card className="flex flex-col gap-4">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EDE9FE] text-[#6D28D9]">
+              <Sparkles className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-lg font-bold text-text">Agent IA (payant, plafonné)</h2>
+              <p className="text-sm text-text-muted">
+                Répond comme une personne, comprend les vocaux et les photos, envoie les photos des biens et prend les rendez-vous de visite ou d’appel.
+                Arrivé au plafond du mois, le bot gratuit reprend automatiquement.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-label="Agent IA activé"
+            aria-checked={settings.ai.enabled}
+            disabled={!settings.ai.configured && !settings.ai.enabled}
+            onClick={() => run(() => updateLeadBot({ ai_enabled: !settings.ai.enabled }), settings.ai.enabled ? "Agent IA éteint." : "Agent IA allumé.")}
+            className={clsx(
+              "relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-40",
+              settings.ai.enabled ? "bg-[#7C3AED]" : "bg-border-strong",
+            )}
+          >
+            <span className={clsx("absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all", settings.ai.enabled ? "start-6" : "start-1")} />
+          </button>
+        </div>
+
+        {!settings.ai.configured && (
+          <Alert tone="warning">L’agent n’est pas encore connecté à Claude (clé API manquante). Il reste éteint tant que la clé n’est pas ajoutée.</Alert>
+        )}
+        {settings.ai.configured && !settings.ai.voice_configured && (
+          <Alert tone="info">Vocaux : la clé ElevenLabs n’est pas ajoutée, l’agent demandera au client d’écrire.</Alert>
+        )}
+
+        <div className="flex flex-col gap-1.5">
+          <div className="flex justify-between text-sm">
+            <span className="font-semibold text-text">Dépense ce mois</span>
+            <span className="text-text-muted">
+              {settings.ai.spent_mad.toFixed(2)} DH / {settings.ai.cap_mad} DH
+            </span>
+          </div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-surface-muted">
+            <div className={clsx("h-full rounded-full", spentPct >= 90 ? "bg-error" : "bg-[#7C3AED]")} style={{ width: `${spentPct}%` }} />
+          </div>
+          <p className="text-xs text-text-muted">
+            {settings.ai.month.replies} appels à l’IA · {settings.ai.month.voice_notes} vocaux transcrits. Estimation ; les messages WhatsApp restent gratuits (l’agent s’arrête avant).
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Plafond par mois (DH)"
+            type="number"
+            min={0}
+            max={5000}
+            value={ai.cap}
+            onChange={(e) => setAi((v) => ({ ...v, cap: e.target.value }))}
+          />
+          <label className="flex flex-col gap-2">
+            <span className="text-sm font-bold text-text">Modèle</span>
+            <select
+              value={ai.model}
+              onChange={(e) => setAi((v) => ({ ...v, model: e.target.value }))}
+              className="w-full rounded-sm border-[1.5px] border-border-strong bg-surface px-3.5 py-2.5 text-[0.95rem] text-text"
+            >
+              {settings.ai.models.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+            <span className="text-[0.76rem] text-text-muted">
+              Opus : réponses les plus naturelles (environ 0,20 à 0,30 DH par réponse, soit ~700 réponses pour 200 DH). Haiku : environ 0,01 DH par réponse, un peu moins fin.
+            </span>
+          </label>
+        </div>
+
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 font-semibold text-text">Quels clients</legend>
+          {(
+            [
+              ["meta", "Seulement les clients des pubs Facebook / Instagram (WhatsApp gratuit 3 jours)"],
+              ["all", "Tous les nouveaux clients (Google, site… dans la limite des messages WhatsApp gratuits)"],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className="flex items-center gap-2 text-sm">
+              <input type="radio" name="ai-scope" checked={ai.scope === value} onChange={() => setAi((v) => ({ ...v, scope: value }))} />
+              {label}
+            </label>
+          ))}
+        </fieldset>
+
+        <Textarea
+          label="Ce que l’agent doit savoir (optionnel)"
+          hint="Adresse du bureau, conditions (ex. location minimum 3 nuits), frais d’agence, ce qu’il ne doit jamais dire…"
+          dir="auto"
+          rows={4}
+          maxLength={settings.ai.max_instructions}
+          value={ai.instructions}
+          onChange={(e) => setAi((v) => ({ ...v, instructions: e.target.value }))}
+        />
+        <div className="flex justify-end">
+          <Button onClick={saveAi} disabled={!aiDirty}>
+            Enregistrer l’agent IA
+          </Button>
+        </div>
       </Card>
 
       <Card className="flex flex-col gap-4">

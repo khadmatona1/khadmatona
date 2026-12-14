@@ -21,6 +21,21 @@ export interface LeadBotSettings {
   pdf: { name: string; size: number; url: string } | null;
   pdf_send: boolean;
   pdf_caption: string | null;
+  ai: LeadBotAi;
+}
+
+export interface LeadBotAi {
+  enabled: boolean;
+  configured: boolean;
+  voice_configured: boolean;
+  model: string;
+  models: { id: string; label: string }[];
+  cap_mad: number;
+  spent_mad: number;
+  month: { replies: number; voice_notes: number };
+  scope: "meta" | "all";
+  instructions: string | null;
+  max_instructions: number;
 }
 
 export interface LeadBotUpdate {
@@ -29,6 +44,11 @@ export interface LeadBotUpdate {
   texts?: Record<string, string>;
   pdf_send?: boolean;
   pdf_caption?: string | null;
+  ai_enabled?: boolean;
+  ai_model?: string;
+  ai_cap_mad?: number;
+  ai_scope?: "meta" | "all";
+  ai_instructions?: string | null;
 }
 
 export function getLeadBot(): Promise<LeadBotSettings> {

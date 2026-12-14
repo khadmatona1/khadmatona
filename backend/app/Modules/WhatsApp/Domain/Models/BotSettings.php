@@ -13,7 +13,8 @@ class BotSettings extends Model
 
     protected $table = 'whatsapp_bot_settings';
 
-    protected $fillable = ['enabled', 'hours', 'texts', 'pdf_send', 'pdf_caption', 'pdf_name', 'pdf_size', 'pdf_token'];
+    protected $fillable = ['enabled', 'hours', 'texts', 'pdf_send', 'pdf_caption', 'pdf_name', 'pdf_size', 'pdf_token',
+        'ai_enabled', 'ai_model', 'ai_cap_mad', 'ai_scope', 'ai_instructions'];
 
     protected function casts(): array
     {
@@ -22,6 +23,8 @@ class BotSettings extends Model
             'texts' => 'array',
             'pdf_send' => 'boolean',
             'pdf_size' => 'integer',
+            'ai_enabled' => 'boolean',
+            'ai_cap_mad' => 'integer',
         ];
     }
 

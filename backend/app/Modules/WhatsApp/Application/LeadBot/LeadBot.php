@@ -3,6 +3,7 @@
 namespace App\Modules\WhatsApp\Application\LeadBot;
 
 use App\Core\Support\Contracts\PropertyDirectory;
+use App\Modules\WhatsApp\Application\Agent\AiAgent;
 use App\Modules\WhatsApp\Application\WhatsAppMessenger;
 use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Enums\MessageDirection;
@@ -49,6 +50,7 @@ class LeadBot
         private readonly FreeMessageAllowance $allowance,
         private readonly LeadBotTexts $texts,
         private readonly PropertyDirectory $properties,
+        private readonly AiAgent $agent,
     ) {}
 
     /** On/off: the dashboard switch when set, else WHATSAPP_LEAD_BOT_ENABLED. */
@@ -78,6 +80,13 @@ class LeadBot
                 return; // office hours and the bot is evening-only: the team answers
             }
             $this->start($conversation, $inbound);
+
+            return;
+        }
+
+        // The AI agent is talking with this customer.
+        if ($conversation->bot_step === 'ai') {
+            $this->agent->queue($inbound);
 
             return;
         }
@@ -136,6 +145,13 @@ class LeadBot
             'bot_answers' => [],
             'followup_stage' => 0,
         ])->save();
+
+        // The paid AI agent answers instead, when on and under its monthly cap.
+        if ($this->agent->takesOver($conversation)) {
+            $this->agent->start($conversation, $inbound);
+
+            return;
+        }
 
         if (! $this->allowance->allows($conversation, self::RUN_BUDGET)) {
             Log::info('whatsapp.lead_bot.free_tier_exhausted', ['conversation_id' => $conversation->id]);
