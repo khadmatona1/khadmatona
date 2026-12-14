@@ -247,7 +247,7 @@ class AiAgent
             return false;
         }
 
-        $audio = $this->voice->speak($spoken, BotSettings::current()->ai_voice_id);
+        $audio = $this->voice->speak(SpokenDarija::forVoice($spoken), BotSettings::current()->ai_voice_id);
         if ($audio === null) {
             return false;
         }
