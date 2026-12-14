@@ -337,12 +337,12 @@ class AiAgent
     /** A commercial wrote since the agent started (dashboard or phone). */
     private function staffHasWritten(Conversation $conversation): bool
     {
-        $firstAi = $conversation->messages()->where('sender_type', MessageSenderType::Ai->value)->min('id');
-
+        // Only staff messages sent since the agent took over this chat count
+        // (an old chat started by hand keeps its earlier team messages).
         return $conversation->messages()
             ->where('direction', MessageDirection::Outbound->value)
             ->where('sender_type', MessageSenderType::Agent->value)
-            ->when($firstAi, fn ($q) => $q->where('id', '>', $firstAi))
+            ->when($conversation->bot_prompted_at, fn ($q) => $q->where('created_at', '>=', $conversation->bot_prompted_at))
             ->exists();
     }
 
