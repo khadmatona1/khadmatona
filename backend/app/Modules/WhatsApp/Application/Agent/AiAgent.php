@@ -7,18 +7,21 @@ use App\Modules\WhatsApp\Application\LeadBot\FreeMessageAllowance;
 use App\Modules\WhatsApp\Application\WhatsAppMessenger;
 use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
 use App\Modules\WhatsApp\Domain\Contracts\SpeechToText;
+use App\Modules\WhatsApp\Domain\Contracts\TextToSpeech;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
 use App\Modules\WhatsApp\Domain\Enums\MessageDirection;
 use App\Modules\WhatsApp\Domain\Enums\MessageSenderType;
 use App\Modules\WhatsApp\Domain\Exceptions\ConversationWindowClosedException;
 use App\Modules\WhatsApp\Domain\Exceptions\WhatsAppNotConfiguredException;
 use App\Modules\WhatsApp\Domain\Exceptions\WhatsAppRequestFailedException;
+use App\Modules\WhatsApp\Domain\Models\BotFile;
 use App\Modules\WhatsApp\Domain\Models\BotSettings;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
 use App\Modules\WhatsApp\Domain\Models\ConversationNote;
 use App\Modules\WhatsApp\Domain\Models\Message;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -41,6 +44,12 @@ class AiAgent
 
     private const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
+    /** Longer replies, or replies with a link, go out as text. */
+    private const MAX_SPOKEN_CHARS = 600;
+
+    /** Voice replies are kept this long for WhatsApp to download, then deleted. */
+    private const VOICE_FILE_DAYS = 14;
+
     public function __construct(
         private readonly AgentBrain $brain,
         private readonly SpeechToText $speech,
@@ -50,6 +59,7 @@ class AiAgent
         private readonly FreeMessageAllowance $allowance,
         private readonly WhatsAppMessenger $messenger,
         private readonly WhatsAppGateway $gateway,
+        private readonly TextToSpeech $voice,
     ) {}
 
     public function enabled(): bool
@@ -135,11 +145,25 @@ class AiAgent
             return;
         }
 
-        $this->converse($conversation, $messages);
+        // A voice note gets a voice note back (the owner's ElevenLabs voice).
+        $speak = $pending->contains(fn (Message $m) => $m->type === 'audio') && $this->speaks();
+        if ($speak) {
+            $messages[array_key_last($messages)]['content'][] = ['type' => 'text', 'text' => '[The customer sent a voice note: your reply will be read aloud as a WhatsApp voice note. Write it to be spoken: Moroccan Darija in Arabic letters, one or two short natural sentences, no emojis, no lists, no links or long numbers.]'];
+        }
+
+        $this->converse($conversation, $messages, $speak);
+    }
+
+    /** Whether voice replies are on and an ElevenLabs voice is set. */
+    public function speaks(): bool
+    {
+        $settings = BotSettings::current();
+
+        return $settings->ai_voice_replies !== false && $this->voice->isConfigured($settings->ai_voice_id);
     }
 
     /** @param  list<array<string, mixed>>  $messages */
-    private function converse(Conversation $conversation, array $messages): void
+    private function converse(Conversation $conversation, array $messages, bool $speak = false): void
     {
         $system = $this->prompt->system();
         $tools = $this->tools->definitions();
@@ -163,7 +187,7 @@ class AiAgent
                 return;
             }
 
-            if ($result->text !== '' && ! $this->send($conversation, $result->text)) {
+            if ($result->text !== '' && ! $this->send($conversation, $result->text, $speak)) {
                 return;
             }
 
@@ -192,9 +216,12 @@ class AiAgent
         Log::warning('whatsapp.ai_agent.too_many_turns', ['conversation_id' => $conversation->id]);
     }
 
-    private function send(Conversation $conversation, string $text): bool
+    private function send(Conversation $conversation, string $text, bool $speak = false): bool
     {
         try {
+            if ($speak && $this->sendVoice($conversation, $text)) {
+                return true;
+            }
             $this->messenger->sendText($conversation, mb_substr($text, 0, 4000), MessageSenderType::Ai);
 
             return true;
@@ -204,6 +231,49 @@ class AiAgent
 
             return false;
         }
+    }
+
+    /**
+     * The reply as a voice note; false (and the caller sends text) when it has
+     * a link, is long, or the voice could not be made or sent.
+     *
+     * @throws WhatsAppNotConfiguredException
+     * @throws ConversationWindowClosedException
+     */
+    private function sendVoice(Conversation $conversation, string $text): bool
+    {
+        $spoken = trim((string) preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{FE0F}\x{200D}]/u', '', $text));
+        if ($spoken === '' || mb_strlen($spoken) > self::MAX_SPOKEN_CHARS || preg_match('#https?://|www\.#i', $spoken)) {
+            return false;
+        }
+
+        $audio = $this->voice->speak($spoken, BotSettings::current()->ai_voice_id);
+        if ($audio === null) {
+            return false;
+        }
+
+        $token = Str::random(48);
+        BotFile::create(['token' => $token, 'content' => $audio]);
+        $this->pruneVoiceFiles();
+        $link = rtrim((string) config('app.frontend_url'), '/').'/api/v1/whatsapp/bot-file/'.$token.'/khadmatona.ogg';
+
+        try {
+            $this->messenger->sendVoice($conversation, $link, $text, MessageSenderType::Ai);
+
+            return true;
+        } catch (WhatsAppRequestFailedException $e) {
+            Log::warning('whatsapp.ai_agent.voice_send_failed', ['conversation_id' => $conversation->id, 'reason' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    private function pruneVoiceFiles(): void
+    {
+        BotFile::query()
+            ->when(BotSettings::current()->pdf_token, fn ($q, $pdf) => $q->where('token', '!=', $pdf))
+            ->where('created_at', '<', now()->subDays(self::VOICE_FILE_DAYS))
+            ->delete();
     }
 
     /** The customer's messages since our last reply. @return Collection<int, Message> */
@@ -299,9 +369,11 @@ class AiAgent
 
         return match ($message->type) {
             'text', 'button', 'interactive' => $body !== '' ? $body : '…',
-            'audio' => isset($message->payload['transcript'])
+            'audio' => $outbound
+                ? '[voice reply] '.$body
+                : (isset($message->payload['transcript'])
                 ? '[🎤] '.$message->payload['transcript']
-                : '[🎤 voice note that could not be transcribed: ask them kindly to write, or offer a call]',
+                : '[🎤 voice note that could not be transcribed: ask them kindly to write, or offer a call]'),
             'image' => ($outbound ? '[photo sent] ' : '[📷 photo] ').$body,
             'video' => ($outbound ? '[video sent] ' : '[🎥 video, you cannot watch it] ').$body,
             'document' => '[📄 document '.($message->payload['filename'] ?? '').'] '.$body,

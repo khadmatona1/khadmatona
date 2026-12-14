@@ -14,6 +14,7 @@ use App\Modules\WhatsApp\Domain\Contracts\ConversationRepositoryInterface;
 use App\Modules\WhatsApp\Domain\Contracts\CustomerDirectory;
 use App\Modules\WhatsApp\Domain\Contracts\MessageRepositoryInterface;
 use App\Modules\WhatsApp\Domain\Contracts\SpeechToText;
+use App\Modules\WhatsApp\Domain\Contracts\TextToSpeech;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
 use App\Modules\WhatsApp\Domain\Events\WhatsAppMessageReceived;
 use App\Modules\WhatsApp\Domain\Models\BlacklistedNumber;
@@ -26,6 +27,7 @@ use App\Modules\WhatsApp\Http\Policies\ConversationPolicy;
 use App\Modules\WhatsApp\Infrastructure\ClaudeAgentBrain;
 use App\Modules\WhatsApp\Infrastructure\DatabaseCustomerDirectory;
 use App\Modules\WhatsApp\Infrastructure\ElevenLabsSpeechToText;
+use App\Modules\WhatsApp\Infrastructure\ElevenLabsTextToSpeech;
 use App\Modules\WhatsApp\Infrastructure\MetaCloudApiGateway;
 use App\Modules\WhatsApp\Infrastructure\NullAutoReplyStrategy;
 use App\Modules\WhatsApp\Infrastructure\Repositories\EloquentConversationRepository;
@@ -65,6 +67,7 @@ class WhatsAppServiceProvider extends ServiceProvider
         // The lead AI agent (Application\Agent\AiAgent): Claude + voice notes.
         $this->app->bind(AgentBrain::class, ClaudeAgentBrain::class);
         $this->app->bind(SpeechToText::class, ElevenLabsSpeechToText::class);
+        $this->app->bind(TextToSpeech::class, ElevenLabsTextToSpeech::class);
     }
 
     public function boot(Router $router): void

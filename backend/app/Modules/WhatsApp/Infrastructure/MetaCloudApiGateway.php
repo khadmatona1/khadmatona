@@ -111,6 +111,11 @@ class MetaCloudApiGateway implements WhatsAppGateway
         return $this->sendMessage(['to' => $toWaId, 'type' => $kind === 'video' ? 'video' : 'image', $kind === 'video' ? 'video' : 'image' => $media]);
     }
 
+    public function sendVoice(string $toWaId, string $link): array
+    {
+        return $this->sendMessage(['to' => $toWaId, 'type' => 'audio', 'audio' => ['link' => $link, 'voice' => true]]);
+    }
+
     public function sendDocument(string $toWaId, string $link, string $filename, ?string $caption = null): array
     {
         return $this->sendMessage(['to' => $toWaId, 'type' => 'document', 'document' => array_filter(['link' => $link, 'filename' => $filename, 'caption' => filled($caption) ? $caption : null])]);

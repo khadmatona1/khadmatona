@@ -130,6 +130,11 @@ class YCloudGateway implements WhatsAppGateway
         return $this->sendMessage($toWaId, ['type' => $type, $type => $media]);
     }
 
+    public function sendVoice(string $toWaId, string $link): array
+    {
+        return $this->sendMessage($toWaId, ['type' => 'audio', 'audio' => ['link' => $link, 'voice' => true]]);
+    }
+
     public function sendDocument(string $toWaId, string $link, string $filename, ?string $caption = null): array
     {
         return $this->sendMessage($toWaId, ['type' => 'document', 'document' => array_filter(['link' => $link, 'filename' => $filename, 'caption' => filled($caption) ? $caption : null])]);

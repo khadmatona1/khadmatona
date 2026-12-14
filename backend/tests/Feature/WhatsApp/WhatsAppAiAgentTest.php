@@ -7,6 +7,7 @@ use App\Modules\WhatsApp\Application\InboundWebhookProcessor;
 use App\Modules\WhatsApp\Application\WhatsAppMessenger;
 use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
 use App\Modules\WhatsApp\Domain\Contracts\SpeechToText;
+use App\Modules\WhatsApp\Domain\Contracts\TextToSpeech;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
 use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Enums\MessageSenderType;
@@ -16,10 +17,12 @@ use App\Modules\WhatsApp\Domain\Models\Conversation;
 use App\Modules\WhatsApp\Domain\Models\ConversationNote;
 use App\Modules\WhatsApp\Domain\Models\Message;
 use App\Modules\WhatsApp\Infrastructure\ElevenLabsSpeechToText;
+use App\Modules\WhatsApp\Infrastructure\ElevenLabsTextToSpeech;
 use Illuminate\Support\Facades\Http;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FakeAgentBrain;
 use Tests\Support\FakeSpeechToText;
+use Tests\Support\FakeTextToSpeech;
 use Tests\Support\FakeWhatsAppGateway;
 
 beforeEach(function () {
@@ -41,6 +44,8 @@ beforeEach(function () {
     $this->app->instance(AgentBrain::class, $this->brain);
     $this->speech = new FakeSpeechToText;
     $this->app->instance(SpeechToText::class, $this->speech);
+    $this->voice = new FakeTextToSpeech;
+    $this->app->instance(TextToSpeech::class, $this->voice);
     $this->admin = User::factory()->create();
     $this->admin->assignRole('Admin');
 
@@ -130,7 +135,7 @@ test('voice notes are transcribed and photos are shown to the model', function (
     $this->fake->media = ['content' => 'OGGDATA', 'mime' => 'audio/ogg'];
     ($this->receive)(['type' => 'audio', 'audio' => ['id' => 'media-1', 'mime_type' => 'audio/ogg; codecs=opus', 'voice' => true]]);
 
-    $voice = Message::where('type', 'audio')->sole();
+    $voice = Message::where('type', 'audio')->where('direction', 'inbound')->sole();
     expect($voice->payload['transcript'])->toBe('بغيت نكري شي بارتما فجليز')
         ->and($this->brain->lastUserText())->toContain('[🎤] بغيت نكري شي بارتما فجليز')
         ->and(AiUsage::where('kind', 'stt')->sole()->seconds)->toBe(12);
@@ -149,7 +154,7 @@ test('a voice note it cannot transcribe is handled kindly', function () {
     $this->brain->then('سمحلي ما قدرتش نسمع الأوديو، تقدر تكتب ليا؟');
     ($this->receive)(['type' => 'audio', 'audio' => ['id' => 'media-1', 'mime_type' => 'audio/ogg', 'voice' => true]]);
 
-    expect(Message::where('type', 'audio')->sole()->payload['transcript_failed'])->toBeTrue()
+    expect(Message::where('type', 'audio')->where('direction', 'inbound')->sole()->payload['transcript_failed'])->toBeTrue()
         ->and($this->brain->lastUserText())->toContain('could not be transcribed')
         ->and(AiUsage::where('kind', 'stt')->count())->toBe(0);
 });
@@ -265,4 +270,65 @@ test('started by hand on an old chat, old staff messages do not stop the agent',
     expect($c->fresh()->bot_step)->toBe('ai')
         ->and($this->brain->calls)->toHaveCount(1)
         ->and(end($this->fake->texts)['body'])->toBe('مرحبا بيك! شحال الميزانية ديالك؟');
+});
+
+test('a voice note gets a voice note back; text, links and failures stay text', function () {
+    BotSettings::editable()->fill(['ai_voice_id' => 'voiceGhalia01'])->save();
+    $voice = fn () => ($this->receive)(['type' => 'audio', 'audio' => ['id' => 'media-1', 'mime_type' => 'audio/ogg; codecs=opus', 'voice' => true]]);
+
+    $this->brain->then('مرحبا بيك 😊 شنو الميزانية ديالك؟');
+    $voice();
+    $c = ($this->conversation)();
+    $reply = $c->messages()->latest('id')->first();
+    expect($reply->type)->toBe('audio')
+        ->and($reply->body)->toBe('مرحبا بيك 😊 شنو الميزانية ديالك؟')
+        ->and($this->voice->spoken)->toBe([['text' => 'مرحبا بيك  شنو الميزانية ديالك؟', 'voice' => 'voiceGhalia01']])
+        ->and($this->fake->voices)->toHaveCount(1)
+        ->and(end($this->brain->calls)['messages'][0]['content'])->toContain(['type' => 'text', 'text' => '[The customer sent a voice note: your reply will be read aloud as a WhatsApp voice note. Write it to be spoken: Moroccan Darija in Arabic letters, one or two short natural sentences, no emojis, no lists, no links or long numbers.]']);
+
+    // WhatsApp downloads the file from a public, unguessable link.
+    $link = $this->fake->voices[0]['link'];
+    expect($link)->toStartWith('https://khadmatona.com/api/v1/whatsapp/bot-file/')->toEndWith('/khadmatona.ogg');
+    $this->get(str_replace('https://khadmatona.com', '', $link))->assertOk()->assertHeader('Content-Type', 'audio/ogg');
+    $this->get('/api/v1/whatsapp/bot-file/'.str_repeat('a', 48).'/khadmatona.ogg')->assertNotFound();
+
+    // Written message: written reply.
+    $this->brain->then('عندنا شقة فجليز ب 6000 درهم');
+    ($this->text)('بغيت للكرا');
+    expect($c->messages()->latest('id')->first()->type)->toBe('text')->and($this->voice->spoken)->toHaveCount(1);
+
+    // A reply with a link is sent as text.
+    $this->brain->then('شوف هنا: https://khadmatona.com/properties/46');
+    $voice();
+    expect($c->messages()->latest('id')->first()->type)->toBe('text');
+
+    // ElevenLabs down: text.
+    $this->voice->fails = true;
+    $this->brain->then('واخا، نعيطو ليك غدا');
+    $voice();
+    expect($c->messages()->latest('id')->first())->type->toBe('text')->body->toBe('واخا، نعيطو ليك غدا');
+
+    // Switched off by the owner: text.
+    $this->voice->fails = false;
+    BotSettings::editable()->fill(['ai_voice_replies' => false])->save();
+    $this->brain->then('مرحبا');
+    $voice();
+    expect($c->messages()->latest('id')->first()->type)->toBe('text');
+});
+
+test('ElevenLabs voice: asks for Ogg/Opus in the chosen voice, and lists the voices', function () {
+    config(['services.elevenlabs.api_key' => 'xi-test', 'services.elevenlabs.voice_id' => null]);
+    Http::fake([
+        'api.elevenlabs.io/v1/text-to-speech/*' => Http::response('OggS...', 200, ['Content-Type' => 'audio/ogg']),
+        'api.elevenlabs.io/v2/voices*' => Http::response(['voices' => [['voice_id' => 'abc123', 'name' => 'Badr']]]),
+    ]);
+    $tts = new ElevenLabsTextToSpeech;
+
+    expect($tts->isConfigured())->toBeFalse()
+        ->and($tts->isConfigured('abc123'))->toBeTrue()
+        ->and($tts->speak('مرحبا بيك', 'abc123'))->toBe('OggS...')
+        ->and($tts->voices())->toBe([['id' => 'abc123', 'name' => 'Badr']]);
+
+    Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://api.elevenlabs.io/v1/text-to-speech/abc123?output_format=opus_48000_32')
+        && $r['text'] === 'مرحبا بيك' && $r['model_id'] === 'eleven_v3' && $r->hasHeader('xi-api-key', 'xi-test'));
 });

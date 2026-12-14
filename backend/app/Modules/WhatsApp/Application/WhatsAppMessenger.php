@@ -166,6 +166,30 @@ class WhatsAppMessenger
         );
     }
 
+    /**
+     * A voice note; $text is what it says (shown in the CRM thread).
+     *
+     * @throws WhatsAppNotConfiguredException
+     * @throws ConversationWindowClosedException
+     * @throws WhatsAppRequestFailedException
+     */
+    public function sendVoice(Conversation $conversation, string $link, string $text, MessageSenderType $sender): Message
+    {
+        $this->ensureConfigured($conversation);
+
+        if (! $conversation->isWindowOpen()) {
+            throw ConversationWindowClosedException::make();
+        }
+
+        return $this->deliver(
+            $conversation,
+            ['type' => 'audio', 'body' => $text, 'payload' => ['link' => $link, 'voice' => true, 'media' => ['kind' => 'audio']]],
+            $sender,
+            null,
+            fn () => $this->gatewayFor($conversation)->sendVoice($conversation->wa_id, $link),
+        );
+    }
+
     /** Replies go out from the number the customer wrote to. */
     private function gatewayFor(Conversation $conversation): WhatsAppGateway
     {

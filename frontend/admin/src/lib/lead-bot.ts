@@ -36,6 +36,9 @@ export interface LeadBotAi {
   scope: "meta" | "all";
   instructions: string | null;
   max_instructions: number;
+  voice_replies: boolean;
+  voice_id: string | null;
+  voices: { id: string; name: string }[];
 }
 
 export interface LeadBotUpdate {
@@ -49,6 +52,8 @@ export interface LeadBotUpdate {
   ai_cap_mad?: number;
   ai_scope?: "meta" | "all";
   ai_instructions?: string | null;
+  ai_voice_replies?: boolean;
+  ai_voice_id?: string | null;
 }
 
 export function getLeadBot(): Promise<LeadBotSettings> {

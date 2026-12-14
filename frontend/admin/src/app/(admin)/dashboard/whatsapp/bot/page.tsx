@@ -29,7 +29,7 @@ export default function LeadBotPage() {
   const [settings, setSettings] = useState<LeadBotSettings | null>(null);
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [caption, setCaption] = useState("");
-  const [ai, setAi] = useState({ model: "", cap: "200", scope: "meta" as "meta" | "all", instructions: "" });
+  const [ai, setAi] = useState({ model: "", cap: "200", scope: "meta" as "meta" | "all", instructions: "", voiceReplies: true, voiceId: "" });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,7 +40,14 @@ export default function LeadBotPage() {
     setSettings(s);
     setTexts(Object.fromEntries(s.texts.map((t) => [t.key, t.value])));
     setCaption(s.pdf_caption ?? "");
-    setAi({ model: s.ai.model, cap: String(s.ai.cap_mad), scope: s.ai.scope, instructions: s.ai.instructions ?? "" });
+    setAi({
+      model: s.ai.model,
+      cap: String(s.ai.cap_mad),
+      scope: s.ai.scope,
+      instructions: s.ai.instructions ?? "",
+      voiceReplies: s.ai.voice_replies,
+      voiceId: s.ai.voice_id ?? "",
+    });
   };
 
   useEffect(() => {
@@ -74,13 +81,23 @@ export default function LeadBotPage() {
     ai.model !== settings.ai.model ||
     ai.cap !== String(settings.ai.cap_mad) ||
     ai.scope !== settings.ai.scope ||
-    ai.instructions !== (settings.ai.instructions ?? "");
+    ai.instructions !== (settings.ai.instructions ?? "") ||
+    ai.voiceReplies !== settings.ai.voice_replies ||
+    ai.voiceId !== (settings.ai.voice_id ?? "");
   const spentPct = settings.ai.cap_mad > 0 ? Math.min(100, (settings.ai.spent_mad / settings.ai.cap_mad) * 100) : 100;
 
   const saveAi = async () => {
     const cap = Math.max(0, Math.min(5000, Math.round(Number(ai.cap) || 0)));
     await run(
-      () => updateLeadBot({ ai_model: ai.model, ai_cap_mad: cap, ai_scope: ai.scope, ai_instructions: ai.instructions.trim() === "" ? null : ai.instructions }),
+      () =>
+        updateLeadBot({
+          ai_model: ai.model,
+          ai_cap_mad: cap,
+          ai_scope: ai.scope,
+          ai_instructions: ai.instructions.trim() === "" ? null : ai.instructions,
+          ai_voice_replies: ai.voiceReplies,
+          ai_voice_id: ai.voiceId.trim() === "" ? null : ai.voiceId.trim(),
+        }),
       "Réglages de l’agent IA enregistrés.",
     );
   };
@@ -259,6 +276,44 @@ export default function LeadBotPage() {
             </label>
           ))}
         </fieldset>
+
+        {settings.ai.voice_configured && (
+          <div className="flex flex-col gap-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={ai.voiceReplies} onChange={(e) => setAi((v) => ({ ...v, voiceReplies: e.target.checked }))} />
+              <span className="font-semibold text-text">Répondre par un vocal quand le client envoie un vocal</span>
+            </label>
+            {ai.voiceReplies && (
+              <label className="flex flex-col gap-2">
+                <span className="text-sm font-bold text-text">Voix (ElevenLabs)</span>
+                {settings.ai.voices.length > 0 ? (
+                  <select
+                    value={ai.voiceId}
+                    onChange={(e) => setAi((v) => ({ ...v, voiceId: e.target.value }))}
+                    className="w-full rounded-sm border-[1.5px] border-border-strong bg-surface px-3.5 py-2.5 text-[0.95rem] text-text"
+                  >
+                    <option value="">Choisir une voix…</option>
+                    {settings.ai.voices.map((v) => (
+                      <option key={v.id} value={v.id}>
+                        {v.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    value={ai.voiceId}
+                    placeholder="ID de la voix ElevenLabs"
+                    onChange={(e) => setAi((v) => ({ ...v, voiceId: e.target.value }))}
+                    className="w-full rounded-sm border-[1.5px] border-border-strong bg-surface px-3.5 py-2.5 text-[0.95rem] text-text"
+                  />
+                )}
+                <span className="text-[0.76rem] text-text-muted">
+                  Utilise les crédits de votre compte ElevenLabs (pas le plafond en DH). Sans voix choisie, l’agent répond par écrit.
+                </span>
+              </label>
+            )}
+          </div>
+        )}
 
         <Textarea
           label="Ce que l’agent doit savoir (optionnel)"
