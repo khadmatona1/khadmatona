@@ -22,6 +22,7 @@ use App\Modules\WhatsApp\Domain\Models\Message;
 use App\Modules\WhatsApp\Infrastructure\ElevenLabsSpeechToText;
 use App\Modules\WhatsApp\Infrastructure\ElevenLabsTextToSpeech;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Spatie\Permission\Models\Role;
 use Tests\Support\FakeAgentBrain;
 use Tests\Support\FakeSpeechToText;
@@ -461,4 +462,55 @@ test('the prompt covers bank loans and never-silent answers', function () {
         ->toContain('FOGARIM')
         ->toContain('Daam Sakane')
         ->toContain('not a bank');
+});
+
+test('with the bots set to "evening", the agent answers only from 19:00 to 09:00 and leaves a summary in the morning', function () {
+    BotSettings::editable()->fill(['hours' => 'evening', 'ai_scope' => 'all'])->save();
+
+    // 11:00 in Marrakech: the team answers, not the agent.
+    ($this->text)('salam');
+    expect(($this->conversation)()->bot_step)->toBeNull()->and($this->brain->calls)->toBe([]);
+
+    // 21:00: a new customer gets the agent, which collects their details.
+    $this->travelTo('2026-12-14 20:00:00');
+    $this->brain
+        ->then('', [['name' => 'save_customer_details', 'input' => ['name' => 'Karim', 'intent' => 'buy', 'budget' => '80 مليون', 'notes' => 'كريدي']]])
+        ->then('شكرا كريم 🙏 الفريق غادي يعيط ليك غدا فالصباح.');
+    ($this->text)('بغيت نشري شقة ب 80 مليون بالكريدي، سميتي كريم', '212600000020', false);
+    $night = Conversation::where('wa_id', '212600000020')->first();
+    expect($night->bot_step)->toBe('ai')->and(end($this->fake->texts)['body'])->toContain('غدا فالصباح');
+
+    // 09:30 the next day: the customer writes again, the agent stops and leaves the summary.
+    $this->travelTo('2026-12-15 08:30:00');
+    $calls = count($this->brain->calls);
+    ($this->text)('واش كاين شي جديد؟', '212600000020', false);
+    $night->refresh();
+    expect($night->bot_step)->toBe('handoff')
+        ->and($this->brain->calls)->toHaveCount($calls)
+        ->and(ConversationNote::where('conversation_id', $night->id)->latest('id')->first()->body)
+        ->toContain('الصباح')->toContain('Karim')->toContain('80 مليون')->toContain('كريدي');
+});
+
+test('the prompt makes collecting the lead details the main goal', function () {
+    expect(app(AgentPrompt::class)->system())
+        ->toContain('every lead is organised with its details');
+});
+
+test('at night the first answer comes after 5 minutes, then the chat goes at normal pace', function () {
+    $this->travelTo('2026-12-14 21:00:00'); // 22:00 in Marrakech
+    ($this->text)('salam');
+    $c = ($this->conversation)();
+    $inbound = $c->messages()->latest('id')->first();
+
+    Queue::fake();
+    app(AiAgent::class)->start($c, $inbound);
+    Queue::assertPushed(RunAiAgentReply::class,
+        fn ($job) => now()->diffInSeconds($job->delay) >= 299);
+
+    // Once the agent has answered, the next replies are quick.
+    app(WhatsAppMessenger::class)->sendText($c, 'مرحبا بيك', MessageSenderType::Ai);
+    Queue::fake();
+    app(AiAgent::class)->queue($inbound);
+    Queue::assertPushed(RunAiAgentReply::class,
+        fn ($job) => now()->diffInSeconds($job->delay) < 60);
 });
