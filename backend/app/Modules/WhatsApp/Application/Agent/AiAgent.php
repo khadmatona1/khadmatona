@@ -90,8 +90,8 @@ class AiAgent
     /** Should the agent (rather than the free bot) answer this new lead? */
     public function takesOver(Conversation $conversation): bool
     {
-        if (! $this->enabled() || ! $this->budget->hasRoom()) {
-            return false;
+        if (! $this->enabled() || ! $this->budget->hasRoom() || ! LeadBot::activeNow()) {
+            return false; // off, over the cap, or office hours with the bots set to "evening"
         }
         if (self::scope() === 'meta' && $conversation->lead_source !== 'meta') {
             return false;
@@ -121,11 +121,11 @@ class AiAgent
             ->delay(now()->addMinutes(self::takeoverMinutes()));
     }
 
-    /** Minutes to wait for the team before answering: short at night, longer in office hours. */
+    /** Minutes before the agent's first answer: 5 at night, longer in office hours. */
     public static function takeoverMinutes(): int
     {
         return LeadBot::outsideOfficeHours()
-            ? max(0, (int) config('services.whatsapp.ai_agent.takeover_minutes_evening', 2))
+            ? max(0, (int) config('services.whatsapp.ai_agent.takeover_minutes_evening', 5))
             : max(0, (int) config('services.whatsapp.ai_agent.takeover_minutes_office', 15));
     }
 
@@ -155,8 +155,25 @@ class AiAgent
     /** Answers a few seconds later, so messages sent in a row get one reply. */
     public function queue(Message $inbound): void
     {
-        RunAiAgentReply::dispatch($inbound->conversation_id, $inbound->id)
-            ->delay(now()->addSeconds(max(0, (int) config('services.whatsapp.ai_agent.debounce_seconds', 6))));
+        $at = now()->addSeconds(max(0, (int) config('services.whatsapp.ai_agent.debounce_seconds', 6)));
+
+        // A new lead's first answer waits a few minutes (a commercial may still
+        // pick it up, and the customer finishes writing); then normal pace.
+        $conversation = Conversation::find($inbound->conversation_id);
+        $started = $conversation?->bot_prompted_at;
+        if ($started !== null) {
+            $first = $started->copy()->addMinutes(self::takeoverMinutes());
+            $answered = $conversation->messages()
+                ->where('direction', MessageDirection::Outbound->value)
+                ->where('sender_type', MessageSenderType::Ai->value)
+                ->where('created_at', '>=', $started)
+                ->exists();
+            if (! $answered && $first->gt($at)) {
+                $at = $first;
+            }
+        }
+
+        RunAiAgentReply::dispatch($inbound->conversation_id, $inbound->id)->delay($at);
     }
 
     public function reply(Conversation $conversation, bool $takeover = false): void
@@ -171,6 +188,12 @@ class AiAgent
         }
         if ($this->staffHasWritten($conversation)) {
             $this->stop($conversation, null);
+
+            return;
+        }
+        if (! LeadBot::activeNow()) {
+            // Morning: the team takes over, with what the agent collected.
+            $this->stop($conversation, "الصباح: الفريق كيكمل مع الكليان.\n".$this->summary($conversation));
 
             return;
         }
@@ -213,6 +236,22 @@ class AiAgent
         }
 
         $this->converse($conversation, $messages, $speak);
+    }
+
+    /** What the agent collected about the customer, for the team's morning note. */
+    private function summary(Conversation $conversation): string
+    {
+        $a = $conversation->bot_answers ?? [];
+        $labels = ['name' => 'السمية', 'phone' => 'التيليفون', 'intent' => 'الطلب', 'property_type' => 'النوع', 'zone' => 'الحي / المدينة',
+            'budget' => 'الميزانية', 'notes' => 'ملاحظات'];
+        $lines = [];
+        foreach ($labels as $key => $label) {
+            if (filled($a[$key] ?? null)) {
+                $lines[] = $label.': '.$a[$key];
+            }
+        }
+
+        return $lines === [] ? 'ما عطا حتى معلومة.' : implode("\n", $lines);
     }
 
     /** Whether voice replies are on and an ElevenLabs voice is set. */
