@@ -4,11 +4,13 @@ namespace App\Modules\WhatsApp\Application\Agent;
 
 use App\Modules\WhatsApp\Application\Jobs\RunAiAgentReply;
 use App\Modules\WhatsApp\Application\LeadBot\FreeMessageAllowance;
+use App\Modules\WhatsApp\Application\LeadBot\LeadBot;
 use App\Modules\WhatsApp\Application\WhatsAppMessenger;
 use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
 use App\Modules\WhatsApp\Domain\Contracts\SpeechToText;
 use App\Modules\WhatsApp\Domain\Contracts\TextToSpeech;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
+use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Enums\MessageDirection;
 use App\Modules\WhatsApp\Domain\Enums\MessageSenderType;
 use App\Modules\WhatsApp\Domain\Exceptions\ConversationWindowClosedException;
@@ -32,6 +34,12 @@ use Throwable;
  * month's AI spend is under the cap, and the WhatsApp messages stay free
  * (Meta ad window or monthly free tier). Otherwise the free lead bot (or a
  * person) answers. A commercial writing in the conversation stops it.
+ *
+ * It never leaves a customer without an answer: a message that arrives while
+ * it is still writing gets its own reply, a turn that ends with nothing said
+ * (or a technical error) sends a short "the team will call you" message, and
+ * a customer nobody answered (old chat, button bot finished, commercial away)
+ * is picked up after a few minutes (see takeOverIfUnanswered).
  */
 class AiAgent
 {
@@ -94,8 +102,54 @@ class AiAgent
 
     public function start(Conversation $conversation, Message $inbound): void
     {
-        $conversation->forceFill(['bot_step' => 'ai', 'ai_enabled' => true, 'bot_prompted_at' => now()])->save();
+        $conversation->forceFill(['bot_step' => 'ai', 'ai_enabled' => true, 'bot_prompted_at' => now(), 'ai_last_inbound_id' => null])->save();
         $this->queue($inbound);
+    }
+
+    /**
+     * A customer wrote and the agent is not on this chat (old chat, button bot
+     * finished or handed off, a commercial answered earlier): if nobody
+     * answers within a few minutes, the agent does.
+     */
+    public function scheduleTakeover(Message $inbound): void
+    {
+        if (! $this->enabled()) {
+            return;
+        }
+
+        RunAiAgentReply::dispatch($inbound->conversation_id, $inbound->id, true)
+            ->delay(now()->addMinutes(self::takeoverMinutes()));
+    }
+
+    /** Minutes to wait for the team before answering: short at night, longer in office hours. */
+    public static function takeoverMinutes(): int
+    {
+        return LeadBot::outsideOfficeHours()
+            ? max(0, (int) config('services.whatsapp.ai_agent.takeover_minutes_evening', 2))
+            : max(0, (int) config('services.whatsapp.ai_agent.takeover_minutes_office', 15));
+    }
+
+    /** Called by the delayed takeover job; answers only if the customer is still waiting. */
+    public function takeOverIfUnanswered(Conversation $conversation, int $inboundId): void
+    {
+        if ($conversation->bot_step === 'ai' || in_array($conversation->bot_step, LeadBot::ACTIVE_STEPS, true)) {
+            return; // the agent or the button bot is already on it
+        }
+        if ($conversation->blocked_at !== null || $conversation->crm_status === CrmStatus::Disqualifie) {
+            return;
+        }
+        $answered = $conversation->messages()
+            ->where('direction', MessageDirection::Outbound->value)
+            ->where('id', '>', $inboundId)
+            ->exists();
+        if ($answered || ! $conversation->isWindowOpen() || ! $this->takesOver($conversation)) {
+            return;
+        }
+
+        $conversation->forceFill(['bot_step' => 'ai', 'ai_enabled' => true, 'bot_prompted_at' => now(), 'ai_last_inbound_id' => null])->save();
+        ConversationNote::create(['conversation_id' => $conversation->id, 'user_id' => null,
+            'body' => "🤖 الإيجنت جاوب الكليان حيت بقى كيتسنى بلا جواب.\nإلا كتبتو انتوما فالمحادثة، كيحبس."]);
+        $this->reply($conversation, true);
     }
 
     /** Answers a few seconds later, so messages sent in a row get one reply. */
@@ -105,7 +159,7 @@ class AiAgent
             ->delay(now()->addSeconds(max(0, (int) config('services.whatsapp.ai_agent.debounce_seconds', 6))));
     }
 
-    public function reply(Conversation $conversation): void
+    public function reply(Conversation $conversation, bool $takeover = false): void
     {
         if ($conversation->bot_step !== 'ai' || ! $conversation->ai_enabled || $conversation->blocked_at !== null) {
             return;
@@ -139,10 +193,17 @@ class AiAgent
             return;
         }
 
+        // Read up to here: a message arriving while we write is answered next.
+        $conversation->forceFill(['ai_last_inbound_id' => (int) $pending->max('id')])->save();
+
         $this->transcribe($conversation, $pending);
         $messages = $this->history($conversation, $pending);
         if ($messages === []) {
             return;
+        }
+
+        if ($takeover) {
+            $messages[array_key_last($messages)]['content'][] = ['type' => 'text', 'text' => '[You are joining this chat now because the customer has been waiting without an answer. Earlier replies on our side were written by the team. Answer the customer\'s last messages directly and kindly; do not introduce yourself at length.]'];
         }
 
         // A voice note gets a voice note back (the owner's ElevenLabs voice).
@@ -168,13 +229,16 @@ class AiAgent
         $system = $this->prompt->system();
         $tools = $this->tools->definitions();
         $model = $this->model();
+        $said = false;
+        $sentBefore = $this->outboundCount($conversation);
 
         for ($turn = 0; $turn < self::MAX_TURNS; $turn++) {
             try {
                 $result = $this->brain->respond($model, $system, $messages, $tools);
             } catch (Throwable $e) {
+                // The customer still gets an answer; the agent tries again on their next message.
                 Log::error('whatsapp.ai_agent.model_failed', ['conversation_id' => $conversation->id, 'error' => $e->getMessage()]);
-                $this->stop($conversation, 'الإيجنت ما خدمش (خطأ تقني)، جاوبو انتوما.');
+                $this->fallback($conversation, $said, 'الإيجنت ما خدمش هاد المرة (خطأ تقني)، صيفط للكليان جواب قصير. شوفو المحادثة.');
 
                 return;
             }
@@ -182,16 +246,21 @@ class AiAgent
             $this->budget->recordTurn($conversation->id, $result->model ?: $model, $result->usage);
 
             if ($result->refused()) {
-                $this->stop($conversation, 'الإيجنت ما بغاش يجاوب على هاد الطلب.');
+                $this->fallback($conversation, $said, 'الإيجنت ما بغاش يجاوب على هاد الطلب، صيفط للكليان جواب قصير. شوفو المحادثة.');
 
                 return;
             }
 
-            if ($result->text !== '' && ! $this->send($conversation, $result->text, $speak)) {
-                return;
+            if ($result->text !== '') {
+                if (! $this->send($conversation, $result->text, $speak)) {
+                    return;
+                }
+                $said = true;
             }
 
             if ($result->toolCalls === []) {
+                $this->fallback($conversation, $said, null);
+
                 return;
             }
 
@@ -203,10 +272,12 @@ class AiAgent
                     'content' => $this->tools->run($conversation, $call['name'], $call['input']),
                 ];
             }
+            $said = $said || $this->outboundCount($conversation) > $sentBefore;
             $messages[] = ['role' => 'assistant', 'content' => $result->assistantContent];
             $messages[] = ['role' => 'user', 'content' => $results];
 
             if (! $this->budget->hasRoom()) {
+                $this->fallback($conversation, $said, null);
                 $this->stop($conversation, 'وصل السقف ديال الشهر ديال الإيجنت.');
 
                 return;
@@ -214,6 +285,34 @@ class AiAgent
         }
 
         Log::warning('whatsapp.ai_agent.too_many_turns', ['conversation_id' => $conversation->id]);
+        $this->fallback($conversation, $said, null);
+    }
+
+    private function outboundCount(Conversation $conversation): int
+    {
+        return $conversation->messages()->where('direction', MessageDirection::Outbound->value)->count();
+    }
+
+    /**
+     * Never leave the customer without an answer: when the turn ended with
+     * nothing said, send a short message that takes their details and says
+     * the team will call. Optionally leaves a note for the team.
+     */
+    private function fallback(Conversation $conversation, bool $said, ?string $note): void
+    {
+        if ($note !== null) {
+            ConversationNote::create(['conversation_id' => $conversation->id, 'user_id' => null, 'body' => '🤖 '.$note]);
+        }
+        if ($said) {
+            return;
+        }
+
+        $known = filled(($conversation->bot_answers ?? [])['name'] ?? null);
+        $later = LeadBot::outsideOfficeHours() ? 'غدا فالصباح' : 'قريب';
+        $text = $known
+            ? "شكرا على الصبر ديالك 🙏 واحد من الفريق ديالنا غادي يتصل بيك {$later} إن شاء الله باش يجاوبك على كلشي."
+            : "شكرا على الميساج ديالك 🙏 باش نعاونوك مزيان، خلي لينا سميتك ونمرة التيليفون (إلا ماشي نمرة الواتساب) وشنو باغي بالضبط، وواحد من الفريق ديالنا غادي يتصل بيك {$later} إن شاء الله.";
+        $this->send($conversation, $text);
     }
 
     private function send(Conversation $conversation, string $text, bool $speak = false): bool
@@ -276,14 +375,23 @@ class AiAgent
             ->delete();
     }
 
-    /** The customer's messages since our last reply. @return Collection<int, Message> */
+    /**
+     * The customer's messages the agent has not read yet: after the last one
+     * it read (so a message sent while it was writing is not lost), or, on a
+     * chat it just joined, after our last reply. A team message resets it.
+     *
+     * @return Collection<int, Message>
+     */
     private function pendingInbound(Conversation $conversation): Collection
     {
-        $lastOut = $conversation->messages()->where('direction', MessageDirection::Outbound->value)->max('id');
+        $outbound = fn () => $conversation->messages()->where('direction', MessageDirection::Outbound->value);
+        $since = $conversation->ai_last_inbound_id !== null
+            ? max((int) $conversation->ai_last_inbound_id, (int) $outbound()->where('sender_type', '!=', MessageSenderType::Ai->value)->max('id'))
+            : (int) $outbound()->max('id');
 
         return $conversation->messages()
             ->where('direction', MessageDirection::Inbound->value)
-            ->when($lastOut, fn ($q) => $q->where('id', '>', $lastOut))
+            ->where('id', '>', $since)
             ->orderBy('id')->get();
     }
 
@@ -325,8 +433,10 @@ class AiAgent
      */
     private function history(Conversation $conversation, Collection $pending): array
     {
-        $recent = $conversation->messages()->orderByDesc('id')->limit(self::HISTORY)->get()->reverse()->values();
         $pendingIds = $pending->pluck('id')->all();
+        // The new messages go last, even if one arrived while we were sending a reply.
+        $recent = $conversation->messages()->whereNotIn('id', $pendingIds)->orderByDesc('id')->limit(self::HISTORY)->get()->reverse()->values()
+            ->concat($pending);
 
         $turns = [];
         foreach ($recent as $message) {

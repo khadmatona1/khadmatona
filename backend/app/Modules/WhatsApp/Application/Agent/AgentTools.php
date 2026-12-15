@@ -98,7 +98,7 @@ class AgentTools
             ],
             [
                 'name' => 'hand_off',
-                'description' => 'Give the conversation to a person and stop answering: the customer asks for a human, is upset, negotiates a price, wants to sell or rent out their own property in detail, or asks something you cannot answer from the site. After it, tell the customer a team member will contact them.',
+                'description' => 'Alert the team that this customer needs a person: they clearly ask for a human, are upset, want to sell or rent out their own property, or need something only the team can do (final price, papers, contracts, exact fees, a specific loan question). You keep answering their next messages until a team member writes. After it, tell the customer in one short sentence that a team member will contact them.',
                 'inputSchema' => [
                     'type' => 'object',
                     'properties' => ['reason' => ['type' => 'string']],
@@ -271,11 +271,19 @@ class AgentTools
         return 'Booked for '.$at->format('Y-m-d H:i').' (Marrakech time). Confirm it to the customer in one short sentence.';
     }
 
+    /**
+     * Alerts the team (a note), but the agent keeps answering until a
+     * commercial writes: a customer is never left alone with no reply.
+     */
     private function handOff(Conversation $conversation, string $reason): string
     {
-        $conversation->forceFill(['bot_step' => 'handoff', 'ai_enabled' => false])->save();
-        ConversationNote::create(['conversation_id' => $conversation->id, 'user_id' => null, 'body' => "🤖 الإيجنت عطا المحادثة للفريق\nالسبب: ".Str::limit($reason, 300, '')]);
+        $answers = $conversation->bot_answers ?? [];
+        $first = empty($answers['_handed_off']);
+        $answers['_handed_off'] = true;
+        $conversation->forceFill(['bot_answers' => $answers])->save();
+        ConversationNote::create(['conversation_id' => $conversation->id, 'user_id' => null, 'body' => "🤖 الإيجنت طلب الفريق يتصل بالكليان\nالسبب: ".Str::limit($reason, 300, '')]);
 
-        return 'Done: you will not answer this customer again. Tell them, in one short sentence, that a team member will contact them soon.';
+        return ($first ? 'Done: the team is alerted and will contact them.' : 'The team was already alerted; this adds a note.')
+            .' Tell the customer in one short sentence that a team member will contact them (unless you just said it), and keep answering their next messages kindly until a team member writes.';
     }
 }
