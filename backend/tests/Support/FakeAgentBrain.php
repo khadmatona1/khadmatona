@@ -22,9 +22,17 @@ class FakeAgentBrain implements AgentBrain
     }
 
     /** @param  list<array{name: string, input: array<string, mixed>}>  $tools */
-    public function then(string $text = '', array $tools = [], ?string $stop = null): self
+    public function then(string $text = '', array $tools = [], ?string $stop = null, ?callable $during = null): self
     {
-        $this->script[] = ['text' => $text, 'tools' => $tools, 'stop' => $stop];
+        $this->script[] = ['text' => $text, 'tools' => $tools, 'stop' => $stop, 'during' => $during];
+
+        return $this;
+    }
+
+    /** The next call fails (API down, timeout...). */
+    public function fails(): self
+    {
+        $this->script[] = ['fail' => true];
 
         return $this;
     }
@@ -33,6 +41,13 @@ class FakeAgentBrain implements AgentBrain
     {
         $this->calls[] = compact('model', 'system', 'messages', 'tools');
         $step = array_shift($this->script) ?? ['text' => 'OK', 'tools' => []];
+        if ($step['fail'] ?? false) {
+            throw new \RuntimeException('Claude API unavailable');
+        }
+        // Something that happens while the model is "thinking" (a customer message arriving...).
+        if (isset($step['during'])) {
+            ($step['during'])();
+        }
 
         $calls = [];
         foreach ($step['tools'] ?? [] as $i => $tool) {

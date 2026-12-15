@@ -70,6 +70,7 @@ class LeadBot
             $conversation = Conversation::find($inbound->conversation_id);
             if ($conversation && $conversation->blocked_at === null) {
                 $this->step($conversation, $inbound);
+                $this->coverIfUnanswered($conversation->fresh(), $inbound);
             }
         });
     }
@@ -122,6 +123,18 @@ class LeadBot
         }
 
         $this->answer($conversation, $inbound);
+    }
+
+    /**
+     * Neither the button bot nor the AI agent is talking with this customer
+     * (old chat, bot finished or handed off, team hours): the AI agent
+     * answers if nobody does within a few minutes.
+     */
+    private function coverIfUnanswered(?Conversation $conversation, Message $inbound): void
+    {
+        if ($conversation !== null && in_array($conversation->bot_step, [null, 'off', 'done', 'handoff'], true)) {
+            $this->agent->scheduleTakeover($inbound);
+        }
     }
 
     private function start(Conversation $conversation, Message $inbound): void

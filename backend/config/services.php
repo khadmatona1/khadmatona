@@ -109,6 +109,10 @@ return [
             'usd_to_mad' => (float) env('WHATSAPP_AI_USD_TO_MAD', 10.0),
             // Waits this long after a message so several messages in a row get one answer.
             'debounce_seconds' => (int) env('WHATSAPP_AI_DEBOUNCE_SECONDS', 6),
+            // A customer left without an answer (old chat, button bot done, team busy)
+            // is answered by the agent after this many minutes: evening/night, office hours.
+            'takeover_minutes_evening' => (int) env('WHATSAPP_AI_TAKEOVER_MINUTES_EVENING', 2),
+            'takeover_minutes_office' => (int) env('WHATSAPP_AI_TAKEOVER_MINUTES_OFFICE', 15),
             // Estimated speech-to-text price, counted in the monthly cap.
             'stt_usd_per_minute' => (float) env('WHATSAPP_AI_STT_USD_PER_MINUTE', 0.01),
         ],

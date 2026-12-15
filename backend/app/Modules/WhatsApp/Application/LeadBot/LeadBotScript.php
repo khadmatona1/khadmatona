@@ -159,7 +159,7 @@ final class LeadBotScript
 
     /** Words that identify a property type in free text. */
     public const TYPE_WORDS = [
-        'apartment' => ['شقة', 'شقه', 'برطمة', 'برطما', 'appartement', 'appart'],
+        'apartment' => ['شقة', 'شقه', 'برطمة', 'برطما', 'بارتما', 'بارطما', 'بارتمة', 'بارتمون', 'ابارتمون', 'appartement', 'appart', 'appartemnt', 'apartement'],
         'villa' => ['فيلا', 'villa'],
         'riad' => ['رياض', 'riad'],
         'house' => ['دار', 'منزل', 'maison'],

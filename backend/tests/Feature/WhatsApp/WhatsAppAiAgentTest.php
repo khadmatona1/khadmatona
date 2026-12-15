@@ -2,9 +2,11 @@
 
 use App\Models\User;
 use App\Modules\Property\Domain\Models\Property;
+use App\Modules\WhatsApp\Application\Agent\AgentPrompt;
 use App\Modules\WhatsApp\Application\Agent\AiAgent;
 use App\Modules\WhatsApp\Application\Agent\SpokenDarija;
 use App\Modules\WhatsApp\Application\InboundWebhookProcessor;
+use App\Modules\WhatsApp\Application\Jobs\RunAiAgentReply;
 use App\Modules\WhatsApp\Application\WhatsAppMessenger;
 use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
 use App\Modules\WhatsApp\Domain\Contracts\SpeechToText;
@@ -196,7 +198,7 @@ test('without a Claude key, or switched off, the free bot answers', function () 
     expect(($this->conversation)()->bot_step)->toBe('intent')->and($this->brain->calls)->toBe([]);
 });
 
-test('a commercial writing stops the agent; hand_off stops it after a last message', function () {
+test('a commercial writing stops the agent; hand_off alerts the team and the agent stays polite', function () {
     $this->brain->then('مرحبا');
     ($this->text)('salam');
     $c = ($this->conversation)();
@@ -212,13 +214,14 @@ test('a commercial writing stops the agent; hand_off stops it after a last messa
         ->then('واخا، غادي يتاصل بيك واحد من الفريق دابا 🙏');
     ($this->text)('salam', '212600000005');
     $other = Conversation::where('wa_id', '212600000005')->first();
-    expect($other->bot_step)->toBe('handoff')
+    expect($other->bot_step)->toBe('ai')
         ->and(end($this->fake->texts)['body'])->toBe('واخا، غادي يتاصل بيك واحد من الفريق دابا 🙏')
         ->and(ConversationNote::where('conversation_id', $other->id)->sole()->body)->toContain('بغا يهضر مع شي واحد');
 
-    $calls = count($this->brain->calls);
+    // The customer is not left alone until the commercial writes.
+    $this->brain->then('الفريق غادي يعيط ليك فهاد الدقائق إن شاء الله 🙏');
     ($this->text)('allo?', '212600000005');
-    expect($this->brain->calls)->toHaveCount($calls);
+    expect(end($this->fake->texts)['body'])->toBe('الفريق غادي يعيط ليك فهاد الدقائق إن شاء الله 🙏');
 });
 
 test('the owner sets up the agent on the bot page and sees the month\'s spend', function () {
@@ -263,10 +266,9 @@ test('started by hand on an old chat, old staff messages do not stop the agent',
     $c->forceFill(['bot_step' => 'off'])->save();
 
     BotSettings::editable()->fill(['ai_enabled' => true, 'ai_scope' => 'all'])->save();
-    ($this->text)('بغيت شقة فجليز', '212600000009', false);
-    $c->refresh();
+    // Nobody answers: the agent picks the chat up by itself.
     $this->brain->then('مرحبا بيك! شحال الميزانية ديالك؟');
-    app(AiAgent::class)->start($c, $c->messages()->latest('id')->first());
+    ($this->text)('بغيت شقة فجليز', '212600000009', false);
 
     expect($c->fresh()->bot_step)->toBe('ai')
         ->and($this->brain->calls)->toHaveCount(1)
@@ -343,4 +345,120 @@ test('the voice says الكرا and الشرا the Moroccan way, whole words onl
     ($this->receive)(['type' => 'audio', 'audio' => ['id' => 'media-1', 'mime_type' => 'audio/ogg', 'voice' => true]]);
     expect($this->voice->spoken[0]['text'])->toBe('واش بغيتي للكْراء؟')
         ->and(($this->conversation)()->messages()->latest('id')->first()->body)->toBe('واش بغيتي للكرا؟');
+});
+
+test('hand_off alerts the team but the agent keeps answering the customer', function () {
+    $this->brain
+        ->then('', [['name' => 'hand_off', 'input' => ['reason' => 'سول على الكريدي']]])
+        ->then('واخا، واحد من الفريق غادي يتاصل بيك 🙏');
+    ($this->text)('بغيت نشري بالكريدي');
+    $c = ($this->conversation)();
+    expect($c->bot_step)->toBe('ai')
+        ->and($c->ai_enabled)->toBeTrue()
+        ->and(ConversationNote::where('conversation_id', $c->id)->sole()->body)->toContain('سول على الكريدي');
+
+    $this->brain->then('الثمن ديال الشقة اللي صيفطت ليك هو 600.000 درهم.');
+    ($this->text)('شحال؟');
+    expect(end($this->fake->texts)['body'])->toBe('الثمن ديال الشقة اللي صيفطت ليك هو 600.000 درهم.')
+        ->and($this->brain->calls)->toHaveCount(3);
+});
+
+test('a message that arrives while the agent is writing is answered too', function () {
+    $this->brain->then('مرحبا بيك 😊 واش باغي تشري ولا تكري؟');
+    ($this->text)('salam');
+    $c = ($this->conversation)();
+
+    // The customer writes "شحال؟" while the agent is still writing its reply to "بغيت نشري شقة".
+    $this->brain
+        ->then('مزيان! فاش حي؟', [], null, function () use ($c) {
+            $this->travel(2)->seconds();
+            Message::factory()->create(['conversation_id' => $c->id, 'body' => 'شحال؟', 'occurred_at' => now()]);
+        })
+        ->then('على حسب الحي والمساحة، غالبا بين 50 و 100 مليون. فاش حي باغي؟');
+    ($this->text)('بغيت نشري شقة');
+
+    // Its own job runs once the first reply is out.
+    $late = Message::where('conversation_id', $c->id)->where('body', 'شحال؟')->sole();
+    (new RunAiAgentReply($c->id, $late->id))->handle(app(AiAgent::class));
+
+    expect(end($this->fake->texts)['body'])->toBe('على حسب الحي والمساحة، غالبا بين 50 و 100 مليون. فاش حي باغي؟')
+        ->and($this->brain->lastUserText())->toContain('شحال؟')->not->toContain('بغيت نشري شقة');
+});
+
+test('when the model fails or says nothing, the customer still gets an answer', function () {
+    $this->brain->fails();
+    ($this->text)('بغيت نشري شقة');
+    $c = ($this->conversation)();
+    expect(end($this->fake->texts)['body'])->toContain('خلي لينا سميتك ونمرة التيليفون')
+        ->and($c->bot_step)->toBe('ai') // it tries again on the next message
+        ->and(ConversationNote::where('conversation_id', $c->id)->latest('id')->first()->body)->toContain('خطأ تقني');
+
+    $count = count($this->fake->texts);
+    $this->brain->then(''); // an empty turn
+    ($this->text)('كريم');
+    expect($this->fake->texts)->toHaveCount($count + 1)
+        ->and(end($this->fake->texts)['body'])->toContain('الفريق ديالنا غادي يتصل بيك');
+});
+
+test('a customer left without an answer on an old chat is answered by the agent', function () {
+    // A chat the team started by hand, before the agent: the bot is off on it.
+    ($this->text)('salam');
+    $c = ($this->conversation)();
+    $c->forceFill(['bot_step' => 'off', 'ai_enabled' => false])->save();
+    app(WhatsAppMessenger::class)->sendText($c, 'مرحبا بيك فـ Khadmatona، واش كتقلب على الشرا ولا الكرا؟', MessageSenderType::Agent, $this->admin);
+    $this->travel(3)->hours();
+    $calls = count($this->brain->calls);
+
+    // At night the customer answers and nobody from the team is there.
+    $this->brain->then('مرحبا! واش غادي يكون الخلاص كاش ولا بالكريدي؟');
+    ($this->text)('بغيت نشري برطمة فالداوديات');
+
+    $c->refresh();
+    expect($c->bot_step)->toBe('ai')
+        ->and($this->brain->calls)->toHaveCount($calls + 1)
+        ->and(end($this->fake->texts)['body'])->toBe('مرحبا! واش غادي يكون الخلاص كاش ولا بالكريدي؟')
+        ->and($this->brain->lastUserText())->toContain('waiting without an answer')
+        ->and(ConversationNote::where('conversation_id', $c->id)->latest('id')->first()->body)->toContain('بقى كيتسنى');
+
+    // A commercial writes: the agent stops again.
+    app(WhatsAppMessenger::class)->sendText($c, 'سلام، أنا لبنى', MessageSenderType::Agent, $this->admin);
+    ($this->text)('اوكي');
+    expect($c->fresh()->bot_step)->toBe('handoff');
+});
+
+test('no takeover when the team answered in time, or the agent is off', function () {
+    ($this->text)('salam');
+    $c = ($this->conversation)();
+    $c->forceFill(['bot_step' => 'off', 'ai_enabled' => false])->save();
+    $inbound = Message::factory()->create(['conversation_id' => $c->id, 'body' => 'Kridi']);
+    app(WhatsAppMessenger::class)->sendText($c, 'واخا، نعيطو ليك', MessageSenderType::Agent, $this->admin);
+    $calls = count($this->brain->calls);
+
+    app(AiAgent::class)->takeOverIfUnanswered($c->fresh(), $inbound->id);
+    expect($c->fresh()->bot_step)->toBe('off')->and($this->brain->calls)->toHaveCount($calls);
+
+    BotSettings::editable()->fill(['ai_enabled' => false])->save();
+    ($this->text)('Kridi');
+    expect(($this->conversation)()->bot_step)->toBe('off')->and($this->brain->calls)->toHaveCount($calls);
+});
+
+test('after the button bot finished, a new question gets an answer from the agent', function () {
+    BotSettings::editable()->fill(['ai_scope' => 'meta'])->save();
+    ($this->text)('salam');
+    $c = ($this->conversation)();
+    $c->forceFill(['bot_step' => 'done', 'ai_enabled' => false])->save();
+    $this->travel(20)->hours();
+
+    $this->brain->then('مرحبا بيك من جديد 😊 كيفاش نقدر نعاونك؟');
+    ($this->text)('السلام عليكم ؟؟؟');
+    expect($c->fresh()->bot_step)->toBe('ai')
+        ->and(end($this->fake->texts)['body'])->toBe('مرحبا بيك من جديد 😊 كيفاش نقدر نعاونك؟');
+});
+
+test('the prompt covers bank loans and never-silent answers', function () {
+    $system = app(AgentPrompt::class)->system();
+    expect($system)->toContain('answer EVERY customer message')
+        ->toContain('FOGARIM')
+        ->toContain('Daam Sakane')
+        ->toContain('not a bank');
 });

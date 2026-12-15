@@ -81,6 +81,7 @@ class Conversation extends Model
             'unanswered_alerted_at' => 'datetime',
             'bot_answers' => 'array',
             'bot_prompted_at' => 'datetime',
+            'ai_last_inbound_id' => 'integer',
             'followup_stage' => 'integer',
             'free_window_until' => 'datetime',
         ];
