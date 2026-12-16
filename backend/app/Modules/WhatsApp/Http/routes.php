@@ -9,6 +9,7 @@ use App\Modules\WhatsApp\Http\Controllers\MessageController;
 use App\Modules\WhatsApp\Http\Controllers\MessageMediaController;
 use App\Modules\WhatsApp\Http\Controllers\NumberController;
 use App\Modules\WhatsApp\Http\Controllers\QuickReplyController;
+use App\Modules\WhatsApp\Http\Controllers\ShopBotController;
 use App\Modules\WhatsApp\Http\Controllers\StartConversationController;
 use App\Modules\WhatsApp\Http\Controllers\StatusController;
 use App\Modules\WhatsApp\Http\Controllers\TemplateController;
@@ -108,5 +109,9 @@ Route::middleware(['auth:sanctum', 'role:Admin'])->prefix('whatsapp')->group(fun
     Route::put('/lead-bot', [BotSettingsController::class, 'update'])->middleware('throttle:30,1');
     Route::post('/lead-bot/pdf', [BotSettingsController::class, 'uploadPdf'])->middleware('throttle:10,1');
     Route::delete('/lead-bot/pdf', [BotSettingsController::class, 'deletePdf']);
+
+    // The shop AI bot (Fertiman, Biofert...), one per brand.
+    Route::get('/shop-bot/{brand}', [ShopBotController::class, 'show'])->where('brand', '[a-z]+');
+    Route::put('/shop-bot/{brand}', [ShopBotController::class, 'update'])->where('brand', '[a-z]+')->middleware('throttle:30,1');
     Route::delete('/blacklist/{entry}', [CrmExtrasController::class, 'unblock'])->whereNumber('entry');
 });

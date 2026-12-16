@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_SHOP_EDITION, SHOP_HOME } from "@/lib/edition";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -64,6 +65,8 @@ export default function DashboardLayout({
   const canAccessSocial = inSocialArea && user?.can_publish_social === true;
   // Contrats: Admin, Manager and commercials (each commercial sees their own contracts).
   const inContractsArea = pathname === "/dashboard/contracts" || pathname.startsWith("/dashboard/contracts/");
+  // Shop orders (Fertiman, Biofert): commercials confirm them; the bot settings page stays Admin-only.
+  const inOrdersList = pathname === "/dashboard/orders";
   const canAccessOwnFinance = ["/dashboard/finance/depenses", "/dashboard/finance/avances"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   // Only redirect once the session check has actually completed and
@@ -84,16 +87,23 @@ export default function DashboardLayout({
   useEffect(() => {
     if (isLoading || !user || isSharedPage) return;
 
+    if (IS_SHOP_EDITION) {
+      // ECOMZADI CRM: only WhatsApp, orders and the shop bot exist.
+      const allowed = ["/dashboard/orders", "/dashboard/whatsapp", "/dashboard/commercial/whatsapp"];
+      if (!allowed.some((p) => pathname === p || pathname.startsWith(`${p}/`))) router.replace(SHOP_HOME);
+      return;
+    }
+
     if (isOwner) {
       router.replace("/owner");
     } else if ((isManager || isMediaBuyer) && !isAdmin && !isCommercial) {
       if (!(isManager && (inFinanceArea || inContractsArea)) && !inAdsArea && !canAccessSocial) router.replace(isManager ? "/dashboard/finance" : "/dashboard/ads");
-    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage && !canAccessOwnFinance && !canAccessSocial && !inContractsArea) {
+    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage && !canAccessOwnFinance && !canAccessSocial && !inContractsArea && !inOrdersList) {
       router.replace("/dashboard/commercial");
     } else if (!isCommercial && inCommercialArea) {
       router.replace("/dashboard");
     }
-  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessSocial, inContractsArea, router]);
+  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessSocial, inContractsArea, inOrdersList, pathname, router]);
 
   if (isLoading) {
     return <FullScreenSpinner label={t("loading")} />;

@@ -8,6 +8,7 @@ import { useEffect, type ReactNode } from "react";
 import { ChevronDown, FileSignature, Megaphone, PhoneCall, PanelLeftClose, PanelLeftOpen, Wallet as WalletIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebarPreference } from "@/lib/use-sidebar-preference";
+import { EDITION_NAME, IS_SHOP_EDITION, SHOP_HOME } from "@/lib/edition";
 
 interface NavItem {
   href: string;
@@ -283,6 +284,9 @@ export function Sidebar({
     { href: "/dashboard/finance/avances", label: t("myAdvances"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
   ];
 
+  // Shop orders (Fertiman, Biofert): taken by the WhatsApp bot, confirmed by the team.
+  const ordersItem: NavItem = { href: "/dashboard/orders", label: "Commandes", icon: <WalletIcon className="h-4 w-4 shrink-0" /> };
+
   const items: NavItem[] = [
     { href: "/dashboard", label: t("overview"), icon: <HomeIcon /> },
     { href: "/dashboard/analytics", label: t("analytics"), icon: <ChartIcon /> },
@@ -376,11 +380,11 @@ export function Sidebar({
       >
         <div className={clsx("mb-4 flex items-center justify-between px-2", collapsed && "lg:justify-center lg:px-0")}>
           <Link
-            href="/"
+            href={IS_SHOP_EDITION ? SHOP_HOME : "/"}
             onClick={onClose}
             className={clsx("font-display text-xl font-semibold text-white transition-opacity hover:opacity-80", collapsed && "lg:hidden")}
           >
-            {nav("brand")}
+            {IS_SHOP_EDITION ? EDITION_NAME : nav("brand")}
           </Link>
           <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={groups(collapsed ? "expandSidebar" : "collapseSidebar")} title={groups(collapsed ? "expandSidebar" : "collapseSidebar")} aria-expanded={!collapsed} className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md text-gold-secondary hover:bg-white/10 lg:flex">
             {collapsed ? <PanelLeftOpen size={20} className="rtl:rotate-180" /> : <PanelLeftClose size={20} className="rtl:rotate-180" />}
@@ -394,14 +398,24 @@ export function Sidebar({
             <CloseIcon />
           </button>
         </div>
-        {isCommercial && !isAdmin ? (
+        {IS_SHOP_EDITION ? (
+          // ECOMZADI CRM: WhatsApp, orders and the shop bot only.
+          <nav aria-label={groups("navigation")}>
+            {renderGroup(groups("communication"), [
+              { href: isAdmin ? "/dashboard/whatsapp" : "/dashboard/commercial/whatsapp", label: t("whatsapp"), icon: <ChatIcon /> },
+              ordersItem,
+              ...(isAdmin ? [{ href: "/dashboard/orders/bot", label: "Bot boutique", icon: <ChatIcon /> }] : []),
+              taskItem,
+            ])}
+          </nav>
+        ) : isCommercial && !isAdmin ? (
           <nav aria-label={groups("navigation")}>
             {renderGroup(groups("overview"), pick(commercialItems, ["/dashboard/commercial"]))}
             {renderGroup(groups("properties"), pick(commercialItems, ["/dashboard/commercial/properties", "/dashboard/commercial/properties?new=1", "/dashboard/rental"]))}
             {renderGroup(groups("clients"), [...pick(commercialItems, ["/dashboard/commercial/leads-pub", "/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]), contractsItem])}
             {renderGroup(t("financeModule"), financeItems)}
             {canPublishSocial && renderGroup(t("socialModule"), socialItems)}
-            {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), taskItem])}
+            {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), ordersItem, taskItem])}
           </nav>
         ) : (isManager || isMediaBuyer) && !isAdmin ? (
           <nav aria-label={groups("navigation")}>
@@ -420,7 +434,7 @@ export function Sidebar({
             {renderGroup(t("leads"), leadItems)}
             {renderGroup(groups("clients"), [...pick(items, ["/dashboard/contacts", "/dashboard/property-alerts"]), contractsItem, ...commercialLeadItems])}
             {renderGroup(groups("administration"), [...pick(items, ["/dashboard/blog"]), ...trailingItems])}
-            {renderGroup(groups("communication"), [...pick(items, ["/dashboard/whatsapp"]), taskItem])}
+            {renderGroup(groups("communication"), [...pick(items, ["/dashboard/whatsapp"]), ordersItem, { href: "/dashboard/orders/bot", label: "Bot boutique", icon: <ChatIcon /> }, taskItem])}
           </nav>
         )}
       </aside>

@@ -16,6 +16,9 @@ COPY . .
 # an env var set only on the running container would be too late.
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# "ecomzadi" builds the ECOMZADI CRM-only app from this same code (src/lib/edition.ts).
+ARG NEXT_PUBLIC_EDITION
+ENV NEXT_PUBLIC_EDITION=$NEXT_PUBLIC_EDITION
 RUN npm run build
 
 FROM node:22-alpine AS runner

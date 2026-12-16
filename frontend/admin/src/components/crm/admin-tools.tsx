@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_SHOP_EDITION } from "@/lib/edition";
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -23,10 +24,11 @@ type NumberForm = {
   has_api_key: boolean;
   display_phone: string;
   label: string;
+  brand: string;
   user_id: string;
   member_ids: number[];
 };
-const EMPTY: NumberForm = { provider: "ycloud", phone_number_id: "", api_key: "", has_api_key: false, display_phone: "", label: "", user_id: "", member_ids: [] };
+const EMPTY: NumberForm = { provider: "ycloud", phone_number_id: "", api_key: "", has_api_key: false, display_phone: "", label: "", brand: IS_SHOP_EDITION ? "fertiman" : "", user_id: "", member_ids: [] };
 
 const shortDate = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -86,6 +88,7 @@ function NumbersManager() {
           api_key: form.provider !== "meta" && form.api_key.trim() ? form.api_key.trim() : undefined,
           display_phone: form.display_phone.trim() || undefined,
           label: form.label.trim() || undefined,
+          brand: form.brand || null,
           user_id: form.user_id ? Number(form.user_id) : null,
           member_ids: form.member_ids.filter((id) => String(id) !== form.user_id),
         },
@@ -161,6 +164,7 @@ function NumbersManager() {
                 <td className="px-3 py-2">
                   <div className="font-semibold text-text">{n.display_phone ?? "—"}</div>
                   {n.label && <div className="text-xs text-text-muted">{n.label}</div>}
+                  {n.brand && <div className="text-xs font-bold uppercase text-gold-primary">{n.brand}</div>}
                 </td>
                 <td className="px-3 py-2">
                   <NumberState n={n} onRetry={() => retryWebhook(n)} />
@@ -183,6 +187,7 @@ function NumbersManager() {
                         has_api_key: n.has_api_key,
                         display_phone: n.display_phone ?? "",
                         label: n.label ?? "",
+                        brand: n.brand ?? "",
                         user_id: n.user_id ? String(n.user_id) : "",
                         member_ids: n.member_ids ?? [],
                       })
@@ -295,6 +300,14 @@ function NumbersManager() {
           <label className="flex flex-col gap-1 text-xs font-semibold text-text">
             Note (facultatif)
             <input className={input} placeholder="Ex. numéro des pubs" value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-text">
+            Activité
+            <select className={input} value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })}>
+              {!IS_SHOP_EDITION && <option value="">Khadmatona (immobilier)</option>}
+              <option value="fertiman">Fertiman (boutique, bot de commandes)</option>
+              <option value="biofert">Biofert (boutique, bot de commandes)</option>
+            </select>
           </label>
         </div>
         {error && <p className="text-sm text-danger">{error}</p>}

@@ -40,6 +40,11 @@ return [
     // optional: with no access_token/phone_number_id the module stays inert
     // and GET /api/v1/whatsapp/status reports "not configured" (nothing
     // errors). Full setup notes live in .env.example.
+    // ECOMZADI's own deployment (same code): numbers without a brand sell this one.
+    'shop' => [
+        'default_brand' => env('SHOP_DEFAULT_BRAND'),
+    ],
+
     'whatsapp' => [
         // Permanent System User token (or a temporary token while testing).
         'access_token' => env('WHATSAPP_ACCESS_TOKEN'),

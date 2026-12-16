@@ -264,6 +264,7 @@ export function saveWhatsAppNumber(
     api_key?: string;
     display_phone?: string;
     label?: string;
+    brand?: string | null;
     user_id?: number | null;
     member_ids?: number[];
   },

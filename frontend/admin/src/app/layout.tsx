@@ -46,7 +46,11 @@ const arefRuqaa = Aref_Ruqaa({
   weight: ["400", "700"],
 });
 
-export const metadata: Metadata = {
+export const metadata: Metadata = process.env.NEXT_PUBLIC_EDITION === "ecomzadi" ? {
+  title: { default: "ECOMZADI CRM", template: "%s · ECOMZADI" },
+  description: "ECOMZADI CRM",
+  robots: { index: false, follow: false },
+} : {
   title: {
     default: "KHADMATONA Group — Biens immobiliers premium à Marrakech",
     template: "%s · KHADMATONA Group",

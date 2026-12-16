@@ -80,6 +80,8 @@ export interface WhatsAppNumber {
   last_webhook_at: string | null;
   display_phone: string | null;
   label: string | null;
+  /** Shop brand sold on this number (own AI bot + orders); null = Khadmatona. */
+  brand: "fertiman" | "biofert" | null;
   user_id: number | null;
   user_name: string | null;
   /** Other commercials sharing the number: they see and answer all its conversations. */

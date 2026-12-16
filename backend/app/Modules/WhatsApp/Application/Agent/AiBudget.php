@@ -34,7 +34,7 @@ class AiBudget
 
     public function spentMad(): float
     {
-        $micro = (int) AiUsage::query()->where('created_at', '>=', now()->utc()->startOfMonth())->sum('cost_micro_usd');
+        $micro = (int) AiUsage::query()->whereNull('brand')->where('created_at', '>=', now()->utc()->startOfMonth())->sum('cost_micro_usd');
 
         return round($micro / 1_000_000 * $this->rate(), 2);
     }
@@ -73,7 +73,7 @@ class AiBudget
     /** @return array{replies: int, voice_notes: int} this month */
     public function monthCounts(): array
     {
-        $rows = AiUsage::query()->where('created_at', '>=', now()->utc()->startOfMonth())
+        $rows = AiUsage::query()->whereNull('brand')->where('created_at', '>=', now()->utc()->startOfMonth())
             ->selectRaw('kind, COUNT(*) as n')->groupBy('kind')->pluck('n', 'kind');
 
         return ['replies' => (int) ($rows['llm'] ?? 0), 'voice_notes' => (int) ($rows['stt'] ?? 0)];
