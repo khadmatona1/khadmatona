@@ -11,7 +11,7 @@ class AiUsage extends Model
 
     protected $table = 'whatsapp_ai_usage';
 
-    protected $fillable = ['conversation_id', 'kind', 'model', 'input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens', 'seconds', 'cost_micro_usd'];
+    protected $fillable = ['conversation_id', 'brand', 'kind', 'model', 'input_tokens', 'output_tokens', 'cache_read_tokens', 'cache_write_tokens', 'seconds', 'cost_micro_usd'];
 
     protected function casts(): array
     {

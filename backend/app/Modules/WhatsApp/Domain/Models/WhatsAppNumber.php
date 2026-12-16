@@ -38,7 +38,7 @@ class WhatsAppNumber extends Model
 
     protected $table = 'whatsapp_numbers';
 
-    protected $fillable = ['provider', 'api_key', 'phone_number_id', 'display_phone', 'label', 'user_id'];
+    protected $fillable = ['provider', 'api_key', 'phone_number_id', 'display_phone', 'label', 'brand', 'user_id'];
 
     protected $hidden = ['api_key', 'webhook_token', 'webhook_secret'];
 

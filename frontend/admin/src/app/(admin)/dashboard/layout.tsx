@@ -64,6 +64,8 @@ export default function DashboardLayout({
   const canAccessSocial = inSocialArea && user?.can_publish_social === true;
   // Contrats: Admin, Manager and commercials (each commercial sees their own contracts).
   const inContractsArea = pathname === "/dashboard/contracts" || pathname.startsWith("/dashboard/contracts/");
+  // Shop orders (Fertiman, Biofert): commercials confirm them; the bot settings page stays Admin-only.
+  const inOrdersList = pathname === "/dashboard/orders";
   const canAccessOwnFinance = ["/dashboard/finance/depenses", "/dashboard/finance/avances"].some((path) => pathname === path || pathname.startsWith(`${path}/`));
 
   // Only redirect once the session check has actually completed and
@@ -88,12 +90,12 @@ export default function DashboardLayout({
       router.replace("/owner");
     } else if ((isManager || isMediaBuyer) && !isAdmin && !isCommercial) {
       if (!(isManager && (inFinanceArea || inContractsArea)) && !inAdsArea && !canAccessSocial) router.replace(isManager ? "/dashboard/finance" : "/dashboard/ads");
-    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage && !canAccessOwnFinance && !canAccessSocial && !inContractsArea) {
+    } else if (isCommercial && !isAdmin && !inCommercialArea && !canAccessRentalPage && !canAccessOwnFinance && !canAccessSocial && !inContractsArea && !inOrdersList) {
       router.replace("/dashboard/commercial");
     } else if (!isCommercial && inCommercialArea) {
       router.replace("/dashboard");
     }
-  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessSocial, inContractsArea, router]);
+  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessSocial, inContractsArea, inOrdersList, router]);
 
   if (isLoading) {
     return <FullScreenSpinner label={t("loading")} />;

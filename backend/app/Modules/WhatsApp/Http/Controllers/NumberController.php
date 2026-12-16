@@ -2,6 +2,8 @@
 
 namespace App\Modules\WhatsApp\Http\Controllers;
 
+use App\Modules\Orders\Domain\Models\ShopOrder;
+use App\Modules\WhatsApp\Application\Shop\ShopBrands;
 use App\Core\Support\Http\ApiResponse;
 use App\Core\Support\Phone\PhoneNumber;
 use App\Modules\WhatsApp\Domain\Exceptions\WhatsAppRequestFailedException;
@@ -31,6 +33,7 @@ class NumberController
     {
         $data = $this->validated($request);
         $number = WhatsAppNumber::create(Arr::except($data, ['member_ids']));
+        ShopBrands::forget($number->phone_number_id);
         $this->syncMembers($number, $data);
         $this->pointWebhook($number);
 
@@ -43,6 +46,7 @@ class NumberController
         $number->fill(Arr::except($data, ['member_ids']));
         $keyChanged = $number->isDirty('api_key') || $number->isDirty('provider');
         $number->save();
+        ShopBrands::forget($number->phone_number_id);
 
         $this->syncMembers($number, $data);
 
@@ -55,6 +59,7 @@ class NumberController
 
     public function destroy(WhatsAppNumber $number): JsonResponse
     {
+        ShopBrands::forget($number->phone_number_id);
         $number->delete();
 
         return ApiResponse::success(null);
@@ -134,6 +139,8 @@ class NumberController
             'api_key' => [$is360 && ($number === null || blank($number->api_key)) ? 'required' : 'nullable', 'string', 'min:10', 'max:255'],
             'display_phone' => [$isYCloud ? 'required' : 'nullable', 'string', 'max:32'],
             'label' => ['nullable', 'string', 'max:80'],
+            // Shop brand sold on this number (its own AI bot and orders); empty = Khadmatona.
+            'brand' => ['sometimes', 'nullable', Rule::in(ShopOrder::BRANDS)],
             'user_id' => ['nullable', 'integer', 'exists:users,id'],
             'member_ids' => ['sometimes', 'nullable', 'array', 'max:20'],
             'member_ids.*' => ['integer', 'distinct', 'exists:users,id'],
@@ -189,6 +196,7 @@ class NumberController
             'phone_number_id' => $n->phone_number_id,
             'display_phone' => $n->display_phone,
             'label' => $n->label,
+            'brand' => $n->brand,
             'user_id' => $n->user_id,
             'user_name' => $n->user?->name,
             'member_ids' => $n->relationLoaded('members') ? $n->members->pluck('id')->map(fn ($id) => (int) $id)->values()->all() : [],

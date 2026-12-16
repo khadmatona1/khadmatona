@@ -283,6 +283,9 @@ export function Sidebar({
     { href: "/dashboard/finance/avances", label: t("myAdvances"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
   ];
 
+  // Shop orders (Fertiman, Biofert): taken by the WhatsApp bot, confirmed by the team.
+  const ordersItem: NavItem = { href: "/dashboard/orders", label: "Commandes", icon: <WalletIcon className="h-4 w-4 shrink-0" /> };
+
   const items: NavItem[] = [
     { href: "/dashboard", label: t("overview"), icon: <HomeIcon /> },
     { href: "/dashboard/analytics", label: t("analytics"), icon: <ChartIcon /> },
@@ -401,7 +404,7 @@ export function Sidebar({
             {renderGroup(groups("clients"), [...pick(commercialItems, ["/dashboard/commercial/leads-pub", "/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]), contractsItem])}
             {renderGroup(t("financeModule"), financeItems)}
             {canPublishSocial && renderGroup(t("socialModule"), socialItems)}
-            {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), taskItem])}
+            {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), ordersItem, taskItem])}
           </nav>
         ) : (isManager || isMediaBuyer) && !isAdmin ? (
           <nav aria-label={groups("navigation")}>
@@ -420,7 +423,7 @@ export function Sidebar({
             {renderGroup(t("leads"), leadItems)}
             {renderGroup(groups("clients"), [...pick(items, ["/dashboard/contacts", "/dashboard/property-alerts"]), contractsItem, ...commercialLeadItems])}
             {renderGroup(groups("administration"), [...pick(items, ["/dashboard/blog"]), ...trailingItems])}
-            {renderGroup(groups("communication"), [...pick(items, ["/dashboard/whatsapp"]), taskItem])}
+            {renderGroup(groups("communication"), [...pick(items, ["/dashboard/whatsapp"]), ordersItem, { href: "/dashboard/orders/bot", label: "Bot boutique", icon: <ChatIcon /> }, taskItem])}
           </nav>
         )}
       </aside>
