@@ -27,3 +27,4 @@ require __DIR__.'/../app/Modules/InternalChat/Http/routes.php';
 require __DIR__.'/../app/Modules/SocialPublishing/Http/routes.php';
 require __DIR__.'/../app/Modules/AdsManager/Http/routes.php';
 require __DIR__.'/../app/Modules/Orders/Http/routes.php';
+require __DIR__.'/../app/Modules/Storefront/Http/routes.php';

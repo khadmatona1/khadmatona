@@ -59,4 +59,5 @@ return [
     App\Modules\InternalChat\InternalChatServiceProvider::class,
     App\Modules\SocialPublishing\SocialPublishingServiceProvider::class,
     App\Modules\Orders\OrdersServiceProvider::class,
+    App\Modules\Storefront\StorefrontServiceProvider::class,
 ];
