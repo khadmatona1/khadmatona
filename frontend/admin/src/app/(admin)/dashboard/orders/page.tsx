@@ -65,23 +65,17 @@ export default function OrdersPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const filters = { brand: brand || undefined, from: from || undefined, to: to || undefined };
-      const [list, c] = await Promise.all([
-        listOrders({ ...filters, status, q: search || undefined, page }),
-        orderCounts(filters),
-      ]);
-      setOrders(list.orders);
-      setLastPage(list.meta?.last_page ?? 1);
-      setCounts(c);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Chargement impossible.");
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(() => {
+    const filters = { brand: brand || undefined, from: from || undefined, to: to || undefined };
+    Promise.all([listOrders({ ...filters, status, q: search || undefined, page }), orderCounts(filters)])
+      .then(([list, c]) => {
+        setError(null);
+        setOrders(list.orders);
+        setLastPage(list.meta?.last_page ?? 1);
+        setCounts(c);
+      })
+      .catch((e) => setError(e instanceof Error ? e.message : "Chargement impossible."))
+      .finally(() => setLoading(false));
   }, [brand, status, search, from, to, page]);
 
   useEffect(() => {
@@ -121,7 +115,7 @@ export default function OrdersPage() {
             <p className="text-sm text-text-muted">Commandes à confirmer, envoyer avec Ameex et suivre jusqu’à la livraison.</p>
           </div>
         </div>
-        <Button variant="secondary" size="sm" onClick={load} isLoading={loading}>
+        <Button variant="secondary" size="sm" onClick={() => { setLoading(true); load(); }} isLoading={loading}>
           <RefreshCw className="me-1.5 h-4 w-4" aria-hidden="true" /> Actualiser
         </Button>
       </div>

@@ -38,6 +38,7 @@ trait ReadsConversation
             ->where('id', '>', $since)
             ->orderBy('id')->get();
     }
+
     /** Voice notes to text (stored on the message, so the CRM shows it too). @param  Collection<int, Message>  $pending */
     protected function transcribe(Conversation $conversation, Collection $pending): void
     {
@@ -66,6 +67,7 @@ trait ReadsConversation
             $message->forceFill(['payload' => $payload])->save();
         }
     }
+
     /**
      * The conversation as alternating user/assistant turns; the customer's
      * new photos are attached to the last turn.
@@ -113,6 +115,7 @@ trait ReadsConversation
 
         return $turns;
     }
+
     protected function describe(Message $message): string
     {
         $body = trim((string) $message->body);
@@ -133,6 +136,7 @@ trait ReadsConversation
             default => $body !== '' ? $body : '['.$message->type.']',
         };
     }
+
     /** @return array<string, mixed>|null */
     protected function image(Conversation $conversation, Message $message): ?array
     {
@@ -154,4 +158,5 @@ trait ReadsConversation
         }
 
         return ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => $mime, 'data' => base64_encode($file['content'])]];
-    }}
+    }
+}

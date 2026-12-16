@@ -6,10 +6,12 @@ use App\Modules\Orders\Domain\Enums\OrderStatus;
 use App\Modules\Orders\Domain\Events\ShopOrderStatusChanged;
 use App\Modules\Orders\Domain\Models\ShopOrder;
 use App\Modules\WhatsApp\Application\InboundWebhookProcessor;
+use App\Modules\WhatsApp\Application\WhatsAppMessenger;
 use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
 use App\Modules\WhatsApp\Domain\Contracts\SpeechToText;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
 use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
+use App\Modules\WhatsApp\Domain\Enums\MessageSenderType;
 use App\Modules\WhatsApp\Domain\Models\AiUsage;
 use App\Modules\WhatsApp\Domain\Models\BotSettings;
 use App\Modules\WhatsApp\Domain\Models\Conversation;
@@ -120,7 +122,7 @@ test('the shop bot stays silent when the team writes, and never runs the real-es
     expect($this->fake->interactives)->toBe([]); // no Khadmatona buttons
 
     $c = Conversation::where('business_phone_number_id', '999888777')->first();
-    app(\App\Modules\WhatsApp\Application\WhatsAppMessenger::class)->sendText($c, 'أنا سميرة من الفريق', \App\Modules\WhatsApp\Domain\Enums\MessageSenderType::Agent, $this->girl);
+    app(WhatsAppMessenger::class)->sendText($c, 'أنا سميرة من الفريق', MessageSenderType::Agent, $this->girl);
 
     $before = count($this->brain->calls);
     ($this->text)('واخا');

@@ -3,7 +3,6 @@
 namespace App\Modules\WhatsApp\Application\Shop;
 
 use App\Modules\Orders\Application\OrderService;
-use App\Modules\Orders\Domain\Models\ShopOrder;
 use App\Modules\WhatsApp\Domain\Enums\CrmStatus;
 use App\Modules\WhatsApp\Domain\Enums\MessageDirection;
 use App\Modules\WhatsApp\Domain\Models\Conversation;

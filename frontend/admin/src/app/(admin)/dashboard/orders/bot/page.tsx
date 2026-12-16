@@ -36,7 +36,6 @@ export default function ShopBotPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    setS(null);
     getShopBot(brand).then(apply).catch((e) => setError(e instanceof Error ? e.message : "Chargement impossible."));
   }, [brand, isAdmin]);
 
@@ -81,7 +80,7 @@ export default function ShopBotPage() {
         {BRANDS.map((b) => (
           <button
             key={b.id}
-            onClick={() => setBrand(b.id)}
+            onClick={() => { if (b.id !== brand) { setS(null); setBrand(b.id); } }}
             className={clsx("rounded-full border px-4 py-1.5 text-sm font-semibold", brand === b.id ? "border-gold-primary bg-gold-primary/15 text-gold-primary" : "border-border text-text-muted")}
           >
             {b.label}

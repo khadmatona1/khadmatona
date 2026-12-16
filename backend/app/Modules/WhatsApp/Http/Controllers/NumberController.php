@@ -2,10 +2,10 @@
 
 namespace App\Modules\WhatsApp\Http\Controllers;
 
-use App\Modules\Orders\Domain\Models\ShopOrder;
-use App\Modules\WhatsApp\Application\Shop\ShopBrands;
 use App\Core\Support\Http\ApiResponse;
 use App\Core\Support\Phone\PhoneNumber;
+use App\Modules\Orders\Domain\Models\ShopOrder;
+use App\Modules\WhatsApp\Application\Shop\ShopBrands;
 use App\Modules\WhatsApp\Domain\Exceptions\WhatsAppRequestFailedException;
 use App\Modules\WhatsApp\Domain\Models\WhatsAppNumber;
 use App\Modules\WhatsApp\Infrastructure\RoutingWhatsAppGateway;
