@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_SHOP_EDITION, SHOP_HOME } from "@/lib/edition";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -86,6 +87,13 @@ export default function DashboardLayout({
   useEffect(() => {
     if (isLoading || !user || isSharedPage) return;
 
+    if (IS_SHOP_EDITION) {
+      // ECOMZADI CRM: only WhatsApp, orders and the shop bot exist.
+      const allowed = ["/dashboard/orders", "/dashboard/whatsapp", "/dashboard/commercial/whatsapp"];
+      if (!allowed.some((p) => pathname === p || pathname.startsWith(`${p}/`))) router.replace(SHOP_HOME);
+      return;
+    }
+
     if (isOwner) {
       router.replace("/owner");
     } else if ((isManager || isMediaBuyer) && !isAdmin && !isCommercial) {
@@ -95,7 +103,7 @@ export default function DashboardLayout({
     } else if (!isCommercial && inCommercialArea) {
       router.replace("/dashboard");
     }
-  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessSocial, inContractsArea, inOrdersList, router]);
+  }, [isLoading, user, isOwner, isCommercial, isAdmin, isManager, isMediaBuyer, inCommercialArea, inFinanceArea, inAdsArea, isSharedPage, canAccessRentalPage, canAccessOwnFinance, canAccessSocial, inContractsArea, inOrdersList, pathname, router]);
 
   if (isLoading) {
     return <FullScreenSpinner label={t("loading")} />;

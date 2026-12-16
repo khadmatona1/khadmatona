@@ -8,6 +8,7 @@ import { useEffect, type ReactNode } from "react";
 import { ChevronDown, FileSignature, Megaphone, PhoneCall, PanelLeftClose, PanelLeftOpen, Wallet as WalletIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebarPreference } from "@/lib/use-sidebar-preference";
+import { EDITION_NAME, IS_SHOP_EDITION, SHOP_HOME } from "@/lib/edition";
 
 interface NavItem {
   href: string;
@@ -379,11 +380,11 @@ export function Sidebar({
       >
         <div className={clsx("mb-4 flex items-center justify-between px-2", collapsed && "lg:justify-center lg:px-0")}>
           <Link
-            href="/"
+            href={IS_SHOP_EDITION ? SHOP_HOME : "/"}
             onClick={onClose}
             className={clsx("font-display text-xl font-semibold text-white transition-opacity hover:opacity-80", collapsed && "lg:hidden")}
           >
-            {nav("brand")}
+            {IS_SHOP_EDITION ? EDITION_NAME : nav("brand")}
           </Link>
           <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={groups(collapsed ? "expandSidebar" : "collapseSidebar")} title={groups(collapsed ? "expandSidebar" : "collapseSidebar")} aria-expanded={!collapsed} className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-md text-gold-secondary hover:bg-white/10 lg:flex">
             {collapsed ? <PanelLeftOpen size={20} className="rtl:rotate-180" /> : <PanelLeftClose size={20} className="rtl:rotate-180" />}
@@ -397,7 +398,17 @@ export function Sidebar({
             <CloseIcon />
           </button>
         </div>
-        {isCommercial && !isAdmin ? (
+        {IS_SHOP_EDITION ? (
+          // ECOMZADI CRM: WhatsApp, orders and the shop bot only.
+          <nav aria-label={groups("navigation")}>
+            {renderGroup(groups("communication"), [
+              { href: isAdmin ? "/dashboard/whatsapp" : "/dashboard/commercial/whatsapp", label: t("whatsapp"), icon: <ChatIcon /> },
+              ordersItem,
+              ...(isAdmin ? [{ href: "/dashboard/orders/bot", label: "Bot boutique", icon: <ChatIcon /> }] : []),
+              taskItem,
+            ])}
+          </nav>
+        ) : isCommercial && !isAdmin ? (
           <nav aria-label={groups("navigation")}>
             {renderGroup(groups("overview"), pick(commercialItems, ["/dashboard/commercial"]))}
             {renderGroup(groups("properties"), pick(commercialItems, ["/dashboard/commercial/properties", "/dashboard/commercial/properties?new=1", "/dashboard/rental"]))}

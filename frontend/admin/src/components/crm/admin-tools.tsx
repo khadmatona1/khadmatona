@@ -1,5 +1,6 @@
 "use client";
 
+import { IS_SHOP_EDITION } from "@/lib/edition";
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,7 @@ type NumberForm = {
   user_id: string;
   member_ids: number[];
 };
-const EMPTY: NumberForm = { provider: "ycloud", phone_number_id: "", api_key: "", has_api_key: false, display_phone: "", label: "", brand: "", user_id: "", member_ids: [] };
+const EMPTY: NumberForm = { provider: "ycloud", phone_number_id: "", api_key: "", has_api_key: false, display_phone: "", label: "", brand: IS_SHOP_EDITION ? "fertiman" : "", user_id: "", member_ids: [] };
 
 const shortDate = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
@@ -303,7 +304,7 @@ function NumbersManager() {
           <label className="flex flex-col gap-1 text-xs font-semibold text-text">
             Activité
             <select className={input} value={form.brand} onChange={(e) => setForm({ ...form, brand: e.target.value })}>
-              <option value="">Khadmatona (immobilier)</option>
+              {!IS_SHOP_EDITION && <option value="">Khadmatona (immobilier)</option>}
               <option value="fertiman">Fertiman (boutique, bot de commandes)</option>
               <option value="biofert">Biofert (boutique, bot de commandes)</option>
             </select>

@@ -25,7 +25,14 @@ class ShopBrands
         $brand = Cache::remember('whatsapp-number-brand:'.$phoneNumberId, 300,
             fn () => (string) (WhatsAppNumber::query()->where('phone_number_id', $phoneNumberId)->value('brand') ?? ''));
 
-        return $brand !== '' ? $brand : null;
+        if ($brand !== '') {
+            return $brand;
+        }
+
+        // ECOMZADI's own deployment: every number sells (SHOP_DEFAULT_BRAND).
+        $default = (string) config('services.shop.default_brand', '');
+
+        return $default !== '' ? $default : null;
     }
 
     public static function forget(?string $phoneNumberId): void

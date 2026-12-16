@@ -170,3 +170,14 @@ test('admin edits the shop bot packs and prices', function () {
 
     $this->actingAs($this->girl)->getJson('/api/v1/whatsapp/shop-bot/biofert')->assertForbidden();
 });
+
+test('on the ECOMZADI deployment an unbranded number gets the shop bot, not the real-estate bot', function () {
+    config(['services.shop.default_brand' => 'fertiman']);
+    $this->brain->then('مرحبا 🙏');
+
+    ($this->text)('salam', '111222333');
+
+    $c = Conversation::where('business_phone_number_id', '111222333')->first();
+    expect($c->bot_step)->toBe('shop')->and($this->fake->interactives)->toBe([])
+        ->and($this->brain->calls[0]['system'])->toContain('Fertiman');
+});

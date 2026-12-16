@@ -23,9 +23,18 @@ import type { NextRequest } from "next/server";
 const SESSION_COOKIE = "khadmatona-session";
 const PROTECTED_PREFIX = "/dashboard";
 
+// ECOMZADI edition (NEXT_PUBLIC_EDITION=ecomzadi): the CRM only - the
+// real-estate public site does not exist there, every other page goes to the CRM.
+const SHOP_EDITION = process.env.NEXT_PUBLIC_EDITION === "ecomzadi";
+const SHOP_OPEN_PATHS = ["/dashboard", "/login", "/forgot-password", "/reset-password", "/api"];
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const hasSession = request.cookies.has(SESSION_COOKIE);
+
+  if (SHOP_EDITION && !SHOP_OPEN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
+    return NextResponse.redirect(new URL(hasSession ? "/dashboard/orders" : "/login", request.url));
+  }
 
   if (pathname.startsWith(PROTECTED_PREFIX) && !hasSession) {
     return NextResponse.redirect(new URL("/login", request.url));
@@ -35,5 +44,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*"],
+  // Static files and Next internals never reach the proxy.
+  matcher: ["/((?!_next/|favicon|icon|.*\\..*).*)"],
 };
