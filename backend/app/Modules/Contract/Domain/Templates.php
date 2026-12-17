@@ -13,7 +13,7 @@ final class Templates
         'bail' => ['name' => 'Contrat de bail d’habitation', 'category' => 'location', 'parties' => ['p1' => 'Le bailleur', 'p2' => 'Le locataire']],
         'bail_meuble' => ['name' => 'Bail meublé courte / moyenne durée', 'category' => 'location', 'parties' => ['p1' => 'Le bailleur', 'p2' => 'Le locataire']],
         'mandat_loc' => ['name' => 'Mandat de location / gestion', 'category' => 'location', 'parties' => ['p1' => 'Le mandant']],
-        'conciergerie' => ['name' => 'Contrat de conciergerie (location courte durée)', 'category' => 'location', 'parties' => ['p1' => 'Le propriétaire']],
+        'conciergerie' => ['name' => 'Contrat de conciergerie', 'category' => 'location', 'parties' => ['p1' => 'Le propriétaire']],
         'edl' => ['name' => 'État des lieux', 'category' => 'location', 'parties' => ['p1' => 'Le bailleur', 'p2' => 'Le locataire']],
         'quittance' => ['name' => 'Quittance de loyer', 'category' => 'location', 'parties' => ['p1' => 'Le bailleur', 'p2' => 'Le locataire']],
         'caution_recu' => ['name' => 'Reçu de dépôt de garantie', 'category' => 'location', 'parties' => ['p1' => 'Le bailleur', 'p2' => 'Le locataire']],
