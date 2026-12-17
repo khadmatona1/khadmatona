@@ -255,7 +255,9 @@
     "rejectionReasonPlaceholder": "Expliquez pourquoi ce bien est rejeté (optionnel)…",
     "rejectSuccess": "Bien rejeté.",
     "rejectError": "Le rejet a échoué.",
-    "cancel": "Annuler"
+    "cancel": "Annuler",
+    "askWhatsApp": "Demander sur WhatsApp",
+    "askWhatsAppHint": "Réponse rapide, le lien de ce bien est joint au message."
   },
   "PropertyType": {
     "appartement": "Appartement",

@@ -39,6 +39,13 @@ class MessageResource extends JsonResource
                 'preview_url' => $this->payload['media']['preview_url'] ?? null,
                 'url' => $this->payload['link'] ?? null,
             ] : null,
+            // Click-to-WhatsApp ad the client tapped (Meta "referral"): its link and text.
+            'ad' => is_array($this->payload['referral'] ?? null) ? [
+                'source_url' => $this->payload['referral']['source_url'] ?? null,
+                'headline' => $this->payload['referral']['headline'] ?? null,
+                'body' => $this->payload['referral']['body'] ?? null,
+                'source_type' => $this->payload['referral']['source_type'] ?? null,
+            ] : null,
             'status' => $this->status->value,
             'error_code' => $this->error_code,
             'error_message' => $this->error_message,

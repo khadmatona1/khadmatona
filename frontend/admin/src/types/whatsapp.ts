@@ -34,6 +34,8 @@ export interface WhatsAppConversation {
   tags?: string[];
   property_id?: number | null;
   property_title?: string | null;
+  /** Public page of the linked property. */
+  property_url?: string | null;
   blocked_at?: string | null;
   created_at: string;
 }
@@ -103,6 +105,8 @@ export interface WhatsAppMessage {
   media_filename: string | null;
   /** Photos and videos sent from the CRM, served directly (Cloudinary). */
   outbound_media?: { kind: string; preview_url: string | null; url: string | null } | null;
+  /** Click-to-WhatsApp ad the client tapped before writing (Meta referral). */
+  ad?: { source_url: string | null; headline: string | null; body: string | null; source_type: string | null } | null;
   status: WhatsAppMessageStatus;
   error_code: string | null;
   error_message: string | null;

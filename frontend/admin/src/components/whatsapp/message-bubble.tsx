@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import clsx from "clsx";
-import { AlertCircle, Check, CheckCheck, Clock, FileText, MapPin } from "lucide-react";
+import { AlertCircle, Check, CheckCheck, Clock, ExternalLink, FileText, Megaphone, MapPin } from "lucide-react";
 import { whatsappMediaUrl } from "@/lib/whatsapp";
 import type { WhatsAppMessage } from "@/types/whatsapp";
 
@@ -15,6 +15,24 @@ function textDir(text: string): "rtl" | "auto" {
   const arabic = text.match(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/g)?.length ?? 0;
   const latin = text.match(/[A-Za-z\u00C0-\u024F]/g)?.length ?? 0;
   return arabic > latin ? "rtl" : "auto";
+}
+
+/** Message text with its links clickable (e.g. the property link from the site). */
+function Linkified({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s]+)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer" dir="ltr" className="break-all font-semibold text-[#027EB5] underline">
+            {part}
+          </a>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
 }
 
 const timeFormatter = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" });
@@ -67,6 +85,20 @@ export function MessageBubble({ message }: { message: WhatsAppMessage }) {
           <p className="mb-0.5 text-[0.7rem] font-bold tracking-wide text-gold-primary uppercase">{senderLabel}</p>
         )}
 
+        {message.ad && (
+          <div className="mb-1.5 rounded-lg border-s-4 border-[#1877F2] bg-[#1877F2]/10 px-2.5 py-1.5">
+            <p className="flex items-center gap-1 text-[0.7rem] font-bold text-[#1877F2] uppercase">
+              <Megaphone className="h-3.5 w-3.5" aria-hidden="true" /> {message.ad.source_type === "post" ? "Publication" : "Annonce"} Facebook / Instagram
+            </p>
+            {message.ad.headline && <p className="mt-0.5 font-semibold">{message.ad.headline}</p>}
+            {message.ad.body && <p className="line-clamp-3 text-xs text-text-muted">{message.ad.body}</p>}
+            {message.ad.source_url && (
+              <a href={message.ad.source_url} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#1877F2] underline">
+                <ExternalLink className="h-3 w-3" aria-hidden="true" /> Voir l&apos;annonce
+              </a>
+            )}
+          </div>
+        )}
         {message.outbound_media?.kind === "image" && message.outbound_media.preview_url && (
           // eslint-disable-next-line @next/next/no-img-element -- Cloudinary preview
           <img src={message.outbound_media.preview_url} alt="" loading="lazy" className="mb-1 max-h-72 rounded-md" />
@@ -115,7 +147,7 @@ export function MessageBubble({ message }: { message: WhatsAppMessage }) {
 
         {message.body && (
           <p dir={textDir(message.body)} className={clsx("break-words whitespace-pre-wrap", isTemplate && "italic text-text-muted")}>
-            {message.body}
+            <Linkified text={message.body} />
           </p>
         )}
 
