@@ -20,7 +20,7 @@ const LABEL = Object.fromEntries(STATUS.map((s) => [s.key, s])) as Record<ShopOr
 
 const ACTION: Record<ShopOrderStatus, string> = { new: "Nouvelle", no_answer: "Pas répondu", callback: "À rappeler", confirmed: "Confirmée", shipped: "Expédiée", delivered: "Livrée", returned: "Retournée", cancelled: "Annulée" };
 
-const LANDING_URL = "/biofert/ma-al-ward";
+const LANDING_URL = "/zadibio/ma-al-ward";
 
 function prettyPhone(phone: string) {
   const m = phone.match(/^\+212(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/);
@@ -116,7 +116,7 @@ export function ShopOrdersPage() {
         <div className="flex items-center gap-3">
           <span className="grid h-12 w-12 place-items-center rounded-xl bg-white p-1 shadow-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/landing/biofert/logo.webp" alt="BIOFERT" className="h-full w-full object-contain" />
+            <img src="/landing/zadibio/logo.svg" alt="ZADIBIO" className="h-full w-full object-contain" />
           </span>
           <div>
             <p className="text-xs font-extrabold tracking-[0.14em] text-[#C2245A] uppercase">Landing pages</p>

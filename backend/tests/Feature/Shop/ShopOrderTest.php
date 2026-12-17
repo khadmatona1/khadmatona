@@ -12,7 +12,7 @@ beforeEach(function () {
 });
 
 $valid = fn (array $o = []) => array_merge([
-    'product' => 'biofert-ma-al-ward',
+    'product' => 'zadibio-ma-al-ward',
     'full_name' => 'Fatima Zahra',
     'phone' => '06 12 34 56 78',
     'city' => 'مراكش',
@@ -28,7 +28,7 @@ test('a visitor can order and the price comes from the server', function () use 
     $order = ShopOrder::sole();
     expect($order->phone)->toBe('+212612345678')
         ->and($order->unit_price)->toBe(400)
-        ->and($order->brand)->toBe('BIOFERT')
+        ->and($order->brand)->toBe('ZADIBIO')
         ->and($order->status)->toBe('new');
     expect($this->admin->notifications()->count())->toBe(1);
 });

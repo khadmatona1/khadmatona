@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * Landing pages for physical products (first one: BIOFERT rose water) and
+ * Landing pages for physical products and
  * the cash-on-delivery orders they collect. Orders are kept apart from the
  * real-estate leads on purpose: they are confirmed by phone then shipped,
  * a different flow from visits/sales.
