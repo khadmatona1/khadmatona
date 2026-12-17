@@ -262,7 +262,8 @@ function ContractEditor({ template, initial, options, userName, onBack, onChange
   const [record, setRecord] = useState<ContractRecord | null>(initial);
   const [values, setValues] = useState<ContractValues>(() => {
     if (initial?.data) return { ...initial.data };
-    const fee = template.fields.includes("commission") ? (template.id === "mandat_loc" ? settings?.default_management_fee : settings?.default_sale_fee) : undefined;
+    // Conciergerie: every term is typed per owner, nothing pre-filled.
+    const fee = template.fields.includes("commission") && template.id !== "conciergerie" ? (template.id === "mandat_loc" ? settings?.default_management_fee : settings?.default_sale_fee) : undefined;
     return { lieu: "Marrakech", date_acte: today(), agent: userName, ...template.defaults, ...(fee ? { commission: fee.replace(".", ",") } : {}) };
   });
   const [language, setLanguage] = useState<ContractLanguage>(initial?.language ?? "fr");

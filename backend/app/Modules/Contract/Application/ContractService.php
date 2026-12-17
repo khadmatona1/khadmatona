@@ -22,7 +22,7 @@ class ContractService
 
     private const LEASES = ['bail', 'bail_meuble'];
 
-    private const MANDATES = ['mandat_vente', 'mandat_loc'];
+    private const MANDATES = ['mandat_vente', 'mandat_loc', 'conciergerie'];
 
     public function __construct(private readonly FeeLedger $fees) {}
 
@@ -91,7 +91,7 @@ class ContractService
             return preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) ? CarbonImmutable::parse($value) : null;
         };
         $months = (int) self::number($contract->value('duree_mois'));
-        $start = in_array($contract->template, self::MANDATES, true) ? $date('date_acte') : $date('date_debut');
+        $start = $date('date_debut') ?? (in_array($contract->template, self::MANDATES, true) ? $date('date_acte') : null);
         $end = $date('date_fin') ?? ($start && $months > 0 ? $start->addMonthsNoOverflow($months)->subDay() : null);
         $contract->starts_on = $start?->toDateString();
         $contract->ends_on = $end?->toDateString();
