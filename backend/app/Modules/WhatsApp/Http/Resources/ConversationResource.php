@@ -47,6 +47,8 @@ class ConversationResource extends JsonResource
             'lead_source' => $this->lead_source ?? 'direct',
             'property_id' => $this->property_id,
             'property_title' => $this->property_id ? (app(PropertyDirectory::class)->titles([$this->property_id])[$this->property_id] ?? null) : null,
+            // The property's public page, to open it from the CRM.
+            'property_url' => $this->property_id ? rtrim((string) config('app.frontend_url'), '/').'/properties/'.$this->property_id : null,
             'blocked_at' => $this->blocked_at,
             'created_at' => $this->created_at,
         ];

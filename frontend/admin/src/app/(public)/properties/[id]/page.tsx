@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Bath, BedDouble, MapPin } from "lucide-react";
 import { PropertyInquiry } from "@/components/properties/property-inquiry";
 import { PropertyPrice } from "@/components/properties/property-price";
+import { PropertyWhatsAppButton } from "@/components/properties/property-whatsapp-button";
 import { PropertyGallery } from "@/components/properties/property-gallery";
 import { PropertyStatusBadge } from "@/components/properties/status-badge";
 import { Badge } from "@/components/ui/badge";
@@ -214,6 +215,7 @@ function PropertyDetailContent({
         </div>
 
         <div className="space-y-6 lg:sticky lg:top-28 lg:self-start">
+          <PropertyWhatsAppButton id={property.id} title={property.title} />
           <PropertyInquiry
             propertyId={property.id}
             title={property.title}

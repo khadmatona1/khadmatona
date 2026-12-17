@@ -3,11 +3,12 @@ import { WhatsAppAdLink } from "@/components/layout/whatsapp-ad-link";
 
 // Site visitors' WhatsApp message carries "REF: SITE" so leads from the
 // website are told apart from the ads; a visit that came from a Google,
-// TikTok or Meta ad click is tagged GG / TT / META instead (see
-// whatsapp-ad-link.tsx and app/wa-google/route.ts).
+// TikTok or Meta ad click is tagged GG / TT / META instead, and the property
+// being looked at goes in as its link + "BIEN: <id>" (see whatsapp-ad-link.tsx
+// and app/wa-google/route.ts).
 
 /** Digits only, with a local "0" trunk prefix turned into Morocco's 212. */
-function whatsappDigits(value: string): string {
+export function whatsappDigits(value: string): string {
   const digits = value.replace(/\D/g, "");
   return digits.startsWith("0") ? `212${digits.slice(1)}` : digits;
 }

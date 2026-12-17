@@ -2,6 +2,7 @@
 
 namespace App\Modules\WhatsApp\Application;
 
+use App\Core\Support\Contracts\PropertyDirectory;
 use App\Modules\WhatsApp\Domain\Contracts\ConversationRepositoryInterface;
 use App\Modules\WhatsApp\Domain\Contracts\MessageRepositoryInterface;
 use App\Modules\WhatsApp\Domain\Contracts\WhatsAppGateway;
@@ -12,6 +13,7 @@ use App\Modules\WhatsApp\Domain\Events\WhatsAppMessageReceived;
 use App\Modules\WhatsApp\Domain\Models\BlacklistedNumber;
 use App\Modules\WhatsApp\Domain\Models\Message;
 use App\Modules\WhatsApp\Domain\Support\LeadSource;
+use App\Modules\WhatsApp\Domain\Support\PropertyReference;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -34,6 +36,7 @@ class InboundWebhookProcessor
         private readonly ConversationRepositoryInterface $conversations,
         private readonly MessageRepositoryInterface $messages,
         private readonly BusinessNumbers $numbers,
+        private readonly PropertyDirectory $properties,
     ) {}
 
     /**
@@ -129,8 +132,18 @@ class InboundWebhookProcessor
         $sourceUpdate = ($conversation->lead_source === null || ($conversation->lead_source === 'direct' && $source !== 'direct'))
             ? ['lead_source' => $source] : [];
 
+        // The property the client asks about (site button "BIEN: 12" or a
+        // pasted link): linked to the conversation so the team sees it at once.
+        $propertyUpdate = [];
+        $referralUrl = is_string($payload['referral']['source_url'] ?? null) ? $payload['referral']['source_url'] : null;
+        $propertyId = PropertyReference::detect($body, $referralUrl);
+        if ($propertyId !== null && $propertyId !== $conversation->property_id
+            && $this->properties->titles([$propertyId]) !== []) {
+            $propertyUpdate = ['property_id' => $propertyId];
+        }
+
         // Keep the newest timestamps if messages arrive out of order.
-        $this->conversations->update($conversation, $sourceUpdate + [
+        $this->conversations->update($conversation, $sourceUpdate + $propertyUpdate + [
             'last_message_at' => $conversation->last_message_at?->gt($occurredAt) ? $conversation->last_message_at : $occurredAt,
             'last_inbound_at' => $conversation->last_inbound_at?->gt($occurredAt) ? $conversation->last_inbound_at : $occurredAt,
             'last_message_preview' => Str::limit($body ?: "[{$type}]", 100),

@@ -255,7 +255,9 @@
     "rejectionReasonPlaceholder": "اشرح سبب رفض هذا العقار (اختياري)…",
     "rejectSuccess": "تم رفض العقار.",
     "rejectError": "فشل الرفض.",
-    "cancel": "إلغاء"
+    "cancel": "إلغاء",
+    "askWhatsApp": "اسأل عبر واتساب",
+    "askWhatsAppHint": "جواب سريع، رابط هذا العقار يُرسل مع الرسالة."
   },
   "PropertyType": {
     "appartement": "شقة",

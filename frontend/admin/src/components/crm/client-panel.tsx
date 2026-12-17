@@ -315,6 +315,11 @@ export function ClientPanel({
         {conversation.property_id ? (
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-muted p-3">
             <p className="text-sm font-bold text-text">{conversation.property_title ?? `Bien #${conversation.property_id}`}</p>
+            {conversation.property_url && (
+              <a href={conversation.property_url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-[#027EB5] underline">
+                Voir l&apos;annonce sur le site
+              </a>
+            )}
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
