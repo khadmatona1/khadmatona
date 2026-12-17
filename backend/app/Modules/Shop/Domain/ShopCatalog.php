@@ -10,9 +10,9 @@ final class ShopCatalog
 {
     /** @var array<string, array{name: string, brand: string, price: int, max_quantity: int}> */
     public const PRODUCTS = [
-        'biofert-ma-al-ward' => [
+        'zadibio-ma-al-ward' => [
             'name' => 'ماء الورد',
-            'brand' => 'BIOFERT',
+            'brand' => 'ZADIBIO',
             'price' => 400,
             'max_quantity' => 10,
         ],

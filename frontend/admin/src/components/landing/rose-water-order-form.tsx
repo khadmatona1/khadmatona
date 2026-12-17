@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { api, ApiError } from "@/lib/api";
 
-const PRODUCT = "biofert-ma-al-ward";
+const PRODUCT = "zadibio-ma-al-ward";
 const PRICE = 400;
 
 const CITIES = [
@@ -73,9 +73,9 @@ export function RoseWaterOrderForm() {
 
   if (done) {
     return (
-      <div className="rounded-3xl bg-white p-7 text-center shadow-[0_20px_60px_-20px_rgba(194,36,90,0.35)]">
+      <div className="rounded-3xl bg-white p-7 text-center shadow-[0_20px_60px_-20px_rgba(31,61,43,0.30)]">
         <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#e8f7ee] text-3xl text-[#16a34a]">✓</div>
-        <h3 className="text-2xl font-extrabold text-[#0d2b5e]">شكراً، توصلنا بالطلب ديالك!</h3>
+        <h3 className="text-2xl font-extrabold text-[#1F3D2B]">شكراً، توصلنا بالطلب ديالك!</h3>
         <p className="mt-3 leading-8 text-[#4b5563]">
           طلبك رقم <b>#{done.id}</b> : {done.quantity} × ماء الورد، المجموع <b>{done.total} درهم</b>.
           <br />غادي نتاصلو بيك فالهاتف باش نأكدو معاك الطلب. الخلاص عند الاستلام.
@@ -84,11 +84,11 @@ export function RoseWaterOrderForm() {
     );
   }
 
-  const field = "w-full rounded-2xl border border-[#f1d3dd] bg-[#fffafc] px-4 py-3.5 text-base text-[#111827] outline-none transition focus:border-[#e3366f] focus:ring-4 focus:ring-[#e3366f]/15";
+  const field = "w-full rounded-2xl border border-[#E2D8C3] bg-[#FFFDF8] px-4 py-3.5 text-base text-[#111827] outline-none transition focus:border-[#2E6B45] focus:ring-4 focus:ring-[#2E6B45]/15";
 
   return (
-    <form onSubmit={submit} noValidate className="rounded-3xl bg-white p-6 shadow-[0_20px_60px_-20px_rgba(194,36,90,0.35)] sm:p-8">
-      <h3 className="text-center text-2xl font-extrabold text-[#0d2b5e]">اطلب دابا</h3>
+    <form onSubmit={submit} noValidate className="rounded-3xl bg-white p-6 shadow-[0_20px_60px_-20px_rgba(31,61,43,0.30)] sm:p-8">
+      <h3 className="text-center text-2xl font-extrabold text-[#1F3D2B]">اطلب دابا</h3>
       <p className="mt-1 text-center text-sm text-[#6b7280]">عمر المعلومات ديالك وغادي نتاصلو بيك نأكدو</p>
 
       <div className="mt-6 space-y-4">
@@ -110,24 +110,24 @@ export function RoseWaterOrderForm() {
         </label>
         <div>
           <span className="mb-1.5 block text-sm font-bold text-[#374151]">الكمية</span>
-          <div className="flex items-center justify-between rounded-2xl border border-[#f1d3dd] bg-[#fffafc] p-2">
-            <button type="button" aria-label="زيد" onClick={() => setQuantity((q) => Math.min(10, q + 1))} className="h-11 w-11 rounded-xl bg-[#e3366f] text-2xl font-bold text-white">+</button>
-            <span className="text-xl font-extrabold text-[#0d2b5e]">{quantity}</span>
-            <button type="button" aria-label="نقص" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="h-11 w-11 rounded-xl bg-[#fde2ea] text-2xl font-bold text-[#c2245a]">−</button>
+          <div className="flex items-center justify-between rounded-2xl border border-[#E2D8C3] bg-[#FFFDF8] p-2">
+            <button type="button" aria-label="زيد" onClick={() => setQuantity((q) => Math.min(10, q + 1))} className="h-11 w-11 rounded-xl bg-[#2E6B45] text-2xl font-bold text-white">+</button>
+            <span className="text-xl font-extrabold text-[#1F3D2B]">{quantity}</span>
+            <button type="button" aria-label="نقص" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className="h-11 w-11 rounded-xl bg-[#E7EFE3] text-2xl font-bold text-[#1F5133]">−</button>
           </div>
         </div>
         {/* honeypot */}
         <input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" aria-hidden="true" name="website" />
       </div>
 
-      <div className="mt-6 flex items-center justify-between rounded-2xl bg-[#fff1f5] px-4 py-3">
+      <div className="mt-6 flex items-center justify-between rounded-2xl bg-[#F5F0E4] px-4 py-3">
         <span className="font-bold text-[#374151]">المجموع</span>
-        <span className="text-2xl font-extrabold text-[#c2245a]">{PRICE * quantity} درهم</span>
+        <span className="text-2xl font-extrabold text-[#1F5133]">{PRICE * quantity} درهم</span>
       </div>
 
       {errors.form && <p className="mt-3 text-center text-sm text-[#dc2626]">{errors.form}</p>}
 
-      <button type="submit" disabled={busy} className="mt-5 w-full rounded-2xl bg-gradient-to-l from-[#e3366f] to-[#c2245a] py-4 text-lg font-extrabold text-white shadow-lg shadow-[#e3366f]/30 transition active:scale-[0.98] disabled:opacity-60">
+      <button type="submit" disabled={busy} className="mt-5 w-full rounded-2xl bg-gradient-to-l from-[#2E6B45] to-[#1F5133] py-4 text-lg font-extrabold text-white shadow-lg shadow-[#2E6B45]/30 transition active:scale-[0.98] disabled:opacity-60">
         {busy ? "كنصيفطو الطلب…" : "أكد الطلب — الدفع عند الاستلام"}
       </button>
       <p className="mt-3 text-center text-xs text-[#6b7280]">🔒 ما كتخلص والو دابا، كتخلص غير ملي توصلك القنينة</p>
