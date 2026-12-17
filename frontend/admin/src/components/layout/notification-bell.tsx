@@ -114,6 +114,10 @@ export function NotificationBell() {
       router.push(isCommercialUser ? "/dashboard/commercial/leads-pub" : "/dashboard/ads/appels");
       return;
     }
+    if (data.type === "shop_order_received") {
+      router.push("/dashboard/shop/orders");
+      return;
+    }
     if (data.type === "contract_alert") {
       router.push("/dashboard/contracts?tab=alerts");
       return;
@@ -262,6 +266,8 @@ export function NotificationBell() {
                     <div className="min-w-0 break-words">
                       {notification.data.type === "team_task_assigned" ? (
                         <p className="text-text">{team("assigned", { title: String(notification.data.title ?? "") })}</p>
+                      ) : notification.data.type === "shop_order_received" ? (
+                        <p className="text-text">🛍️ Nouvelle commande : {Number(notification.data.quantity ?? 1)} × {String(notification.data.product_name ?? "")}{notification.data.city ? ` · ${String(notification.data.city)}` : ""}</p>
                       ) : notification.data.type === "ads_leads_assigned" ? (
                         <p className="text-text">📞 {Number(notification.data.count ?? 0)} nouveau(x) lead(s) pub à appeler, assigné(s) par {String(notification.data.assigned_by ?? "")}</p>
                       ) : data ? (

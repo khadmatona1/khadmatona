@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import clsx from "clsx";
 import { useEffect, type ReactNode } from "react";
-import { ChevronDown, FileSignature, Megaphone, PhoneCall, PanelLeftClose, PanelLeftOpen, Wallet as WalletIcon } from "lucide-react";
+import { ChevronDown, ShoppingBag, FileSignature, Megaphone, PhoneCall, PanelLeftClose, PanelLeftOpen, Wallet as WalletIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useSidebarPreference } from "@/lib/use-sidebar-preference";
 
@@ -270,6 +270,7 @@ export function Sidebar({
     { href: "/dashboard/ads/appels", label: t("adsCallLeads"), icon: <PhoneCall className="h-4 w-4 shrink-0" /> },
     { href: "/dashboard/ads/leads", label: t("adsLeads"), icon: adsIcon },
     { href: "/dashboard/ads/connections", label: t("adsConnections"), icon: adsIcon },
+    { href: "/dashboard/shop/orders", label: "Commandes landing", icon: <ShoppingBag className="h-4 w-4 shrink-0" /> },
   ];
   // Réseaux sociaux: Instagram planning for Admins and users granted "Réseaux sociaux".
   const canPublishSocial = isAdmin || user?.can_publish_social === true;
@@ -398,7 +399,7 @@ export function Sidebar({
           <nav aria-label={groups("navigation")}>
             {renderGroup(groups("overview"), pick(commercialItems, ["/dashboard/commercial"]))}
             {renderGroup(groups("properties"), pick(commercialItems, ["/dashboard/commercial/properties", "/dashboard/commercial/properties?new=1", "/dashboard/rental"]))}
-            {renderGroup(groups("clients"), [...pick(commercialItems, ["/dashboard/commercial/leads-pub", "/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]), contractsItem])}
+            {renderGroup(groups("clients"), [...pick(commercialItems, ["/dashboard/commercial/leads-pub"]), { href: "/dashboard/shop/orders", label: "Commandes landing", icon: <ShoppingBag className="h-4 w-4 shrink-0" /> }, ...pick(commercialItems, ["/dashboard/commercial/leads", "/dashboard/commercial/visits", "/dashboard/commercial/contacts"]), contractsItem])}
             {renderGroup(t("financeModule"), financeItems)}
             {canPublishSocial && renderGroup(t("socialModule"), socialItems)}
             {renderGroup(groups("communication"), [...pick(commercialItems, ["/dashboard/commercial/whatsapp"]), taskItem])}
