@@ -126,10 +126,15 @@ class InboundWebhookProcessor
             return; // lost a race with a concurrent delivery of the same message
         }
 
-        // Where the lead came from: set on the first message, and upgraded
-        // from "direct" when a later message comes from an ad or a tracked link.
+        // Where the lead came from: set on the first message ("team" when we
+        // wrote first), and upgraded from direct/team when a later message
+        // comes from an ad or a tracked link.
         $source = LeadSource::detect($body, is_array($payload['referral'] ?? null) ? $payload['referral'] : null);
-        $sourceUpdate = ($conversation->lead_source === null || ($conversation->lead_source === 'direct' && $source !== 'direct'))
+        if ($source === 'direct' && $conversation->lead_source === null
+            && $conversation->messages()->where('direction', MessageDirection::Outbound->value)->where('id', '<', $message->id)->exists()) {
+            $source = 'team';
+        }
+        $sourceUpdate = ($conversation->lead_source === null || (in_array($conversation->lead_source, LeadSource::WEAK, true) && ! in_array($source, LeadSource::WEAK, true)))
             ? ['lead_source' => $source] : [];
 
         // The property the client asks about (site button "BIEN: 12" or a

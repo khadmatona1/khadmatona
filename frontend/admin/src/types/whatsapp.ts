@@ -2,8 +2,8 @@ export type WhatsAppMessageStatus = "queued" | "sent" | "delivered" | "read" | "
 export type WhatsAppDirection = "inbound" | "outbound";
 export type WhatsAppSenderType = "customer" | "agent" | "ai" | "system";
 
-/** Where the lead came from (Meta ad, Google, TikTok, site link, or direct). */
-export type LeadSource = "meta" | "google" | "tiktok" | "site" | "direct";
+/** Where the lead came from (Meta ad, Google, TikTok, site link, our team wrote first, or direct). */
+export type LeadSource = "meta" | "google" | "tiktok" | "site" | "team" | "direct";
 
 export interface WhatsAppConversation {
   id: number;

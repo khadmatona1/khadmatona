@@ -41,7 +41,10 @@ test('detects the source from an ad referral or the REF tag of our links', funct
         ->and(LeadSource::detect('salam (REF: TT)'))->toBe('tiktok')
         ->and(LeadSource::detect('شفت الموقع (REF: SITE)'))->toBe('site')
         ->and(LeadSource::detect('Bonjour'))->toBe('direct')
-        ->and(LeadSource::detect(null))->toBe('direct');
+        ->and(LeadSource::detect(null))->toBe('direct')
+        ->and(LeadSource::detect('Bonjour ! Puis-je en savoir plus à ce sujet ?'))->toBe('meta')
+        ->and(LeadSource::detect('Hello! Can I get more info on this?'))->toBe('meta')
+        ->and(LeadSource::detect('مرحبًا! هل يمكنني الحصول على مزيد من المعلومات حول هذا؟'))->toBe('meta');
 });
 
 test('inbound messages tag the conversation, the inbox separates and counts them by source', function () {
@@ -60,7 +63,7 @@ test('inbound messages tag the conversation, the inbox separates and counts them
         ->and(Conversation::where('wa_id', '212611000005')->value('lead_source'))->toBe('site');
 
     $this->actingAs($this->amina)->getJson('/api/v1/whatsapp/crm/counts')->assertOk()
-        ->assertJsonPath('data.sources', ['meta' => 1, 'google' => 1, 'tiktok' => 1, 'site' => 2, 'direct' => 0]);
+        ->assertJsonPath('data.sources', ['meta' => 1, 'google' => 1, 'tiktok' => 1, 'site' => 2, 'team' => 0, 'direct' => 0]);
 
     $this->actingAs($this->amina)->getJson('/api/v1/whatsapp/conversations?filter[lead_source]=google')->assertOk()
         ->assertJsonCount(1, 'data')->assertJsonPath('data.0.lead_source', 'google');
@@ -76,4 +79,15 @@ test('conversations without a source count as direct', function () {
 
     $this->actingAs($this->amina)->getJson('/api/v1/whatsapp/conversations?filter[lead_source]=direct')->assertOk()
         ->assertJsonCount(1, 'data')->assertJsonPath('data.0.lead_source', 'direct');
+});
+
+test('a conversation our team started is "team", and an ad message later upgrades it', function () {
+    $conversation = Conversation::factory()->create(['wa_id' => '212611000009', 'phone' => '212611000009', 'business_phone_number_id' => '212660628693', 'lead_source' => null]);
+    $conversation->messages()->create(['direction' => 'outbound', 'sender_type' => 'agent', 'wa_message_id' => 'wamid.OUT9', 'type' => 'text', 'body' => 'Bonjour', 'status' => 'sent', 'occurred_at' => now()->subHour()]);
+
+    ($this->inbound)('212611000009', 'wamid.H', 'Oui merci');
+    expect($conversation->refresh()->lead_source)->toBe('team');
+
+    ($this->inbound)('212611000009', 'wamid.I', 'salam (REF: GG)');
+    expect($conversation->refresh()->lead_source)->toBe('google');
 });
