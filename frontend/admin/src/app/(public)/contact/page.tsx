@@ -1,3 +1,4 @@
+import { pageOpenGraph } from "@/lib/site";
 import { getTranslations } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { LeadForm } from "@/components/leads/lead-form";
@@ -8,7 +9,7 @@ import type { Settings } from "@/types/settings";
 
 export async function generateMetadata() {
   const t = await getTranslations("Contact");
-  return { title: t("title"), description: t("subtitle") };
+  return { title: t("title"), description: t("subtitle"), alternates: { canonical: "/contact" }, openGraph: pageOpenGraph("/contact") };
 }
 
 function PinIcon() {

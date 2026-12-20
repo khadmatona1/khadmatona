@@ -37,7 +37,7 @@ export function Hero({
            benefit from it the way a self-hosted asset would. */}
         <Image
           src={HERO_IMAGE}
-          alt=""
+          alt="Immobilier à Marrakech - KHADMATONA Group"
           fill
           priority
           unoptimized

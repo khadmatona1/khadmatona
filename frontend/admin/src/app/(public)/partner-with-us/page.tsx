@@ -1,3 +1,4 @@
+import { pageOpenGraph } from "@/lib/site";
 import { getTranslations } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { CommercialLeadForm } from "@/components/commercial-leads/commercial-lead-form";
@@ -6,7 +7,7 @@ import { Reveal } from "@/components/ui/reveal";
 
 export async function generateMetadata() {
   const t = await getTranslations("CommercialLeadForm");
-  return { title: t("pageTitle"), description: t("pageSubtitle") };
+  return { title: t("pageTitle"), description: t("pageSubtitle"), alternates: { canonical: "/partner-with-us" }, openGraph: pageOpenGraph("/partner-with-us") };
 }
 
 export default function PartnerWithUsPage() {

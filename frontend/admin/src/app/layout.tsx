@@ -5,6 +5,7 @@ import { getLocale, getMessages } from "next-intl/server";
 import { AuthProvider } from "@/lib/auth-context";
 import { ModalRoot } from "@/components/ui/modal-root";
 import "./globals.css";
+import { DEFAULT_SHARE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
 // Elegant high-contrast serif headline face for a premium/luxury real-estate
 // feel (matches the heavy-weight display treatment headings/logo/hero text
@@ -47,6 +48,14 @@ const arefRuqaa = Aref_Ruqaa({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  openGraph: {
+    siteName: SITE_NAME,
+    type: "website",
+    locale: "fr_MA",
+    images: [{ url: DEFAULT_SHARE_IMAGE, width: 1200, height: 630, alt: SITE_NAME }],
+  },
+  twitter: { card: "summary_large_image" },
   title: {
     default: "KHADMATONA Group — Biens immobiliers premium à Marrakech",
     template: "%s · KHADMATONA Group",

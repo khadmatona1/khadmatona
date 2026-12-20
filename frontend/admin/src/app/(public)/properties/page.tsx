@@ -1,3 +1,4 @@
+import { pageOpenGraph } from "@/lib/site";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -6,7 +7,7 @@ import { PropertiesList } from "@/components/properties/properties-list";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Properties");
-  return { title: t("title"), description: t("subtitle") };
+  return { title: t("title"), description: t("subtitle"), alternates: { canonical: "/properties" }, openGraph: pageOpenGraph("/properties") };
 }
 
 export default function PropertiesPage() {

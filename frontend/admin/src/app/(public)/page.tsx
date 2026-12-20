@@ -31,6 +31,8 @@ import { Reveal } from "@/components/ui/reveal";
 import { listProperties } from "@/lib/properties";
 import { getSettings } from "@/lib/settings";
 import type { Settings } from "@/types/settings";
+import { JsonLd } from "@/components/seo/json-ld";
+import { DEFAULT_SHARE_IMAGE, pageOpenGraph, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const SELL_RENT_IMAGE =
   "https://res.cloudinary.com/udflrhgq/image/upload/v1785339657/Gemini_Generated_Image_34qjdo34qjdo34qj_apkvcr.png";
@@ -62,6 +64,8 @@ export async function generateMetadata() {
   return {
     title: `${settings.hero_title_before} ${settings.hero_title_accent} ${settings.hero_title_after}`,
     description: settings.hero_subtitle,
+    alternates: { canonical: "/" },
+    openGraph: pageOpenGraph("/", { title: `${SITE_NAME} · Immobilier à Marrakech`, description: settings.hero_subtitle ?? undefined }),
   };
 }
 
@@ -72,7 +76,27 @@ export default async function HomePage() {
     getSettings(),
   ]);
 
-  return <HomeContent saleProperties={sale.properties} rentProperties={rent.properties} settings={settings} />;
+  const sameAs = [settings.social_facebook, settings.social_instagram, settings.social_linkedin].filter(Boolean);
+  return (
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "RealEstateAgent",
+          name: SITE_NAME,
+          url: SITE_URL,
+          logo: `${SITE_URL}/icon.png`,
+          image: DEFAULT_SHARE_IMAGE,
+          telephone: settings.contact_phone ?? undefined,
+          email: settings.contact_email ?? undefined,
+          address: { "@type": "PostalAddress", streetAddress: settings.address ?? undefined, addressLocality: "Marrakech", addressCountry: "MA" },
+          areaServed: { "@type": "City", name: "Marrakech" },
+          sameAs: sameAs.length ? sameAs : undefined,
+        }}
+      />
+      <HomeContent saleProperties={sale.properties} rentProperties={rent.properties} settings={settings} />
+    </>
+  );
 }
 
 function HomeContent({

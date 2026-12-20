@@ -1,3 +1,4 @@
+import { pageOpenGraph } from "@/lib/site";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
@@ -6,7 +7,7 @@ import { PostsList } from "@/components/blog/posts-list";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("Blog");
-  return { title: t("title"), description: t("subtitle") };
+  return { title: t("title"), description: t("subtitle"), alternates: { canonical: "/blog" }, openGraph: pageOpenGraph("/blog") };
 }
 
 export default function BlogPage() {

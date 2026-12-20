@@ -1,10 +1,11 @@
+import { pageOpenGraph } from "@/lib/site";
 import { getTranslations } from "next-intl/server";
 import { useTranslations } from "next-intl";
 import { Reveal } from "@/components/ui/reveal";
 
 export async function generateMetadata() {
   const t = await getTranslations("About");
-  return { title: t("title"), description: t("paragraph1") };
+  return { title: t("title"), description: t("paragraph1"), alternates: { canonical: "/about" }, openGraph: pageOpenGraph("/about") };
 }
 
 export default function AboutPage() {

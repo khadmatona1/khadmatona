@@ -1,3 +1,4 @@
+import { pageOpenGraph } from "@/lib/site";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { useTranslations } from "next-intl";
@@ -7,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 export async function generateMetadata() {
   const t = await getTranslations("Services");
-  return { title: t("title"), description: t("subtitle") };
+  return { title: t("title"), description: t("subtitle"), alternates: { canonical: "/services" }, openGraph: pageOpenGraph("/services") };
 }
 
 export default function ServicesPage() {
