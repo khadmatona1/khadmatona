@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import { useLocale, useTranslations } from "next-intl";
 import { Bath, BedDouble, MapPin } from "lucide-react";
+import { PropertyViewPixel } from "@/components/analytics/property-view-pixel";
 import { PropertyInquiry } from "@/components/properties/property-inquiry";
 import { PropertyPrice } from "@/components/properties/property-price";
 import { PropertyWhatsAppButton } from "@/components/properties/property-whatsapp-button";
@@ -77,6 +78,7 @@ function PropertyDetailContent({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <PropertyViewPixel id={property.id} title={property.title} price={property.price} />
       <Link
         href={stay ? "/reserver" : "/properties"}
         className="text-sm font-semibold text-gold-primary hover:underline"

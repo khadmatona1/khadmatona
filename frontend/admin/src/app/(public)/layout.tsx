@@ -1,4 +1,5 @@
 import { AnalyticsProvider } from "@/components/analytics/analytics-provider";
+import { AdPixels } from "@/components/analytics/ad-pixels";
 import { GoogleAdsTag } from "@/components/analytics/google-ads-tag";
 import { FloatingWhatsApp } from "@/components/layout/floating-whatsapp";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -22,6 +23,8 @@ export default function PublicLayout({
       <AnalyticsProvider />
       {/* Google Ads tag: conversions for the Google campaigns. */}
       <GoogleAdsTag />
+      {/* Meta + TikTok pixels (ids set in Paramètres). */}
+      <AdPixels />
       <SiteHeader />
       <main id="main-content" tabIndex={-1} className="public-site flex-1">
         <PageTransition>{children}</PageTransition>

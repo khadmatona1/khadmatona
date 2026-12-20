@@ -33,6 +33,9 @@ class SettingResource extends JsonResource
             'social_linkedin' => $this->social_linkedin,
             'social_whatsapp' => $this->social_whatsapp,
 
+            'meta_pixel_id' => $this->meta_pixel_id,
+            'tiktok_pixel_id' => $this->tiktok_pixel_id,
+
             'hero_eyebrow' => $this->translate('hero_eyebrow'),
             'hero_title_before' => $this->translate('hero_title_before'),
             'hero_title_accent' => $this->translate('hero_title_accent'),

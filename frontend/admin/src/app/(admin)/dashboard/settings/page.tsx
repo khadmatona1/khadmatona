@@ -30,6 +30,8 @@ type PlainFields = Pick<
   | "social_instagram"
   | "social_linkedin"
   | "social_whatsapp"
+  | "meta_pixel_id"
+  | "tiktok_pixel_id"
 >;
 
 const EMPTY_TRANSLATIONS = Object.fromEntries(
@@ -52,6 +54,8 @@ export default function SettingsPage() {
     social_instagram: "",
     social_linkedin: "",
     social_whatsapp: "",
+    meta_pixel_id: "",
+    tiktok_pixel_id: "",
   });
   const [translations, setTranslations] =
     useState<Record<TranslatableSettingField, LocalizedValue>>(EMPTY_TRANSLATIONS);
@@ -70,6 +74,8 @@ export default function SettingsPage() {
           social_instagram: data.social_instagram ?? "",
           social_linkedin: data.social_linkedin ?? "",
           social_whatsapp: data.social_whatsapp ?? "",
+          meta_pixel_id: data.meta_pixel_id ?? "",
+          tiktok_pixel_id: data.tiktok_pixel_id ?? "",
         });
         setTranslations(data.translations);
       })
@@ -312,6 +318,30 @@ export default function SettingsPage() {
               label={t("whatsappUrl")}
               value={plain.social_whatsapp ?? ""}
               onChange={(event) => setPlainField("social_whatsapp", event.target.value)}
+            />
+          </div>
+        </Card>
+
+        <Card className="flex flex-col gap-5">
+          <div>
+            <p className="text-[0.7rem] font-bold tracking-wide text-text-muted uppercase">Suivi des publicités (pixels)</p>
+            <p className="mt-1 text-xs text-text-muted">
+              Chargés sur le site public : visites, clics WhatsApp / téléphone et formulaires envoyés sont remontés à Meta et TikTok. Laisser vide pour désactiver.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field
+              label="Meta Pixel ID (Facebook / Instagram)"
+              placeholder="ex. 1234567890123456"
+              inputMode="numeric"
+              value={plain.meta_pixel_id ?? ""}
+              onChange={(event) => setPlainField("meta_pixel_id", event.target.value.trim())}
+            />
+            <Field
+              label="TikTok Pixel ID"
+              placeholder="ex. CABCDEF1234567890"
+              value={plain.tiktok_pixel_id ?? ""}
+              onChange={(event) => setPlainField("tiktok_pixel_id", event.target.value.trim().toUpperCase())}
             />
           </div>
         </Card>

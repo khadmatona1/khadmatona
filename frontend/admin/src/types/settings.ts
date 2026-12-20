@@ -13,6 +13,8 @@ export interface Settings {
   social_instagram: string | null;
   social_linkedin: string | null;
   social_whatsapp: string | null;
+  meta_pixel_id: string | null;
+  tiktok_pixel_id: string | null;
 
   hero_eyebrow: string | null;
   hero_title_before: string | null;
@@ -89,6 +91,8 @@ export interface SettingsEdit {
   social_instagram: string | null;
   social_linkedin: string | null;
   social_whatsapp: string | null;
+  meta_pixel_id: string | null;
+  tiktok_pixel_id: string | null;
   translations: Record<TranslatableSettingField, LocalizedValue>;
 }
 
@@ -100,5 +104,7 @@ export interface UpdateSettingsPayload {
   social_instagram?: string | null;
   social_linkedin?: string | null;
   social_whatsapp?: string | null;
+  meta_pixel_id?: string | null;
+  tiktok_pixel_id?: string | null;
   translations?: Partial<Record<Locale, Partial<Record<TranslatableSettingField, string>>>>;
 }
