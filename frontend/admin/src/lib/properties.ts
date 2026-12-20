@@ -231,6 +231,8 @@ function toFormData(values: PropertyFormValues): FormData {
   form.set("bedrooms", String(values.bedrooms));
   form.set("bathrooms", String(values.bathrooms));
   if (values.description) form.set("description", values.description);
+  // Always sent, so clearing the field removes the video.
+  form.set("video_url", values.video_url?.trim() ?? "");
   // Same "omit when unset" treatment as district_id above - an empty string
   // would fail the backend's `integer` rule (multipart form data has no
   // native null, and this API's middleware doesn't convert "" to null the

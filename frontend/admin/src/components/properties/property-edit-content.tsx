@@ -96,6 +96,7 @@ export function PropertyEditContent({
           bedrooms: property.bedrooms,
           bathrooms: property.bathrooms,
           description: property.description ?? "",
+          video_url: property.video_url ?? "",
           // Both must be passed: the form always submits commercial_id, so
           // leaving it out here would silently unassign the property.
           owner_contact_id: property.owner_contact_id,

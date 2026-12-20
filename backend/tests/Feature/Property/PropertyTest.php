@@ -200,3 +200,17 @@ test('an authenticated user without the Admin role cannot manage properties', fu
     $this->actingAs($nonAdmin)->putJson("/api/v1/properties/{$property->id}", [])->assertStatus(403);
     $this->actingAs($nonAdmin)->deleteJson("/api/v1/properties/{$property->id}")->assertStatus(403);
 });
+
+test('a listing keeps a video link from YouTube / Instagram / TikTok / Facebook only, and the public filters by bedrooms', function () {
+    $admin = tap(\App\Models\User::factory()->create())->assignRole(\Spatie\Permission\Models\Role::findOrCreate('Admin'));
+    $property = \App\Modules\Property\Domain\Models\Property::factory()->create(['bedrooms' => 3, 'approval_status' => 'approved']);
+    \App\Modules\Property\Domain\Models\Property::factory()->create(['bedrooms' => 1, 'approval_status' => 'approved']);
+    $payload = fn (string $url) => ['title' => $property->title, 'type' => $property->type->value, 'city_id' => $property->city_id, 'address' => 'Rue 1', 'price' => 1000, 'surface' => 80, 'status' => 'disponible', 'video_url' => $url];
+
+    $this->actingAs($admin)->putJson("/api/v1/properties/{$property->id}", $payload('https://www.instagram.com/reel/ABC123/'))
+        ->assertOk()->assertJsonPath('data.video_url', 'https://www.instagram.com/reel/ABC123/');
+    $this->actingAs($admin)->putJson("/api/v1/properties/{$property->id}", $payload('https://evil.example/x'))->assertUnprocessable();
+    $this->actingAs($admin)->putJson("/api/v1/properties/{$property->id}", [...$payload('https://youtu.be/x'), 'surface' => 0])->assertUnprocessable()->assertJsonValidationErrors('surface');
+
+    expect(collect($this->getJson('/api/v1/properties?filter[bedrooms_min]=2')->json('data'))->pluck('id')->all())->toBe([$property->id]);
+});

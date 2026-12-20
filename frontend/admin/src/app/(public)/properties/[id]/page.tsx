@@ -6,6 +6,10 @@ import { getTranslations } from "next-intl/server";
 import { useLocale, useTranslations } from "next-intl";
 import { Bath, BedDouble, MapPin } from "lucide-react";
 import { PropertyViewPixel } from "@/components/analytics/property-view-pixel";
+import { LoanSimulator } from "@/components/properties/loan-simulator";
+import { PropertyMap } from "@/components/properties/property-map";
+import { PropertyVideo } from "@/components/properties/property-video";
+import { SimilarProperties } from "@/components/properties/similar-properties";
 import { PropertyInquiry } from "@/components/properties/property-inquiry";
 import { PropertyPrice } from "@/components/properties/property-price";
 import { PropertyWhatsAppButton } from "@/components/properties/property-whatsapp-button";
@@ -252,11 +256,11 @@ function PropertyDetailContent({
                 <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                   <Spec
                     label={t("bedrooms")}
-                    value={String(property.bedrooms)}
+                    value={property.bedrooms > 0 ? String(property.bedrooms) : "—"}
                   />
                   <Spec
                     label={t("bathrooms")}
-                    value={String(property.bathrooms)}
+                    value={property.bathrooms > 0 ? String(property.bathrooms) : "—"}
                   />
                   <Spec label={t("surface")} value={property.surface > 0 ? `${property.surface} m²` : "—"} />
                   <Spec
@@ -284,8 +288,13 @@ function PropertyDetailContent({
                   })}
                 </p>
               </Card>
+
+              {property.video_url && <PropertyVideo url={property.video_url} title={property.title} />}
+              {property.transaction_type !== "rent" && property.price > 0 && <LoanSimulator price={property.price} />}
+              <PropertyMap district={property.district_name} city={property.city_name} />
             </>
           )}
+          {stay && property.video_url && <PropertyVideo url={property.video_url} title={property.title} />}
         </div>
 
         <div className="space-y-6 lg:sticky lg:top-28 lg:self-start">
@@ -298,6 +307,7 @@ function PropertyDetailContent({
           />
         </div>
       </div>
+      {!stay && <SimilarProperties property={property} />}
     </div>
   );
 }

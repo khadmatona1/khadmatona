@@ -33,7 +33,7 @@ const cspHeader = `
   img-src 'self' data: blob: https://res.cloudinary.com https://i.pinimg.com https://*.googleusercontent.com https://*.fbcdn.net ${GOOGLE_ADS_PING} ${PIXELS_PING};
   font-src 'self';
   connect-src 'self' https://api.cloudinary.com ${GOOGLE_ADS_PING} ${PIXELS_PING};
-  frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com https://www.facebook.com;
+  frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com https://www.facebook.com https://www.google.com https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com;
   object-src 'none';
   base-uri 'self';
   form-action 'self';

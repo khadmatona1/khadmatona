@@ -34,6 +34,7 @@ class StorePropertyRequest extends FormRequest
             'bedrooms' => ['sometimes', 'integer', 'min:0', 'max:255'],
             'bathrooms' => ['sometimes', 'integer', 'min:0', 'max:255'],
             'description' => ['nullable', 'string'],
+            'video_url' => ['nullable', 'string', 'max:500', 'url:https', 'regex:/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|vm\.tiktok\.com|facebook\.com|fb\.watch)\//i'],
             'images' => ['nullable', 'array'],
             'images.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             // Optional assignment to a commercial (Admin). PropertyController
