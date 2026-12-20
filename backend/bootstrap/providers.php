@@ -5,14 +5,17 @@ use App\Core\Backup\CoreBackupServiceProvider;
 use App\Core\Localization\CoreLocalizationServiceProvider;
 use App\Core\Lookup\CoreLookupServiceProvider;
 use App\Core\Media\CoreMediaServiceProvider;
+use App\Core\Monitoring\CoreMonitoringServiceProvider;
 use App\Core\Notification\CoreNotificationServiceProvider;
 use App\Core\Permissions\CorePermissionsServiceProvider;
+use App\Modules\AdsManager\AdsManagerServiceProvider;
 use App\Modules\Analytics\AnalyticsServiceProvider;
 use App\Modules\Blog\BlogServiceProvider;
 use App\Modules\CommercialLead\CommercialLeadServiceProvider;
 use App\Modules\Contact\ContactServiceProvider;
-use App\Modules\AdsManager\AdsManagerServiceProvider;
+use App\Modules\Contract\ContractServiceProvider;
 use App\Modules\Finance\FinanceServiceProvider;
+use App\Modules\InternalChat\InternalChatServiceProvider;
 use App\Modules\Lead\LeadServiceProvider;
 use App\Modules\Lookup\LookupServiceProvider;
 use App\Modules\OwnerPortal\OwnerPortalServiceProvider;
@@ -22,6 +25,8 @@ use App\Modules\Rental\RentalServiceProvider;
 use App\Modules\Reviews\ReviewsServiceProvider;
 use App\Modules\Settings\SettingsServiceProvider;
 use App\Modules\Shop\ShopServiceProvider;
+use App\Modules\SocialPublishing\SocialPublishingServiceProvider;
+use App\Modules\Task\TaskServiceProvider;
 use App\Modules\Visit\VisitServiceProvider;
 use App\Modules\WhatsApp\WhatsAppServiceProvider;
 use App\Providers\AppServiceProvider;
@@ -32,6 +37,7 @@ return [
     // Core (cross-cutting, shared by every module)
     CoreAuthServiceProvider::class,
     CoreBackupServiceProvider::class,
+    CoreMonitoringServiceProvider::class,
     CoreLocalizationServiceProvider::class,
     CoreLookupServiceProvider::class,
     CoreMediaServiceProvider::class,
@@ -57,9 +63,9 @@ return [
     RentalServiceProvider::class,
     FinanceServiceProvider::class,
     AdsManagerServiceProvider::class,
-    App\Modules\Task\TaskServiceProvider::class,
-    App\Modules\Contract\ContractServiceProvider::class,
-    App\Modules\InternalChat\InternalChatServiceProvider::class,
-    App\Modules\SocialPublishing\SocialPublishingServiceProvider::class,
+    TaskServiceProvider::class,
+    ContractServiceProvider::class,
+    InternalChatServiceProvider::class,
+    SocialPublishingServiceProvider::class,
     ShopServiceProvider::class,
 ];

@@ -35,6 +35,9 @@ Schedule::command('rental:sync-calendars')->everyFifteenMinutes()->withoutOverla
 // Nightly backup (database + uploaded files), off-site when BACKUP_S3_* is set.
 Schedule::command('backup:run')->dailyAt('03:00')->timezone(config('app.business_timezone'))->withoutOverlapping();
 
+// Hourly self-check (backups, disk, failed jobs) -> admins' bell.
+Schedule::command('system:health')->hourly()->withoutOverlapping();
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

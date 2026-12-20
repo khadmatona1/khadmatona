@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Localization\Http\Middleware\SetLocale;
+use App\Core\Monitoring\AdminAlerter;
 use App\Core\Support\Http\ApiResponse;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -54,6 +55,11 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Server errors also reach the admins' bell (once per hour per error location).
+        $exceptions->report(function (Throwable $e) {
+            app(AdminAlerter::class)->exception($e);
+        });
+
         $exceptions->render(function (ValidationException $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return ApiResponse::error($e->getMessage(), $e->errors(), 422, 'validation_error');
