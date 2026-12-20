@@ -17,6 +17,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
+  // Shown once the server says this account has a second factor.
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -36,14 +39,20 @@ export default function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      await login(email, password, remember);
+      await login(email, password, remember, needsCode ? code : undefined);
       router.push("/dashboard");
     } catch (error) {
       if (error instanceof ApiError) {
         if (Object.keys(error.errors).length > 0) {
-          setFieldErrors({
-            email: error.fieldError("email") ?? "",
-          });
+          const codeError = error.fieldError("code");
+          if (codeError) {
+            if (needsCode) setFieldErrors({ code: codeError });
+            setNeedsCode(true);
+          } else {
+            setFieldErrors({
+              email: error.fieldError("email") ?? "",
+            });
+          }
         } else {
           modal.error(error.message);
         }
@@ -82,6 +91,21 @@ export default function LoginPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
+        {needsCode && (
+          <Field
+            label="Code de vérification (application d'authentification)"
+            name="one-time-code"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            autoFocus
+            placeholder="123456"
+            required
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            error={fieldErrors.code}
+            hint="Ou l'un de vos codes de secours."
+          />
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-sm text-text">
             <input

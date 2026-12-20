@@ -24,7 +24,7 @@ interface AuthContextValue {
    * treating an unreachable API the same as "not logged in".
    */
   error: string | null;
-  login: (email: string, password: string, remember?: boolean) => Promise<User>;
+  login: (email: string, password: string, remember?: boolean, code?: string) => Promise<User>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -93,11 +93,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [performCheck]);
 
   const login = useCallback(
-    async (email: string, password: string, remember = false) => {
+    async (email: string, password: string, remember = false, code?: string) => {
       const me = await api.post<User>("/api/v1/auth/login", {
         email,
         password,
         remember,
+        ...(code ? { code } : {}),
       });
       setUser(me);
       setError(null);

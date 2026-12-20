@@ -20,6 +20,8 @@ class LoginRequest extends FormRequest
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
             'remember' => ['sometimes', 'boolean'],
+            // Authenticator-app code (or a recovery code) when the account has 2FA on.
+            'code' => ['sometimes', 'nullable', 'string', 'max:20'],
         ];
     }
 
