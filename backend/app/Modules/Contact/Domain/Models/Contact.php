@@ -32,9 +32,12 @@ class Contact extends Model
     protected $fillable = [
         'type',
         'name',
+        'company_name',
         'email',
         'phone',
         'whatsapp',
+        'instagram',
+        'city',
         'address',
         'notes',
         'commercial_id',

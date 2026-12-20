@@ -1010,7 +1010,10 @@
     "buyer": "Buyer",
     "seller": "Seller",
     "tenant": "Tenant",
-    "landlord": "Landlord"
+    "landlord": "Landlord",
+    "agency": "Agency",
+    "broker": "Broker (samsar)",
+    "promoter": "Developer"
   },
   "ContactForm": {
     "type": "Type",
@@ -1021,15 +1024,21 @@
     "whatsappHint": "Leave blank if same as phone.",
     "address": "Address",
     "notes": "Notes",
-    "genericError": "Something went wrong. Please try again."
+    "genericError": "Something went wrong. Please try again.",
+    "groupClients": "Clients",
+    "groupPartners": "Partners",
+    "companyName": "Company name",
+    "contactPerson": "Contact person (sales)",
+    "instagram": "Instagram",
+    "city": "City"
   },
   "DashboardContacts": {
     "title": "Contacts",
-    "subtitle": "Manage your buyers, sellers, tenants and landlords.",
+    "subtitle": "Clients (buyers, sellers, tenants, landlords) and partners (agencies, brokers, developers).",
     "commercialTitle": "My contacts",
     "commercialSubtitle": "Buyers, sellers, tenants and landlords you manage.",
     "addContact": "Add contact",
-    "searchPlaceholder": "Search by name, email or phone…",
+    "searchPlaceholder": "Name, company, phone, Instagram…",
     "type": "Type",
     "allTypes": "All types",
     "genericError": "Something went wrong.",
@@ -1057,7 +1066,23 @@
     "editSuccess": "Contact updated successfully.",
     "loading": "Loading…",
     "notFound": "Contact not found.",
-    "loadError": "Couldn't load this contact."
+    "loadError": "Couldn't load this contact.",
+    "addPartner": "Add a partner",
+    "company": "Company",
+    "city": "City",
+    "cityPlaceholder": "City",
+    "search": "Search",
+    "exportCsv": "Export (Excel)",
+    "copyNumbers": "Copy numbers",
+    "numbersCopied": "{count} numbers copied. Paste them in WhatsApp to build the group.",
+    "tabs": {
+      "all": "All",
+      "client": "Clients",
+      "partner": "All partners",
+      "agency": "Agencies",
+      "broker": "Brokers",
+      "promoter": "Developers"
+    }
   },
   "ContactDetail": {
     "details": "Details",
@@ -1076,7 +1101,10 @@
     "changeContact": "Change",
     "unlinkContact": "Unlink",
     "linkError": "The action failed.",
-    "createOwnerAccess": "Create owner access"
+    "createOwnerAccess": "Create owner access",
+    "company": "Company",
+    "instagram": "Instagram",
+    "city": "City"
   },
   "ContactPicker": {
     "title": "Link a contact",

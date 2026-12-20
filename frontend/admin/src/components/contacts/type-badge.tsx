@@ -7,6 +7,9 @@ const TONE: Record<ContactType, "info" | "gold" | "neutral" | "success"> = {
   seller: "gold",
   tenant: "neutral",
   landlord: "success",
+  agency: "gold",
+  broker: "info",
+  promoter: "success",
 };
 
 export function ContactTypeBadge({ type }: { type: ContactType }) {

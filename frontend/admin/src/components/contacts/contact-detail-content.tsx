@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Building2, Mail, MapPin, MessageSquare, Phone, Users } from "lucide-react";
+import { AtSign, Briefcase, Building2, Mail, MapPin, MessageSquare, Phone, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DetailRow, DetailSection } from "@/components/ui/detail-section";
@@ -18,7 +18,7 @@ import { getContact } from "@/lib/contacts";
 import { listLeads } from "@/lib/leads";
 import { modal } from "@/lib/modal";
 import { listDashboardProperties } from "@/lib/properties";
-import type { Contact } from "@/types/contact";
+import { instagramLink, whatsappLink, type Contact } from "@/types/contact";
 import type { Lead } from "@/types/lead";
 import type { DashboardProperty } from "@/types/property";
 
@@ -120,6 +120,13 @@ export function ContactDetailContent({
 
       <DetailSection icon={<Mail className="h-4 w-4" />} title={contactDetail("details")}>
         <dl className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+          {contact.company_name && (
+            <DetailRow
+              label={contactDetail("company")}
+              value={contact.company_name}
+              icon={<Briefcase className="h-3.5 w-3.5" />}
+            />
+          )}
           <DetailRow label={contactDetail("email")} value={contact.email ?? "—"} />
           <DetailRow
             label={contactDetail("phone")}
@@ -128,8 +135,44 @@ export function ContactDetailContent({
           />
           <DetailRow
             label={contactDetail("whatsapp")}
-            value={<bdi dir="ltr">{contact.whatsapp ?? "—"}</bdi>}
+            value={
+              whatsappLink(contact.whatsapp || contact.phone) ? (
+                <a
+                  href={whatsappLink(contact.whatsapp || contact.phone) ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-gold-primary hover:underline"
+                >
+                  <bdi dir="ltr">{contact.whatsapp || contact.phone}</bdi>
+                </a>
+              ) : (
+                "—"
+              )
+            }
             icon={<MessageSquare className="h-3.5 w-3.5" />}
+          />
+          <DetailRow
+            label={contactDetail("instagram")}
+            value={
+              instagramLink(contact.instagram) ? (
+                <a
+                  href={instagramLink(contact.instagram) ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-gold-primary hover:underline"
+                >
+                  <bdi dir="ltr">{contact.instagram}</bdi>
+                </a>
+              ) : (
+                "—"
+              )
+            }
+            icon={<AtSign className="h-3.5 w-3.5" />}
+          />
+          <DetailRow
+            label={contactDetail("city")}
+            value={contact.city ?? "—"}
+            icon={<MapPin className="h-3.5 w-3.5" />}
           />
           <DetailRow
             label={contactDetail("address")}

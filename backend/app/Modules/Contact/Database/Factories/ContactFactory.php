@@ -19,7 +19,7 @@ class ContactFactory extends Factory
     public function definition(): array
     {
         return [
-            'type' => fake()->randomElement(ContactType::cases()),
+            'type' => fake()->randomElement(ContactType::clientValues()),
             'name' => fake()->name(),
             'email' => fake()->safeEmail(),
             'phone' => '0' . fake()->numerify('#########'),

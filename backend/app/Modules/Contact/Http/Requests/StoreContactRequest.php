@@ -21,9 +21,12 @@ class StoreContactRequest extends FormRequest
         return [
             'type' => ['required', Rule::enum(ContactType::class)],
             'name' => ['required', 'string', 'max:255'],
+            'company_name' => ['nullable', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9\s\-().]+$/'],
             'whatsapp' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9\s\-().]+$/'],
+            'instagram' => ['nullable', 'string', 'max:255'],
+            'city' => ['nullable', 'string', 'max:120'],
             'address' => ['nullable', 'string', 'max:1000'],
             'notes' => ['nullable', 'string', 'max:5000'],
             // Admin-only in practice (contact assignment) - ContactController

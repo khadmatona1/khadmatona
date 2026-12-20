@@ -1010,7 +1010,10 @@
     "buyer": "مشتري",
     "seller": "بائع",
     "tenant": "مكتري",
-    "landlord": "مالك"
+    "landlord": "مالك",
+    "agency": "وكالة",
+    "broker": "سمسار",
+    "promoter": "منعش عقاري"
   },
   "ContactForm": {
     "type": "النوع",
@@ -1021,15 +1024,21 @@
     "whatsappHint": "اتركه فارغًا إذا كان مطابقًا للهاتف.",
     "address": "العنوان",
     "notes": "ملاحظات",
-    "genericError": "حدث خطأ ما. يرجى المحاولة مرة أخرى."
+    "genericError": "حدث خطأ ما. يرجى المحاولة مرة أخرى.",
+    "groupClients": "العملاء",
+    "groupPartners": "الشركاء",
+    "companyName": "اسم الشركة",
+    "contactPerson": "الشخص المسؤول (تجاري)",
+    "instagram": "إنستغرام",
+    "city": "المدينة"
   },
   "DashboardContacts": {
     "title": "جهات الاتصال",
-    "subtitle": "إدارة المشترين والبائعين والمكترين والملاك.",
+    "subtitle": "العملاء (مشترين، بائعين، مكترين، ملاك) والشركاء (وكالات، سماسرة، منعشين عقاريين).",
     "commercialTitle": "جهات اتصالي",
     "commercialSubtitle": "المشترون والبائعون والمكترون والملاك الذين تديرهم.",
     "addContact": "إضافة جهة اتصال",
-    "searchPlaceholder": "البحث بالاسم أو البريد الإلكتروني أو الهاتف…",
+    "searchPlaceholder": "الاسم، الشركة، الهاتف، إنستغرام…",
     "type": "النوع",
     "allTypes": "كل الأنواع",
     "genericError": "حدث خطأ ما.",
@@ -1057,7 +1066,23 @@
     "editSuccess": "تم تعديل جهة الاتصال بنجاح.",
     "loading": "جارٍ التحميل…",
     "notFound": "جهة الاتصال غير موجودة.",
-    "loadError": "تعذر تحميل جهة الاتصال هذه."
+    "loadError": "تعذر تحميل جهة الاتصال هذه.",
+    "addPartner": "إضافة شريك",
+    "company": "الشركة",
+    "city": "المدينة",
+    "cityPlaceholder": "المدينة",
+    "search": "بحث",
+    "exportCsv": "تصدير (Excel)",
+    "copyNumbers": "نسخ الأرقام",
+    "numbersCopied": "تم نسخ {count} رقم. ألصقها في واتساب لإنشاء المجموعة.",
+    "tabs": {
+      "all": "الكل",
+      "client": "العملاء",
+      "partner": "كل الشركاء",
+      "agency": "الوكالات",
+      "broker": "السماسرة",
+      "promoter": "المنعشون العقاريون"
+    }
   },
   "ContactDetail": {
     "details": "التفاصيل",
@@ -1076,7 +1101,10 @@
     "changeContact": "تغيير",
     "unlinkContact": "إلغاء الربط",
     "linkError": "فشلت العملية.",
-    "createOwnerAccess": "إنشاء وصول للمالك"
+    "createOwnerAccess": "إنشاء وصول للمالك",
+    "company": "الشركة",
+    "instagram": "إنستغرام",
+    "city": "المدينة"
   },
   "ContactPicker": {
     "title": "ربط جهة اتصال",

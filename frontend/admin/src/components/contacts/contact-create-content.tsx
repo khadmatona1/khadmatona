@@ -4,12 +4,14 @@ import { useTranslations } from "next-intl";
 import { ContactForm } from "@/components/contacts/contact-form";
 import { modal } from "@/lib/modal";
 import { createContact } from "@/lib/contacts";
-import type { Contact, ContactFormValues } from "@/types/contact";
+import type { Contact, ContactFormValues, ContactType } from "@/types/contact";
 
 export function ContactCreateContent({
   onCreated,
+  defaultType,
 }: {
   onCreated?: (contact: Contact) => void;
+  defaultType?: ContactType;
 }) {
   const t = useTranslations("DashboardContacts");
 
@@ -26,7 +28,11 @@ export function ContactCreateContent({
         <p className="mt-1 text-sm text-text-muted">{t("newSubtitle")}</p>
       </div>
 
-      <ContactForm submitLabel={t("createSubmit")} onSubmit={handleSubmit} />
+      <ContactForm
+        defaultType={defaultType}
+        submitLabel={t("createSubmit")}
+        onSubmit={handleSubmit}
+      />
     </div>
   );
 }

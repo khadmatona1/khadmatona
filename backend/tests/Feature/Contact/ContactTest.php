@@ -122,3 +122,45 @@ test('creating a contact requires the mandatory fields', function () {
 
     $response->assertStatus(422)->assertJsonValidationErrors(['type', 'name']);
 });
+
+test('an admin can create a partner contact (agency, broker, promoter) with company, instagram and city', function () {
+    $response = $this->actingAs($this->admin)->postJson('/api/v1/contacts', [
+        'type' => 'promoter',
+        'name' => 'Youssef Commercial',
+        'company_name' => 'Atlas Promotion',
+        'phone' => '0661000000',
+        'email' => 'contact@atlas.example',
+        'instagram' => '@atlaspromotion',
+        'city' => 'Marrakech',
+    ]);
+
+    $response->assertCreated()
+        ->assertJsonPath('data.type', 'promoter')
+        ->assertJsonPath('data.is_partner', true)
+        ->assertJsonPath('data.company_name', 'Atlas Promotion')
+        ->assertJsonPath('data.instagram', '@atlaspromotion')
+        ->assertJsonPath('data.city', 'Marrakech');
+});
+
+test('contacts can be filtered by category (partner / client) and city', function () {
+    Contact::factory()->create(['type' => 'agency', 'city' => 'Marrakech']);
+    Contact::factory()->create(['type' => 'broker', 'city' => 'Casablanca']);
+    Contact::factory()->create(['type' => 'promoter', 'city' => 'Marrakech']);
+    Contact::factory()->create(['type' => 'buyer', 'city' => 'Marrakech']);
+
+    $this->actingAs($this->admin)
+        ->getJson('/api/v1/contacts?filter[category]=partner')
+        ->assertOk()->assertJsonCount(3, 'data');
+
+    $this->actingAs($this->admin)
+        ->getJson('/api/v1/contacts?filter[category]=client')
+        ->assertOk()->assertJsonCount(1, 'data');
+
+    $this->actingAs($this->admin)
+        ->getJson('/api/v1/contacts?filter[category]=partner&filter[city]=marrakech')
+        ->assertOk()->assertJsonCount(2, 'data');
+
+    $this->actingAs($this->admin)
+        ->getJson('/api/v1/contacts?filter[type]=broker')
+        ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.type', 'broker');
+});

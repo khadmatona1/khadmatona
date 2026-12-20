@@ -70,9 +70,12 @@ export function ContactEditContent({
         initialValues={{
           type: contact.type,
           name: contact.name,
+          company_name: contact.company_name ?? "",
           email: contact.email ?? "",
           phone: contact.phone ?? "",
           whatsapp: contact.whatsapp ?? "",
+          instagram: contact.instagram ?? "",
+          city: contact.city ?? "",
           address: contact.address ?? "",
           notes: contact.notes ?? "",
         }}
