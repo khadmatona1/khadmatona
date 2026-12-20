@@ -4,8 +4,7 @@ import { RoseWaterOrderForm } from "@/components/landing/rose-water-order-form";
 import { StickyOrderCta } from "@/components/landing/sticky-order-cta";
 
 // Ads landing page: static (no data fetching), no site header/footer, one
-// small client island (the order form). Orders land in the CRM
-// (/dashboard/shop/orders) through POST /api/v1/shop/orders.
+// small client island (the order form), which posts to /api/v1/shop/orders.
 export const dynamic = "force-static";
 
 export const metadata: Metadata = {
