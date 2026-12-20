@@ -24,7 +24,6 @@ use App\Modules\PropertyAlert\PropertyAlertServiceProvider;
 use App\Modules\Rental\RentalServiceProvider;
 use App\Modules\Reviews\ReviewsServiceProvider;
 use App\Modules\Settings\SettingsServiceProvider;
-use App\Modules\Shop\ShopServiceProvider;
 use App\Modules\SocialPublishing\SocialPublishingServiceProvider;
 use App\Modules\Task\TaskServiceProvider;
 use App\Modules\Visit\VisitServiceProvider;
@@ -67,5 +66,4 @@ return [
     ContractServiceProvider::class,
     InternalChatServiceProvider::class,
     SocialPublishingServiceProvider::class,
-    ShopServiceProvider::class,
 ];
