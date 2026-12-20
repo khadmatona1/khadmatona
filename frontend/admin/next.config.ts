@@ -23,14 +23,17 @@ const GOOGLE_ADS_SCRIPT =
   "https://www.googletagmanager.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.google.com";
 const GOOGLE_ADS_PING =
   "https://www.google.com https://www.google.co.ma https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com";
+// Meta Pixel + TikTok Pixel (ids set in Paramètres > Suivi des publicités).
+const PIXELS_SCRIPT = "https://connect.facebook.net https://analytics.tiktok.com";
+const PIXELS_PING = "https://www.facebook.com https://connect.facebook.net https://analytics.tiktok.com https://*.tiktok.com https://*.tiktokw.us";
 const cspHeader = `
   default-src 'self';
-  script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${GOOGLE_ADS_SCRIPT};
+  script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${GOOGLE_ADS_SCRIPT} ${PIXELS_SCRIPT};
   style-src 'self' 'unsafe-inline';
-  img-src 'self' data: blob: https://res.cloudinary.com https://i.pinimg.com https://*.googleusercontent.com https://*.fbcdn.net ${GOOGLE_ADS_PING};
+  img-src 'self' data: blob: https://res.cloudinary.com https://i.pinimg.com https://*.googleusercontent.com https://*.fbcdn.net ${GOOGLE_ADS_PING} ${PIXELS_PING};
   font-src 'self';
-  connect-src 'self' https://api.cloudinary.com ${GOOGLE_ADS_PING};
-  frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com;
+  connect-src 'self' https://api.cloudinary.com ${GOOGLE_ADS_PING} ${PIXELS_PING};
+  frame-src 'self' https://td.doubleclick.net https://www.googletagmanager.com https://www.facebook.com https://www.google.com https://www.youtube-nocookie.com https://www.instagram.com https://www.tiktok.com;
   object-src 'none';
   base-uri 'self';
   form-action 'self';

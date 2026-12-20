@@ -2,17 +2,17 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRightLeft, BadgeCheck, Banknote, Building2, CalendarDays, MapPin, Pencil, RotateCcw, Ruler, Search, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
+import { ArrowRightLeft, BadgeCheck, Banknote, BedDouble, Building2, CalendarDays, MapPin, Pencil, RotateCcw, Ruler, Search, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
 import * as Popover from "@radix-ui/react-popover";
 import { FilterCombobox } from "@/components/ui/filter-combobox";
 import { RangeSlider } from "@/components/ui/range-slider";
-import { listCities } from "@/lib/lookup";
+import { listCities, listDistricts } from "@/lib/lookup";
 import {
   PROPERTY_TYPES,
   type PropertyStatus,
   type PropertyType,
 } from "@/types/property";
-import type { City } from "@/types/lookup";
+import type { City, District } from "@/types/lookup";
 
 const PRICE_MAX = 6_000_000;
 const budgetFormatter = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
@@ -26,6 +26,8 @@ export interface PropertyFiltersValue {
   type: PropertyType | "";
   status: PropertyStatus | "";
   cityId: string;
+  districtId: string;
+  bedroomsMin: string;
   transactionType: "sale" | "rent" | "";
   pricePeriod: "month" | "night" | "";
   priceMin: string;
@@ -38,6 +40,8 @@ export const EMPTY_PROPERTY_FILTERS: PropertyFiltersValue = {
   type: "",
   status: "",
   cityId: "",
+  districtId: "",
+  bedroomsMin: "",
   transactionType: "",
   pricePeriod: "",
   priceMin: "",
@@ -73,6 +77,14 @@ export function PropertyFilters({
     ? t("budget")
     : `${budgetFormatter.format(Number(value.priceMin) || 0)} - ${value.priceMax ? `${budgetFormatter.format(Number(value.priceMax))} DH` : ux("noMaximum")}`;
   const [cities, setCities] = useState<City[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
+  useEffect(() => {
+    let active = true;
+    listDistricts(value.cityId ? Number(value.cityId) : undefined)
+      .then((data) => { if (active) setDistricts(data); })
+      .catch(() => { if (active) setDistricts([]); });
+    return () => { active = false; };
+  }, [value.cityId]);
   const [cityError, setCityError] = useState(false);
   useEffect(() => {
     let active = true;
@@ -115,6 +127,10 @@ export function PropertyFilters({
             : key === "cityId"
               ? (cities.find((c) => String(c.id) === val)?.name ??
                 t("location"))
+              : key === "districtId"
+                ? (districts.find((d) => String(d.id) === val)?.name ?? ux("district"))
+              : key === "bedroomsMin"
+                ? ux("bedroomsAtLeast", { count: Number(val) })
               : key === "transactionType"
                 ? ux(val === "sale" ? "buy" : "rent")
                 : key === "pricePeriod"
@@ -188,12 +204,42 @@ export function PropertyFilters({
           <FilterCombobox
             className={field}
             value={value.cityId}
-            onChange={(e) => set("cityId", e.target.value)}
+            onChange={(e) => setValue((current) => ({ ...current, cityId: e.target.value, districtId: "" }))}
           >
             <option value="">{t("allLocations")}</option>
             {cities.map((city) => (
               <option key={city.id} value={city.id}>
                 {city.name}
+              </option>
+            ))}
+          </FilterCombobox>
+        </label>
+        <label className={label}>
+          <FilterCaption icon={MapPin}>{ux("district")}</FilterCaption>
+          <FilterCombobox
+            className={field}
+            value={value.districtId}
+            onChange={(e) => set("districtId", e.target.value)}
+          >
+            <option value="">{ux("allDistricts")}</option>
+            {districts.map((district) => (
+              <option key={district.id} value={district.id}>
+                {district.name}
+              </option>
+            ))}
+          </FilterCombobox>
+        </label>
+        <label className={label}>
+          <FilterCaption icon={BedDouble}>{ux("bedroomsMin")}</FilterCaption>
+          <FilterCombobox
+            className={field}
+            value={value.bedroomsMin}
+            onChange={(e) => set("bedroomsMin", e.target.value)}
+          >
+            <option value="">{ux("anyBedrooms")}</option>
+            {[1, 2, 3, 4, 5].map((count) => (
+              <option key={count} value={count}>
+                {ux("bedroomsAtLeast", { count })}
               </option>
             ))}
           </FilterCombobox>
@@ -349,7 +395,7 @@ export function PropertyFilters({
               className="inline-flex min-h-10 items-center gap-2 rounded-full border border-gold-primary/30 bg-gold-primary/10 px-3 text-sm text-text transition-colors hover:bg-gold-primary/20 focus-visible:outline-2 focus-visible:outline-gold-primary"
             >
               {(() => {
-                const Icon = chip.key === "cityId" ? MapPin : chip.key === "type" ? Building2 : chip.key === "status" ? BadgeCheck : chip.key === "transactionType" ? ArrowRightLeft : chip.key === "pricePeriod" ? CalendarDays : chip.key.startsWith("surface") ? Ruler : Banknote;
+                const Icon = chip.key === "cityId" || chip.key === "districtId" ? MapPin : chip.key === "bedroomsMin" ? BedDouble : chip.key === "type" ? Building2 : chip.key === "status" ? BadgeCheck : chip.key === "transactionType" ? ArrowRightLeft : chip.key === "pricePeriod" ? CalendarDays : chip.key.startsWith("surface") ? Ruler : Banknote;
                 return <Icon size={14} className="shrink-0 text-gold-primary" aria-hidden="true" />;
               })()}
               {chip.text}

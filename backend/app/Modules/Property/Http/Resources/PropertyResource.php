@@ -35,6 +35,7 @@ class PropertyResource extends JsonResource
             'bedrooms' => $this->bedrooms,
             'bathrooms' => $this->bathrooms,
             'description' => $this->description,
+            'video_url' => $this->video_url,
             // Real photo gallery via spatie/laravel-medialibrary - `medium`
             // is the queued WebP conversion HasMediaConversions registers.
             // getAvailableUrl() falls back to the original until that queued

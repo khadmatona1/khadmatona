@@ -38,6 +38,7 @@ const EMPTY_VALUES: PropertyFormValues = {
   bedrooms: 0,
   bathrooms: 0,
   description: "",
+  video_url: "",
   images: [],
   owner_contact_id: null,
   commercial_id: null,
@@ -414,7 +415,7 @@ export function PropertyForm({
         <Field
           label={t("surface")}
           type="number"
-          min={0}
+          min={1}
           required
           value={values.surface}
           onChange={(event) => set("surface", Number(event.target.value))}
@@ -539,6 +540,15 @@ export function PropertyForm({
         value={values.description}
         onChange={(event) => set("description", event.target.value)}
         error={fieldErrors.description}
+      />
+
+      <Field
+        label="Vidéo du bien (lien YouTube, Instagram, TikTok ou Facebook)"
+        type="url"
+        placeholder="https://www.youtube.com/watch?v=… ou https://www.instagram.com/reel/…"
+        value={values.video_url ?? ""}
+        onChange={(event) => set("video_url", event.target.value)}
+        error={fieldErrors.video_url}
       />
 
       {values.social && (

@@ -46,6 +46,7 @@ class DashboardPropertyResource extends JsonResource
             'bedrooms' => $this->bedrooms,
             'bathrooms' => $this->bathrooms,
             'description' => $this->description,
+            'video_url' => $this->video_url,
             // Falls back to the original until the queued `medium`
             // conversion exists - see PropertyResource.
             'images' => $this->getMedia('gallery')->map(fn ($media) => [

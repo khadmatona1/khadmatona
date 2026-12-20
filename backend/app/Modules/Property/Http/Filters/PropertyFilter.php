@@ -81,6 +81,9 @@ class PropertyFilter extends BaseQueryFilter
             AllowedFilter::callback('surface_max', function ($query, $value) {
                 $query->where('surface', '<=', (int) $value);
             }),
+            AllowedFilter::callback('bedrooms_min', function ($query, $value) {
+                $query->where('bedrooms', '>=', (int) $value);
+            }),
         ];
     }
 

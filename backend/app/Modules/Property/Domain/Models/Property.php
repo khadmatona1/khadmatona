@@ -49,6 +49,7 @@ class Property extends Model implements HasMedia
         'bedrooms',
         'bathrooms',
         'description',
+        'video_url',
         'commercial_id',
         'approval_status',
         'rejection_reason',

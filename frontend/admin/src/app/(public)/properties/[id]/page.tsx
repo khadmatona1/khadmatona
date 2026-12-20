@@ -6,6 +6,10 @@ import { getTranslations } from "next-intl/server";
 import { useLocale, useTranslations } from "next-intl";
 import { Bath, BedDouble, MapPin } from "lucide-react";
 import { PropertyViewPixel } from "@/components/analytics/property-view-pixel";
+import { LoanSimulator } from "@/components/properties/loan-simulator";
+import { PropertyMap } from "@/components/properties/property-map";
+import { PropertyVideo } from "@/components/properties/property-video";
+import { SimilarProperties } from "@/components/properties/similar-properties";
 import { PropertyInquiry } from "@/components/properties/property-inquiry";
 import { PropertyPrice } from "@/components/properties/property-price";
 import { PropertyWhatsAppButton } from "@/components/properties/property-whatsapp-button";
@@ -15,6 +19,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { ApiError } from "@/lib/api";
 import { getProperty } from "@/lib/properties";
+import { excerpt, pageOpenGraph, shareImage, SITE_NAME, SITE_URL } from "@/lib/site";
+import { JsonLd } from "@/components/seo/json-ld";
 
 export const revalidate = 60;
 
@@ -39,10 +45,79 @@ export async function generateMetadata({
   const propertyType = await getTranslations("PropertyType");
   const detail = await getTranslations("PropertyDetail");
 
+  const summary = [
+    propertyType(property.type),
+    property.district_name ? `${property.district_name}, ${property.city_name}` : property.city_name,
+    property.surface > 0 ? `${property.surface} m²` : null,
+    property.bedrooms > 0 ? `${property.bedrooms} ${detail("bedrooms")}` : null,
+    property.bathrooms > 0 ? `${property.bathrooms} ${detail("bathrooms")}` : null,
+  ].filter(Boolean).join(" · ");
+  const description = [summary, excerpt(property.description, 110)].filter(Boolean).join(" - ");
+  const image = shareImage(property.cover_image ?? property.images[0]?.url);
+
   return {
     title: property.title,
-    description: `${propertyType(property.type)} · ${property.city_name} · ${property.bedrooms} ${detail("bedrooms")} · ${property.bathrooms} ${detail("bathrooms")}`,
+    description,
+    alternates: { canonical: `/properties/${property.id}` },
+    openGraph: pageOpenGraph(`/properties/${property.id}`, {
+      title: property.title,
+      description,
+      images: [{ url: image, width: 1200, height: 630, alt: property.title }],
+    }),
+    twitter: { card: "summary_large_image", title: property.title, description, images: [image] },
   };
+}
+
+const SCHEMA_TYPE: Record<string, string> = {
+  appartement: "Apartment", villa: "SingleFamilyResidence", riad: "House", maison: "House",
+  terrain: "Landform", bureau: "Place", local: "Place",
+};
+
+/** schema.org listing + breadcrumbs, so Google shows price, rooms and the path. */
+function propertyJsonLd(property: Awaited<ReturnType<typeof loadProperty>>) {
+  const url = `${SITE_URL}/properties/${property.id}`;
+  const images = [property.cover_image, ...property.images.map((image) => image.url)].filter((value, index, all): value is string => !!value && all.indexOf(value) === index);
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "RealEstateListing",
+      name: property.title,
+      url,
+      description: excerpt(property.description, 500),
+      image: images.slice(0, 10),
+      datePosted: property.created_at,
+      offers: property.price > 0 ? {
+        "@type": "Offer",
+        price: property.price,
+        priceCurrency: "MAD",
+        businessFunction: property.transaction_type === "rent" ? "http://purl.org/goodrelations/v1#LeaseOut" : "http://purl.org/goodrelations/v1#Sell",
+        availability: property.status === "disponible" ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+        seller: { "@type": "RealEstateAgent", name: SITE_NAME, url: SITE_URL },
+      } : undefined,
+      about: {
+        "@type": SCHEMA_TYPE[property.type] ?? "Place",
+        name: property.title,
+        numberOfRooms: property.bedrooms > 0 ? property.bedrooms : undefined,
+        numberOfBathroomsTotal: property.bathrooms > 0 ? property.bathrooms : undefined,
+        floorSize: property.surface > 0 ? { "@type": "QuantitativeValue", value: property.surface, unitCode: "MTK" } : undefined,
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: property.city_name ?? undefined,
+          addressRegion: property.district_name ?? undefined,
+          addressCountry: "MA",
+        },
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Accueil", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Biens", item: `${SITE_URL}/properties` },
+        { "@type": "ListItem", position: 3, name: property.title, item: url },
+      ],
+    },
+  ];
 }
 
 export default async function PropertyDetailPage({
@@ -78,6 +153,7 @@ function PropertyDetailContent({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <JsonLd data={propertyJsonLd(property)} />
       <PropertyViewPixel id={property.id} title={property.title} price={property.price} />
       <Link
         href={stay ? "/reserver" : "/properties"}
@@ -180,13 +256,13 @@ function PropertyDetailContent({
                 <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                   <Spec
                     label={t("bedrooms")}
-                    value={String(property.bedrooms)}
+                    value={property.bedrooms > 0 ? String(property.bedrooms) : "—"}
                   />
                   <Spec
                     label={t("bathrooms")}
-                    value={String(property.bathrooms)}
+                    value={property.bathrooms > 0 ? String(property.bathrooms) : "—"}
                   />
-                  <Spec label={t("surface")} value={`${property.surface} m²`} />
+                  <Spec label={t("surface")} value={property.surface > 0 ? `${property.surface} m²` : "—"} />
                   <Spec
                     label={t("city")}
                     value={
@@ -212,8 +288,13 @@ function PropertyDetailContent({
                   })}
                 </p>
               </Card>
+
+              {property.video_url && <PropertyVideo url={property.video_url} title={property.title} />}
+              {property.transaction_type !== "rent" && property.price > 0 && <LoanSimulator price={property.price} />}
+              <PropertyMap district={property.district_name} city={property.city_name} />
             </>
           )}
+          {stay && property.video_url && <PropertyVideo url={property.video_url} title={property.title} />}
         </div>
 
         <div className="space-y-6 lg:sticky lg:top-28 lg:self-start">
@@ -226,6 +307,7 @@ function PropertyDetailContent({
           />
         </div>
       </div>
+      {!stay && <SimilarProperties property={property} />}
     </div>
   );
 }

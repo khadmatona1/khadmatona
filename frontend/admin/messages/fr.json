@@ -2256,6 +2256,11 @@
     "priceMax": "Prix max. (DH)",
     "surfaceMin": "Surface min. (m²)",
     "surfaceMax": "Surface max. (m²)",
+    "district": "Quartier",
+    "allDistricts": "Tous les quartiers",
+    "bedroomsMin": "Chambres",
+    "anyBedrooms": "Peu importe",
+    "bedroomsAtLeast": "{count}+ ch.",
     "pricePeriod": "Tarif par",
     "allPeriods": "Toutes les périodes",
     "filters": "Filtres",
@@ -2357,5 +2362,20 @@
     "noPages": "Aucune page Facebook disponible pour ce compte.",
     "loginCancelled": "La connexion à Meta a été annulée.",
     "backToSettings": "Retour aux paramètres"
+  },
+  "PropertyExtras": {
+    "video": "Vidéo du bien",
+    "watchVideo": "Voir la vidéo",
+    "location": "Emplacement",
+    "approxLocation": "Emplacement approximatif : {place}",
+    "similar": "Biens similaires",
+    "loanTitle": "Simulateur de crédit immobilier",
+    "loanPrice": "Prix du bien (DH)",
+    "loanDown": "Apport personnel (%)",
+    "loanYears": "Durée (années)",
+    "loanRate": "Taux annuel (%)",
+    "loanMonthly": "Mensualité estimée",
+    "loanBorrowed": "Montant emprunté",
+    "loanNote": "Simulation indicative, hors assurance et frais de dossier. Nos conseillers vous orientent vers la meilleure offre bancaire."
   }
 }

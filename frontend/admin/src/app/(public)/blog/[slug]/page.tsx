@@ -6,6 +6,8 @@ import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ApiError } from "@/lib/api";
 import { getPost } from "@/lib/blog";
+import { JsonLd } from "@/components/seo/json-ld";
+import { excerpt, pageOpenGraph, shareImage, SITE_NAME, SITE_URL } from "@/lib/site";
 
 export const revalidate = 60;
 
@@ -46,9 +48,20 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = await loadPost(slug);
 
+  const description = post.excerpt ?? excerpt(post.body);
+  const image = shareImage(post.cover_image);
   return {
     title: post.title,
-    description: post.excerpt ?? undefined,
+    description,
+    alternates: { canonical: `/blog/${post.slug}` },
+    openGraph: pageOpenGraph(`/blog/${post.slug}`, {
+      type: "article",
+      title: post.title,
+      description,
+      publishedTime: post.published_at ?? undefined,
+      modifiedTime: post.updated_at,
+      images: [{ url: image, width: 1200, height: 630, alt: post.title }],
+    }),
   };
 }
 
@@ -61,7 +74,25 @@ export default async function BlogPostPage({
   const post = await loadPost(slug);
   const t = await getTranslations("BlogDetail");
 
-  return <BlogPostContent post={post} backToListLabel={t("backToList")} />;
+  return (
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "BlogPosting",
+          headline: post.title,
+          description: post.excerpt ?? excerpt(post.body),
+          image: post.cover_image ?? undefined,
+          datePublished: post.published_at ?? post.created_at,
+          dateModified: post.updated_at,
+          mainEntityOfPage: `${SITE_URL}/blog/${post.slug}`,
+          author: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+          publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+        }}
+      />
+      <BlogPostContent post={post} backToListLabel={t("backToList")} />
+    </>
+  );
 }
 
 function BlogPostContent({

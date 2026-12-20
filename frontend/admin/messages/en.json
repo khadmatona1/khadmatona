@@ -2256,6 +2256,11 @@
     "priceMax": "Max. price (MAD)",
     "surfaceMin": "Min. area (m²)",
     "surfaceMax": "Max. area (m²)",
+    "district": "Neighbourhood",
+    "allDistricts": "All neighbourhoods",
+    "bedroomsMin": "Bedrooms",
+    "anyBedrooms": "Any",
+    "bedroomsAtLeast": "{count}+ bd",
     "pricePeriod": "Rate per",
     "allPeriods": "All periods",
     "filters": "Filters",
@@ -2357,5 +2362,20 @@
     "noPages": "No Facebook Page is available for this account.",
     "loginCancelled": "The Meta connection was cancelled.",
     "backToSettings": "Back to settings"
+  },
+  "PropertyExtras": {
+    "video": "Property video",
+    "watchVideo": "Watch the video",
+    "location": "Location",
+    "approxLocation": "Approximate location: {place}",
+    "similar": "Similar properties",
+    "loanTitle": "Mortgage calculator",
+    "loanPrice": "Property price (MAD)",
+    "loanDown": "Down payment (%)",
+    "loanYears": "Duration (years)",
+    "loanRate": "Annual rate (%)",
+    "loanMonthly": "Estimated monthly payment",
+    "loanBorrowed": "Amount borrowed",
+    "loanNote": "Indicative simulation, excluding insurance and fees. Our advisers can point you to the best bank offer."
   }
 }

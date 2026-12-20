@@ -2256,6 +2256,11 @@
     "priceMax": "الثمن الأقصى (درهم)",
     "surfaceMin": "المساحة الدنيا (م²)",
     "surfaceMax": "المساحة القصوى (م²)",
+    "district": "الحي",
+    "allDistricts": "جميع الأحياء",
+    "bedroomsMin": "غرف النوم",
+    "anyBedrooms": "أي عدد",
+    "bedroomsAtLeast": "{count}+ غرف",
     "pricePeriod": "الثمن لكل",
     "allPeriods": "جميع الفترات",
     "filters": "الفلاتر",
@@ -2357,5 +2362,20 @@
     "noPages": "لا توجد صفحة فيسبوك متاحة لهذا الحساب.",
     "loginCancelled": "تم إلغاء الاتصال بـ Meta.",
     "backToSettings": "العودة إلى الإعدادات"
+  },
+  "PropertyExtras": {
+    "video": "فيديو العقار",
+    "watchVideo": "شاهد الفيديو",
+    "location": "الموقع",
+    "approxLocation": "الموقع التقريبي: {place}",
+    "similar": "عقارات مشابهة",
+    "loanTitle": "محاكي القرض العقاري",
+    "loanPrice": "ثمن العقار (درهم)",
+    "loanDown": "المساهمة الشخصية (%)",
+    "loanYears": "المدة (سنوات)",
+    "loanRate": "نسبة الفائدة السنوية (%)",
+    "loanMonthly": "القسط الشهري التقريبي",
+    "loanBorrowed": "مبلغ القرض",
+    "loanNote": "محاكاة تقريبية بدون التأمين ومصاريف الملف. مستشارونا يوجهونك لأحسن عرض بنكي."
   }
 }

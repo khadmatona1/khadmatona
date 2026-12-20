@@ -38,6 +38,8 @@ export interface Property {
   bedrooms: number;
   bathrooms: number;
   description: string | null;
+  /** Reel / visit video (YouTube, Instagram, TikTok, Facebook). */
+  video_url?: string | null;
   images: PropertyImage[];
   cover_image: string | null;
   created_at: string;
@@ -74,6 +76,7 @@ export interface PropertyFormValues {
   bedrooms: number;
   bathrooms: number;
   description: string;
+  video_url?: string;
   /** Newly selected files pending upload - not yet-saved images. */
   images: File[];
   /** Links this listing to a seller/landlord Contact - what the Owner

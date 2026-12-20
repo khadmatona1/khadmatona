@@ -30,10 +30,11 @@ class StorePropertyRequest extends FormRequest
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'address' => ['required', 'string', 'max:255'],
             'price' => ['required', 'integer', 'min:0'],
-            'surface' => ['required', 'integer', 'min:0'],
+            'surface' => ['required', 'integer', 'min:1'], // no more "0 m²" listings
             'bedrooms' => ['sometimes', 'integer', 'min:0', 'max:255'],
             'bathrooms' => ['sometimes', 'integer', 'min:0', 'max:255'],
             'description' => ['nullable', 'string'],
+            'video_url' => ['nullable', 'string', 'max:500', 'url:https', 'regex:/^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|vm\.tiktok\.com|facebook\.com|fb\.watch)\//i'],
             'images' => ['nullable', 'array'],
             'images.*' => ['file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             // Optional assignment to a commercial (Admin). PropertyController
