@@ -9,6 +9,7 @@ use App\Modules\Finance\Application\FinanceAccess;
 use App\Modules\Finance\Application\FinanceOverviewService;
 use App\Modules\Finance\Application\OwnerStatementService;
 use App\Modules\Finance\Application\ProfitabilityService;
+use App\Modules\Finance\Application\TeamFunnelService;
 use App\Modules\Finance\Domain\Models\OwnerPayment;
 use App\Modules\Finance\Http\Requests\PeriodRequest;
 use App\Modules\Finance\Http\Requests\SaveOwnerPaymentRequest;
@@ -35,6 +36,11 @@ class FinanceInsightsController extends Controller
         abort_if($balance === null, 404);
 
         return ApiResponse::success(['balance' => $balance, 'transactions' => $service->transactions($user, $request->from(), $request->to())]);
+    }
+
+    public function teamFunnel(PeriodRequest $request, TeamFunnelService $service): JsonResponse
+    {
+        return ApiResponse::success($service->report($request->from(), $request->to()));
     }
 
     public function profitability(PeriodRequest $request, ProfitabilityService $service): JsonResponse

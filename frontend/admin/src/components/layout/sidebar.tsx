@@ -301,6 +301,7 @@ export function Sidebar({
     { href: "/dashboard/commissions", label: t("commissions"), icon: <WalletIcon className="h-4 w-4 shrink-0" /> },
     { href: "/dashboard/reports", label: t("reports"), icon: <NewspaperIcon /> },
   );
+  if (isAdmin || isManager) items.push({ href: "/dashboard/team", label: t("teamFunnel"), icon: <ChartIcon /> });
 
   const leadItems: NavItem[] = [
     { href: "/dashboard/leads/contact", label: t("contactMessages"), icon: <MailIcon /> },
@@ -406,7 +407,7 @@ export function Sidebar({
           </nav>
         ) : (isManager || isMediaBuyer) && !isAdmin ? (
           <nav aria-label={groups("navigation")}>
-            {isManager && renderGroup(t("financeModule"), pick(items, ["/dashboard/finance"]))}
+            {isManager && renderGroup(t("financeModule"), pick(items, ["/dashboard/finance", "/dashboard/team"]))}
             {isManager && renderGroup(groups("clients"), [contractsItem])}
             {renderGroup(t("adsModule"), adsItems)}
             {canPublishSocial && renderGroup(t("socialModule"), socialItems)}
@@ -414,7 +415,7 @@ export function Sidebar({
           </nav>
         ) : (
           <nav aria-label={groups("navigation")}>
-            {renderGroup(groups("overview"), pick(items, ["/dashboard", "/dashboard/analytics", "/dashboard/finance", "/dashboard/commissions", "/dashboard/reports"]))}
+            {renderGroup(groups("overview"), pick(items, ["/dashboard", "/dashboard/analytics", "/dashboard/team", "/dashboard/finance", "/dashboard/commissions", "/dashboard/reports"]))}
             {renderGroup(t("adsModule"), adsItems)}
             {renderGroup(t("socialModule"), [...socialItems, { href: "/dashboard/settings/social", label: t("socialPublishing"), icon: <SettingsIcon /> }])}
             {renderGroup(groups("properties"), pick(items, ["/dashboard/properties", "/dashboard/visits", "/dashboard/rental"]))}

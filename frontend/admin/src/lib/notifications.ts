@@ -10,6 +10,13 @@ export type NotificationData =
       title: string;
     }
   | {
+      type: "property_alert_matches";
+      property_id: number;
+      property_title: string;
+      count: number;
+      phones: string[];
+    }
+  | {
       type: "system_alert";
       title: string;
       detail?: string;

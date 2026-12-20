@@ -14,7 +14,7 @@ class LoginController
 
     public function __invoke(LoginRequest $request): JsonResponse
     {
-        $user = $this->login->execute($request, $request->credentials(), $request->boolean('remember'));
+        $user = $this->login->execute($request, $request->credentials(), $request->boolean('remember'), $request->input('code'));
 
         return ApiResponse::success(new UserResource($user));
     }

@@ -2,6 +2,8 @@
 
 namespace App\Modules\PropertyAlert\Application;
 
+use App\Core\Notification\Notifications\PropertyAlertMatchesFound;
+use App\Models\User;
 use App\Modules\Property\Domain\Contracts\PropertyRepositoryInterface;
 use App\Modules\Property\Domain\Enums\PropertyApprovalStatus;
 use App\Modules\Property\Domain\Models\Property;
@@ -53,10 +55,22 @@ class PropertyAlertMatcher
             ->where(fn ($q) => $q->whereNull('surface_max')->orWhere('surface_max', '>=', $property->surface))
             ->get();
 
+        $matched = [];
         foreach ($candidates as $alert) {
             if ($this->claim($alert, $propertyId)) {
                 $this->notify($alert, $property, $propertyId);
+                $matched[] = $alert->phone_e164;
             }
+        }
+
+        // The team hears about it too, so the clients get a call even when
+        // the WhatsApp template isn't set up.
+        if ($matched !== []) {
+            $recipients = User::role('Admin')->where('is_active', true)->get();
+            if ($property->commercial_id && ($commercial = User::where('is_active', true)->find($property->commercial_id))) {
+                $recipients->push($commercial);
+            }
+            $recipients->unique('id')->each(fn (User $user) => $user->notify(new PropertyAlertMatchesFound($propertyId, $property->title, count($matched), $matched)));
         }
     }
 

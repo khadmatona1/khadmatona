@@ -7,6 +7,7 @@ use App\Core\Auth\Http\Controllers\MeController;
 use App\Core\Auth\Http\Controllers\RegisterController;
 use App\Core\Auth\Http\Controllers\ResetPasswordController;
 use App\Core\Auth\Http\Controllers\RoleController;
+use App\Core\Auth\Http\Controllers\TwoFactorController;
 use App\Core\Auth\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,6 +25,12 @@ Route::prefix('auth')->name('auth.')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::post('/logout', LogoutController::class)->name('logout');
         Route::get('/me', MeController::class)->name('me');
+
+        // Authenticator-app second factor of the current account.
+        Route::get('/two-factor', [TwoFactorController::class, 'show'])->name('two-factor.show');
+        Route::post('/two-factor', [TwoFactorController::class, 'start'])->name('two-factor.start');
+        Route::post('/two-factor/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:auth')->name('two-factor.confirm');
+        Route::post('/two-factor/disable', [TwoFactorController::class, 'destroy'])->middleware('throttle:auth')->name('two-factor.destroy');
     });
 });
 

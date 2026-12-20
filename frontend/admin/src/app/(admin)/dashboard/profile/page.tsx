@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { TwoFactorCard } from "@/components/auth/two-factor-card";
 import { Card } from "@/components/ui/card";
 import { useAuth } from "@/lib/auth-context";
 
@@ -65,6 +66,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
     <div className="flex justify-between gap-4">
       <dt className="text-text-muted">{label}</dt>
       <dd className="text-end font-semibold text-text">{value}</dd>
+      <TwoFactorCard />
     </div>
   );
 }
