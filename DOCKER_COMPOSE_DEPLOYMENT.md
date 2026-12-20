@@ -159,6 +159,42 @@ There's no scheduler service in `docker-compose.prod.yml` because nothing in
 `php artisan schedule:work`, rebuild the backend image, and redeploy — there's no Coolify-style
 UI to configure this from in the plain-compose path, it has to live in the image itself.
 
+## Backups
+
+`php artisan backup:run` runs every night at 03:00 (Africa/Casablanca) from the scheduler. Each run
+writes a folder `storage/backups/<YYYY-MM-DD_HHMMSS>/` with:
+
+- `database.sql.gz` - full SQL dump of the database (taken inside one consistent snapshot);
+- `files.tar.gz` - `storage/app/public` + `storage/app/private` (signed contracts, uploads).
+
+The server keeps the last 3 runs (`BACKUP_KEEP_LOCAL`). A failed run rings the admins' bell.
+
+**Off-site copy** (strongly recommended - a backup on the same server dies with it): set these in the
+backend environment (Coolify > backend > Environment Variables) to any S3-compatible bucket, e.g.
+Cloudflare R2 (free up to 10 GB):
+
+```
+BACKUP_S3_BUCKET=khadmatona-backups
+BACKUP_S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+BACKUP_S3_KEY=...
+BACKUP_S3_SECRET=...
+BACKUP_S3_REGION=auto
+```
+
+The bucket keeps every backup of the last 7 days and one per week for 4 weeks
+(`BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY`). Run `php artisan backup:run` once by hand after
+setting them to check.
+
+In Coolify, give the backend two **Persistent Storage** volumes: `/var/www/html/storage/app` and
+`/var/www/html/storage/backups` (the compose file already does this).
+
+**Restore**
+
+```bash
+gunzip -c database.sql.gz | mysql -h mysql -u root -p khadmatona     # database
+tar -xzf files.tar.gz -C /var/www/html/storage                         # files
+```
+
 ## Releasing updates
 
 No zero-downtime guarantee — each `up --build` briefly restarts whichever services changed:

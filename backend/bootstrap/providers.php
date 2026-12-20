@@ -1,6 +1,7 @@
 <?php
 
 use App\Core\Auth\CoreAuthServiceProvider;
+use App\Core\Backup\CoreBackupServiceProvider;
 use App\Core\Localization\CoreLocalizationServiceProvider;
 use App\Core\Lookup\CoreLookupServiceProvider;
 use App\Core\Media\CoreMediaServiceProvider;
@@ -30,6 +31,7 @@ return [
 
     // Core (cross-cutting, shared by every module)
     CoreAuthServiceProvider::class,
+    CoreBackupServiceProvider::class,
     CoreLocalizationServiceProvider::class,
     CoreLookupServiceProvider::class,
     CoreMediaServiceProvider::class,
