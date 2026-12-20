@@ -69,3 +69,15 @@ test('an admin can update a mix of plain and translated fields', function () {
     $show->assertJsonPath('data.hero_title_accent', 'domicile')
         ->assertJsonPath('data.contact_phone', '+212 6 11 22 33 44');
 });
+
+test('an admin sets the Meta and TikTok pixel ids, shown on the public settings', function () {
+    $this->actingAs($this->admin)->putJson('/api/v1/settings', ['meta_pixel_id' => '1234567890123456', 'tiktok_pixel_id' => 'CABCDEF1234567890'])
+        ->assertOk()->assertJsonPath('data.meta_pixel_id', '1234567890123456');
+    \Illuminate\Support\Facades\Cache::flush();
+
+    $this->getJson('/api/v1/settings')->assertOk()
+        ->assertJsonPath('data.meta_pixel_id', '1234567890123456')
+        ->assertJsonPath('data.tiktok_pixel_id', 'CABCDEF1234567890');
+
+    $this->actingAs($this->admin)->putJson('/api/v1/settings', ['meta_pixel_id' => '<script>'])->assertUnprocessable();
+});

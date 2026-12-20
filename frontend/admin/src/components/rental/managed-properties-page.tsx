@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarSync, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Pagination } from "@/components/ui/pagination";
@@ -13,6 +13,7 @@ import { modal } from "@/lib/modal";
 import { deleteManagedProperty, listManagedProperties, reviewManagedProperty } from "@/lib/rental";
 import { useAuth } from "@/lib/auth-context";
 import { ManagedPropertyForm } from "@/components/rental/rental-forms";
+import { CalendarSyncPanel } from "@/components/rental/calendar-sync-panel";
 import { IconButton } from "@/components/rental/reservations-page";
 import { EmptyState, RentalShell, useRentalFormat } from "@/components/rental/rental-ui";
 import { confirmThen, useRentalList } from "@/components/rental/use-rental-list";
@@ -85,6 +86,12 @@ export function ManagedPropertiesPage() {
                       <Button size="sm" onClick={() => confirmThen(approval("confirmApprove"), labels, () => reviewManagedProperty(managed.id, "approve"), refresh, t("genericError"))}>{approval("approve")}</Button>
                       <Button size="sm" variant="secondary" onClick={() => confirmThen(approval("confirmReject"), labels, () => reviewManagedProperty(managed.id, "reject"), refresh, t("genericError"))}>{approval("reject")}</Button>
                     </>}
+                    <IconButton
+                      label="Calendriers Airbnb / Booking"
+                      onClick={() => modal.custom({ wide: true, content: <CalendarSyncPanel id={managed.id} title={managed.property_title ?? `#${managed.property_id}`} canEdit={isAdmin || (user?.roles?.includes("SeniorCommercial") ?? false)} /> })}
+                    >
+                      <CalendarSync className="h-4 w-4" />
+                    </IconButton>
                     <IconButton label={t("edit")} onClick={() => openForm(managed)}>
                       <Pencil className="h-4 w-4" />
                     </IconButton>

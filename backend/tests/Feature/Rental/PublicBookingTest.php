@@ -73,7 +73,7 @@ test('retries with the same key are idempotent and cannot replace guest details'
 
 test('the booking catalog and availability only expose active published rental properties', function () {
     $this->getJson('/api/v1/rental/booking-properties')->assertOk()->assertJsonPath('data.properties.0.id', $this->property->id);
-    $this->getJson('/api/v1/rental/booking/'.$this->property->id)->assertOk()->assertExactJson(['success' => true, 'data' => ['bookable' => true, 'available' => null]]);
+    $this->getJson('/api/v1/rental/booking/'.$this->property->id)->assertOk()->assertExactJson(['success' => true, 'data' => ['bookable' => true, 'available' => null, 'taken' => []]]);
     $this->property->update(['approval_status' => 'pending_approval']);
     $this->getJson('/api/v1/rental/booking-properties')->assertOk()->assertJsonCount(0, 'data.properties');
     $this->getJson('/api/v1/rental/booking/'.$this->property->id)->assertNotFound();

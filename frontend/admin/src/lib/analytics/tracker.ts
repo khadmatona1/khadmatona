@@ -18,6 +18,7 @@
  * browser is not a logged-in staff account). "denied" drops the queue.
  */
 
+import { reportPixelEvent } from "./ad-pixels";
 import { reportGoogleAdsConversion } from "./google-ads";
 
 export type AnalyticsEventType =
@@ -543,6 +544,7 @@ export function trackEvent(type: AnalyticsEventType, data: EventData = {}, soon 
     markInteraction();
     enqueue(event, soon);
     reportGoogleAdsConversion(type);
+    reportPixelEvent(type);
   }, undefined);
 }
 

@@ -10,6 +10,11 @@ export type NotificationData =
       title: string;
     }
   | {
+      type: "system_alert";
+      title: string;
+      detail?: string;
+    }
+  | {
       type: "new_property_pending";
       property_id: number;
       property_title: string;

@@ -33,6 +33,7 @@ export function PublicBookingForm({
     propertyId: number;
     bookable: boolean;
     error: string;
+    taken?: { start: string; end: string }[];
   } | null>(null);
   const [checkIn, setCheckIn] = useState("");
   const [checkOut, setCheckOut] = useState("");
@@ -66,7 +67,7 @@ export function PublicBookingForm({
     getBookingAvailability(propertyId)
       .then((result) => {
         if (!cancelled) {
-          setEligibility({ propertyId, bookable: result.bookable, error: "" });
+          setEligibility({ propertyId, bookable: result.bookable, error: "", taken: result.taken ?? [] });
           onEligibility?.(result.bookable);
         }
       })
@@ -241,6 +242,7 @@ export function PublicBookingForm({
               checkOut={checkOut}
               min={today}
               max={maxDate}
+              taken={eligibility?.taken}
               errors={errors}
               onChange={(from, to) => {
                 setCheckIn(from);

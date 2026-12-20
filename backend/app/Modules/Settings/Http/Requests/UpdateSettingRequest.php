@@ -29,6 +29,10 @@ class UpdateSettingRequest extends FormRequest
             'social_linkedin' => ['nullable', 'url', 'max:255'],
             'social_whatsapp' => ['nullable', 'url', 'max:255'],
 
+            // Public tracking ids: digits for Meta, letters+digits for TikTok.
+            'meta_pixel_id' => ['nullable', 'string', 'regex:/^\d{6,20}$/'],
+            'tiktok_pixel_id' => ['nullable', 'string', 'regex:/^[A-Z0-9]{8,32}$/'],
+
             'translations' => ['sometimes', 'array'],
         ];
 

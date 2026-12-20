@@ -24,6 +24,7 @@ class PublicBookingService
         private readonly PropertyDirectory $properties,
         private readonly ReservationService $reservationService,
         private readonly StayContractService $stayContracts,
+        private readonly CalendarSyncService $calendars,
     ) {}
 
     private function property(int $propertyId): ManagedProperty
@@ -38,11 +39,20 @@ class PublicBookingService
     {
         $managed = $this->property($propertyId);
         $available = isset($dates['check_in_date'], $dates['check_out_date'])
-            ? ! $this->reservations->hasOverlap($managed->id, CarbonImmutable::parse($dates['check_in_date']), CarbonImmutable::parse($dates['check_out_date']))
+            ? ! $this->taken($managed->id, $dates['check_in_date'], $dates['check_out_date'])
             : null;
 
-        // Never expose guest details, reservation IDs, prices, or management terms.
-        return ['bookable' => true, 'available' => $available];
+        // Never expose guest details, reservation IDs, prices, or management terms:
+        // only which nights are taken (here, on Airbnb or on Booking.com).
+        return ['bookable' => true, 'available' => $available, 'taken' => $this->calendars->takenRanges($managed)];
+    }
+
+    private function taken(int $rentalPropertyId, string $checkIn, string $checkOut): bool
+    {
+        $in = CarbonImmutable::parse($checkIn);
+        $out = CarbonImmutable::parse($checkOut);
+
+        return $this->reservations->hasOverlap($rentalPropertyId, $in, $out) || $this->calendars->isBlocked($rentalPropertyId, $in, $out);
     }
 
     public function submit(array $attributes): BookingRequest
@@ -67,7 +77,7 @@ class PublicBookingService
                 if ($existing = $this->requests->byKey($attributes['request_key'])) {
                     return $this->sameRequest($existing, $fingerprint);
                 }
-                if ($this->reservations->hasOverlap($locked->id, CarbonImmutable::parse($attributes['check_in_date']), CarbonImmutable::parse($attributes['check_out_date']))) {
+                if ($this->taken($locked->id, $attributes['check_in_date'], $attributes['check_out_date'])) {
                     throw ValidationException::withMessages(['check_in_date' => __('booking.unavailable')]);
                 }
 
@@ -110,6 +120,9 @@ class PublicBookingService
             }
             if ($booking->check_in_date->toDateString() < CarbonImmutable::now((string) config('app.business_timezone'))->toDateString()) {
                 throw ValidationException::withMessages(['check_in_date' => __('booking.past_request')]);
+            }
+            if ($this->calendars->isBlocked($locked->id, CarbonImmutable::parse($booking->check_in_date->toDateString()), CarbonImmutable::parse($booking->check_out_date->toDateString()))) {
+                throw ValidationException::withMessages(['check_in_date' => __('booking.unavailable')]);
             }
             $reservation = $this->reservationService->create([
                 'rental_property_id' => $locked->id, 'guest_name' => $booking->guest_name,

@@ -34,6 +34,8 @@ class ManagedProperty extends Model
         'approval_status' => 'approved',
     ];
 
+    protected $hidden = ['ical_token'];
+
     protected $fillable = [
         'property_id',
         'contract_type',
@@ -57,6 +59,11 @@ class ManagedProperty extends Model
             'cleaning_charged_to' => ChargedTo::class,
             'is_active' => 'boolean',
         ];
+    }
+
+    public function calendarFeeds(): HasMany
+    {
+        return $this->hasMany(CalendarFeed::class, 'rental_property_id');
     }
 
     public function reservations(): HasMany

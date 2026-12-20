@@ -68,6 +68,8 @@ class Setting extends Model
         'social_instagram',
         'social_linkedin',
         'social_whatsapp',
+        'meta_pixel_id',
+        'tiktok_pixel_id',
     ];
 
     /** Cache key used here and by EloquentSettingRepository::updateCurrent()'s invalidation. */
