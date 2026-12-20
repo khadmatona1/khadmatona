@@ -186,3 +186,26 @@ export function getOwnerRentalStatement(month: string): Promise<Statement> {
 export function listOwnerStays(month: string): Promise<OwnerStay[]> {
   return api.get<OwnerStay[]>(`/api/v1/owner/rental/reservations?month=${encodeURIComponent(month)}`);
 }
+
+/** Airbnb / Booking.com iCal sync of one managed property. */
+export interface CalendarSync {
+  export_url: string;
+  feeds: { id: number; channel: "airbnb" | "booking" | "other"; channel_label: string; url_preview: string; last_synced_at: string | null; last_error: string | null; blocks_count: number }[];
+  taken: { start: string; end: string }[];
+}
+
+export function getCalendarSync(id: number): Promise<CalendarSync> {
+  return api.get(`/api/v1/rental/properties/${id}/calendars`);
+}
+
+export function addCalendarFeed(id: number, channel: string, url: string): Promise<CalendarSync> {
+  return api.post(`/api/v1/rental/properties/${id}/calendars`, { channel, url });
+}
+
+export function syncCalendars(id: number): Promise<CalendarSync> {
+  return api.post(`/api/v1/rental/properties/${id}/calendars/sync`, {});
+}
+
+export function removeCalendarFeed(id: number, feedId: number): Promise<CalendarSync> {
+  return api.delete(`/api/v1/rental/properties/${id}/calendars/${feedId}`);
+}

@@ -19,8 +19,10 @@ function monthDays(month: string) {
   return [...Array<string | null>(padding).fill(null), ...Array.from({ length }, (_, index) => `${month.slice(0, 7)}-${String(index + 1).padStart(2, "0")}`)];
 }
 
-export function BookingDatePicker({ checkIn, checkOut, min, max, onChange, errors }: {
+export function BookingDatePicker({ checkIn, checkOut, min, max, onChange, errors, taken = [] }: {
   checkIn: string; checkOut: string; min: string; max: string;
+  /** Nights already sold (here, on Airbnb or Booking.com): [start, end). */
+  taken?: { start: string; end: string }[];
   onChange: (from: string, to: string) => void;
   errors: Record<string, string>;
 }) {
@@ -45,6 +47,12 @@ export function BookingDatePicker({ checkIn, checkOut, min, max, onChange, error
     setHovered("");
   }
   const previewEnd = selecting === "to" && hovered > checkIn ? hovered : checkOut;
+  const nightTaken = (day: string) => taken.some((range) => range.start <= day && day < range.end);
+  // Checking out is fine on the day another stay starts, never across it.
+  const checkoutLimit = selecting === "to" && checkIn
+    ? taken.filter((range) => range.start >= checkIn).reduce((limit, range) => (range.start < limit ? range.start : limit), max)
+    : max;
+  const unavailable = (day: string) => selecting === "to" && checkIn && day > checkIn ? day > checkoutLimit : nightTaken(day);
   return (
     <Popover.Root open={open} onOpenChange={(next) => { setOpen(next); if (next) { setMonth(monthAt(checkIn || min, 0)); setHovered(""); } }}>
       <Popover.Anchor asChild>
@@ -90,7 +98,7 @@ export function BookingDatePicker({ checkIn, checkOut, min, max, onChange, error
                       if (!day) return <span key={`blank-${index}`} />;
                       const selected = day === checkIn || day === checkOut;
                       const inRange = checkIn && previewEnd && day > checkIn && day < previewEnd;
-                      return <div key={day} className={inRange ? "bg-gold-primary/10" : ""}><button type="button" disabled={day < min || day > max} aria-label={new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(date(day))} aria-pressed={selected} onMouseEnter={() => setHovered(day)} onFocus={() => setHovered(day)} onClick={() => pick(day)} className={`aspect-square w-full rounded-full text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-primary disabled:text-text-muted disabled:opacity-35 disabled:line-through ${selected ? "bg-gradient-gold text-ink" : "hover:ring-1 hover:ring-inset hover:ring-gold-primary"}`}>{Number(day.slice(-2))}</button></div>;
+                      return <div key={day} className={inRange ? "bg-gold-primary/10" : ""}><button type="button" disabled={day < min || day > max || unavailable(day)} aria-label={new Intl.DateTimeFormat(locale, { dateStyle: "full", timeZone: "UTC" }).format(date(day))} aria-pressed={selected} onMouseEnter={() => setHovered(day)} onFocus={() => setHovered(day)} onClick={() => pick(day)} className={`aspect-square w-full rounded-full text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-primary disabled:text-text-muted disabled:opacity-35 disabled:line-through ${selected ? "bg-gradient-gold text-ink" : "hover:ring-1 hover:ring-inset hover:ring-gold-primary"}`}>{Number(day.slice(-2))}</button></div>;
                     })}
                   </div>
                 </section>;

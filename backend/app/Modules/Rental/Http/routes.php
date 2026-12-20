@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Rental\Http\Controllers\BookingRequestController;
+use App\Modules\Rental\Http\Controllers\CalendarSyncController;
 use App\Modules\Rental\Http\Controllers\CleaningController;
 use App\Modules\Rental\Http\Controllers\ExpenseController;
 use App\Modules\Rental\Http\Controllers\MaintenanceController;
@@ -16,6 +17,9 @@ Route::get('/rental/booking-properties', [BookingRequestController::class, 'cata
 
 Route::get('/rental/booking/{propertyId}', [BookingRequestController::class, 'availability'])
     ->whereNumber('propertyId')->middleware('throttle:public-read');
+// iCal export imported by Airbnb / Booking.com (secret token in the URL).
+Route::get('/rental/ical/{token}.ics', [CalendarSyncController::class, 'export'])
+    ->where('token', '[A-Za-z0-9]{48}')->middleware('throttle:60,1');
 Route::post('/rental/booking-requests', [BookingRequestController::class, 'store'])
     ->middleware('throttle:5,60');
 Route::get('/rental/stay-contracts/{token}', [StayContractController::class, 'show'])
@@ -33,6 +37,12 @@ Route::middleware(['auth:sanctum', 'role:Admin|SeniorCommercial|Commercial'])->p
     Route::patch('/booking-requests/{bookingRequest}/confirm', [BookingRequestController::class, 'confirm']);
     Route::patch('/booking-requests/{bookingRequest}/reject', [BookingRequestController::class, 'reject']);
     Route::get('/dashboard', [RentalReportController::class, 'dashboard']);
+
+    // Airbnb / Booking.com calendar sync (iCal) of one managed property.
+    Route::get('/properties/{managedProperty}/calendars', [CalendarSyncController::class, 'show']);
+    Route::post('/properties/{managedProperty}/calendars', [CalendarSyncController::class, 'store'])->middleware('role:Admin|SeniorCommercial');
+    Route::post('/properties/{managedProperty}/calendars/sync', [CalendarSyncController::class, 'syncNow'])->middleware('throttle:10,1');
+    Route::delete('/properties/{managedProperty}/calendars/{feed}', [CalendarSyncController::class, 'destroy'])->whereNumber('feed')->middleware('role:Admin|SeniorCommercial');
     Route::get('/statement', [RentalReportController::class, 'statement']);
 
     Route::apiResource('properties', ManagedPropertyController::class)

@@ -16,6 +16,7 @@ use App\Modules\Rental\Infrastructure\Repositories\EloquentExpenseRepository;
 use App\Modules\Rental\Infrastructure\Repositories\EloquentMaintenanceRepository;
 use App\Modules\Rental\Infrastructure\Repositories\EloquentManagedPropertyRepository;
 use App\Modules\Rental\Infrastructure\Repositories\EloquentReservationRepository;
+use App\Modules\Rental\Console\SyncRentalCalendars;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -43,6 +44,10 @@ class RentalServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([SyncRentalCalendars::class]);
+        }
 
         // Routes are required directly from routes/api.php (not via
         // loadRoutesFrom here) so they inherit the api/v1 prefix and

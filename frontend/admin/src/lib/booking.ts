@@ -7,7 +7,7 @@ export function listBookingProperties(page: number, search: string): Promise<{ p
   return api.get(`/api/v1/rental/booking-properties?${new URLSearchParams({ page: String(page), search })}`);
 }
 
-export function getBookingAvailability(propertyId: number, checkIn?: string, checkOut?: string): Promise<{ bookable: boolean; available: boolean | null }> {
+export function getBookingAvailability(propertyId: number, checkIn?: string, checkOut?: string): Promise<{ bookable: boolean; available: boolean | null; taken?: { start: string; end: string }[] }> {
   const query = new URLSearchParams();
   if (checkIn && checkOut) { query.set("check_in_date", checkIn); query.set("check_out_date", checkOut); }
   return api.get(`/api/v1/rental/booking/${propertyId}?${query}`);

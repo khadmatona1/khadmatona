@@ -29,6 +29,9 @@ Schedule::command('whatsapp:lead-followups')->everyFiveMinutes()->withoutOverlap
 // Contrats: lease end, unpaid rent, rent revision, unsigned links -> bell for the commercial + admins.
 Schedule::command('contracts:notify-alerts')->dailyAt('09:00')->timezone(config('app.business_timezone'))->withoutOverlapping();
 
+// Airbnb / Booking.com calendars: close on the site the dates sold there.
+Schedule::command('rental:sync-calendars')->everyFifteenMinutes()->withoutOverlapping();
+
 // Nightly backup (database + uploaded files), off-site when BACKUP_S3_* is set.
 Schedule::command('backup:run')->dailyAt('03:00')->timezone(config('app.business_timezone'))->withoutOverlapping();
 
