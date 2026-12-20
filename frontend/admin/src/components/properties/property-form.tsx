@@ -414,7 +414,7 @@ export function PropertyForm({
         <Field
           label={t("surface")}
           type="number"
-          min={0}
+          min={1}
           required
           value={values.surface}
           onChange={(event) => set("surface", Number(event.target.value))}

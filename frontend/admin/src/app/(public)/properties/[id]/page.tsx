@@ -258,7 +258,7 @@ function PropertyDetailContent({
                     label={t("bathrooms")}
                     value={String(property.bathrooms)}
                   />
-                  <Spec label={t("surface")} value={`${property.surface} m²`} />
+                  <Spec label={t("surface")} value={property.surface > 0 ? `${property.surface} m²` : "—"} />
                   <Spec
                     label={t("city")}
                     value={

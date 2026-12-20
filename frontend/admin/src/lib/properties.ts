@@ -19,6 +19,7 @@ export interface ListPropertiesParams {
   status?: PropertyStatus;
   cityId?: number;
   districtId?: number;
+  bedroomsMin?: number;
   priceMin?: number;
   priceMax?: number;
   surfaceMin?: number;
@@ -50,6 +51,8 @@ export async function listProperties(
     query.set("filter[city_id]", String(params.cityId));
   if (params.districtId !== undefined)
     query.set("filter[district_id]", String(params.districtId));
+  if (params.bedroomsMin !== undefined)
+    query.set("filter[bedrooms_min]", String(params.bedroomsMin));
   if (params.priceMin !== undefined) {
     query.set("filter[price_min]", String(params.priceMin));
   }

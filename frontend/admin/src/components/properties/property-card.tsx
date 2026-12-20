@@ -117,18 +117,25 @@ export function PropertyCard({
         </p>
 
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.76rem] text-text-muted">
-          <span className="flex items-center gap-1.5">
-            <BedIcon />
-            {property.bedrooms}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <BathIcon />
-            {property.bathrooms}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <SurfaceIcon />
-            {property.surface} m²
-          </span>
+          {/* A missing value (0) is hidden rather than shown as "0 m²". */}
+          {property.bedrooms > 0 && (
+            <span className="flex items-center gap-1.5">
+              <BedIcon />
+              {property.bedrooms}
+            </span>
+          )}
+          {property.bathrooms > 0 && (
+            <span className="flex items-center gap-1.5">
+              <BathIcon />
+              {property.bathrooms}
+            </span>
+          )}
+          {property.surface > 0 && (
+            <span className="flex items-center gap-1.5">
+              <SurfaceIcon />
+              {property.surface} m²
+            </span>
+          )}
           <span className="text-[0.7rem] font-semibold text-gold-primary uppercase">
             {propertyType(property.type)}
           </span>

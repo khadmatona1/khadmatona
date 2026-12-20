@@ -38,7 +38,7 @@ class UpdatePropertyRequest extends FormRequest
             'district_id' => ['nullable', 'integer', 'exists:districts,id'],
             'address' => ['required', 'string', 'max:255'],
             'price' => ['required', 'integer', 'min:0'],
-            'surface' => ['required', 'integer', 'min:0'],
+            'surface' => ['required', 'integer', 'min:1'], // no more "0 m²" listings
             'bedrooms' => ['sometimes', 'integer', 'min:0', 'max:255'],
             'bathrooms' => ['sometimes', 'integer', 'min:0', 'max:255'],
             'description' => ['nullable', 'string'],

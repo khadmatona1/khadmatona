@@ -21,6 +21,8 @@ const queryKeys: Record<keyof PropertyFiltersValue, string> = {
   type: "type",
   status: "status",
   cityId: "city_id",
+  districtId: "district_id",
+  bedroomsMin: "bedrooms_min",
   transactionType: "transaction_type",
   pricePeriod: "price_period",
   priceMin: "price_min",
@@ -71,6 +73,8 @@ export function PropertiesList() {
       pricePeriod: (params.get("price_period") || undefined) as
         "month" | "night" | undefined,
       cityId: number("city_id"),
+      districtId: number("district_id"),
+      bedroomsMin: number("bedrooms_min"),
       priceMin: number("price_min"),
       priceMax: number("price_max"),
       surfaceMin: number("surface_min"),
