@@ -2,14 +2,11 @@
 
 namespace App\Modules\Shop\Http\Controllers;
 
-use App\Core\Notification\Notifications\ShopOrderReceived;
 use App\Core\Support\Http\ApiResponse;
-use App\Models\User;
 use App\Modules\Shop\Domain\Models\ShopOrder;
 use App\Modules\Shop\Domain\ShopCatalog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 /** Public: a visitor of a product landing page places a cash-on-delivery order. */
@@ -64,11 +61,6 @@ class StoreShopOrderController
                 'user_agent' => mb_substr((string) $request->userAgent(), 0, 300),
             ])),
         ]);
-
-        $admins = User::role('Admin')->get();
-        if ($admins->isNotEmpty()) {
-            Notification::send($admins, new ShopOrderReceived($order->id, $order->product_name, $order->quantity, $order->city));
-        }
 
         return ApiResponse::success(self::echo($order), status: 201);
     }

@@ -30,7 +30,6 @@ test('a visitor can order and the price comes from the server', function () use 
         ->and($order->unit_price)->toBe(400)
         ->and($order->brand)->toBe('ZADIBIO')
         ->and($order->status)->toBe('new');
-    expect($this->admin->notifications()->count())->toBe(1);
 });
 
 test('a double submit does not create a second order', function () use ($valid) {
