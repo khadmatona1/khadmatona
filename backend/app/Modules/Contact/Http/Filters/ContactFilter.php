@@ -3,6 +3,7 @@
 namespace App\Modules\Contact\Http\Filters;
 
 use App\Core\Support\QueryFilters\BaseQueryFilter;
+use App\Modules\Contact\Domain\Enums\ContactType;
 use App\Modules\Contact\Domain\Models\Contact;
 use Illuminate\Database\Eloquent\Builder;
 use Spatie\QueryBuilder\AllowedFilter;
@@ -38,13 +39,26 @@ class ContactFilter extends BaseQueryFilter
     protected function allowedFilters(): array
     {
         return [
-            'type',
+            AllowedFilter::exact('type'),
             'commercial_id',
+            AllowedFilter::partial('city'),
+            // "partner" = agencies, brokers (samsars) and promoters;
+            // "client" = buyers, sellers, tenants and landlords.
+            AllowedFilter::callback('category', function ($query, $value) {
+                if ($value === 'partner') {
+                    $query->whereIn('type', ContactType::partnerValues());
+                } elseif ($value === 'client') {
+                    $query->whereIn('type', ContactType::clientValues());
+                }
+            }),
             AllowedFilter::callback('search', function ($query, $value) {
                 $query->where(function ($query) use ($value) {
                     $query->where('name', 'like', "%{$value}%")
+                        ->orWhere('company_name', 'like', "%{$value}%")
                         ->orWhere('email', 'like', "%{$value}%")
-                        ->orWhere('phone', 'like', "%{$value}%");
+                        ->orWhere('phone', 'like', "%{$value}%")
+                        ->orWhere('whatsapp', 'like', "%{$value}%")
+                        ->orWhere('instagram', 'like', "%{$value}%");
                 });
             }),
         ];
@@ -55,6 +69,6 @@ class ContactFilter extends BaseQueryFilter
      */
     protected function allowedSorts(): array
     {
-        return ['created_at', 'name'];
+        return ['created_at', 'name', 'company_name', 'city'];
     }
 }

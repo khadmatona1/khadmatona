@@ -8,30 +8,44 @@ import { Field } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api";
-import { CONTACT_TYPES, type ContactFormValues } from "@/types/contact";
+import {
+  CLIENT_CONTACT_TYPES,
+  PARTNER_CONTACT_TYPES,
+  isPartnerType,
+  type ContactFormValues,
+  type ContactType,
+} from "@/types/contact";
 
 const EMPTY_VALUES: ContactFormValues = {
   type: "buyer",
   name: "",
+  company_name: "",
   email: "",
   phone: "",
   whatsapp: "",
+  instagram: "",
+  city: "",
   address: "",
   notes: "",
 };
 
 export function ContactForm({
   initialValues,
+  defaultType,
   submitLabel,
   onSubmit,
 }: {
   initialValues?: ContactFormValues;
+  defaultType?: ContactType;
   submitLabel: string;
   onSubmit: (values: ContactFormValues) => Promise<void>;
 }) {
   const t = useTranslations("ContactForm");
   const contactType = useTranslations("ContactType");
-  const [values, setValues] = useState<ContactFormValues>(initialValues ?? EMPTY_VALUES);
+  const [values, setValues] = useState<ContactFormValues>(
+    initialValues ?? { ...EMPTY_VALUES, type: defaultType ?? EMPTY_VALUES.type },
+  );
+  const isPartner = isPartnerType(values.type);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -70,15 +84,33 @@ export function ContactForm({
         onChange={(event) => set("type", event.target.value as ContactFormValues["type"])}
         error={fieldErrors.type}
       >
-        {CONTACT_TYPES.map((type) => (
-          <option key={type} value={type}>
-            {contactType(type)}
-          </option>
-        ))}
+        <optgroup label={t("groupClients")}>
+          {CLIENT_CONTACT_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {contactType(type)}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label={t("groupPartners")}>
+          {PARTNER_CONTACT_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {contactType(type)}
+            </option>
+          ))}
+        </optgroup>
       </Select>
 
+      {isPartner && values.type !== "broker" && (
+        <Field
+          label={t("companyName")}
+          value={values.company_name}
+          onChange={(event) => set("company_name", event.target.value)}
+          error={fieldErrors.company_name}
+        />
+      )}
+
       <Field
-        label={t("name")}
+        label={isPartner && values.type !== "broker" ? t("contactPerson") : t("name")}
         required
         value={values.name}
         onChange={(event) => set("name", event.target.value)}
@@ -111,6 +143,24 @@ export function ContactForm({
         onChange={(event) => set("whatsapp", event.target.value)}
         error={fieldErrors.whatsapp}
       />
+
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <Field
+          label={t("instagram")}
+          dir="ltr"
+          placeholder="@compte"
+          value={values.instagram}
+          onChange={(event) => set("instagram", event.target.value)}
+          error={fieldErrors.instagram}
+        />
+        <Field
+          label={t("city")}
+          placeholder="Marrakech"
+          value={values.city}
+          onChange={(event) => set("city", event.target.value)}
+          error={fieldErrors.city}
+        />
+      </div>
 
       <Textarea
         label={t("address")}

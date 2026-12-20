@@ -1010,7 +1010,10 @@
     "buyer": "Acheteur",
     "seller": "Vendeur",
     "tenant": "Locataire",
-    "landlord": "Propriétaire"
+    "landlord": "Propriétaire",
+    "agency": "Agence",
+    "broker": "Samsar (courtier)",
+    "promoter": "Promoteur"
   },
   "ContactForm": {
     "type": "Type",
@@ -1021,15 +1024,21 @@
     "whatsappHint": "Laissez vide si identique au téléphone.",
     "address": "Adresse",
     "notes": "Notes",
-    "genericError": "Une erreur est survenue. Veuillez réessayer."
+    "genericError": "Une erreur est survenue. Veuillez réessayer.",
+    "groupClients": "Clients",
+    "groupPartners": "Partenaires",
+    "companyName": "Nom de la société",
+    "contactPerson": "Personne à contacter (commercial)",
+    "instagram": "Instagram",
+    "city": "Ville"
   },
   "DashboardContacts": {
     "title": "Contacts",
-    "subtitle": "Gérez vos acheteurs, vendeurs, locataires et propriétaires.",
+    "subtitle": "Clients (acheteurs, vendeurs, locataires, propriétaires) et partenaires (agences, samsars, promoteurs).",
     "commercialTitle": "Mes contacts",
     "commercialSubtitle": "Acheteurs, vendeurs, locataires et propriétaires que vous gérez.",
     "addContact": "Ajouter un contact",
-    "searchPlaceholder": "Rechercher par nom, email ou téléphone…",
+    "searchPlaceholder": "Nom, société, téléphone, Instagram…",
     "type": "Type",
     "allTypes": "Tous les types",
     "genericError": "Une erreur est survenue.",
@@ -1057,7 +1066,23 @@
     "editSuccess": "Contact modifié avec succès.",
     "loading": "Chargement…",
     "notFound": "Contact introuvable.",
-    "loadError": "Impossible de charger ce contact."
+    "loadError": "Impossible de charger ce contact.",
+    "addPartner": "Ajouter un partenaire",
+    "company": "Société",
+    "city": "Ville",
+    "cityPlaceholder": "Ville",
+    "search": "Rechercher",
+    "exportCsv": "Exporter (Excel)",
+    "copyNumbers": "Copier les numéros",
+    "numbersCopied": "{count} numéros copiés. Collez-les dans WhatsApp pour créer le groupe.",
+    "tabs": {
+      "all": "Tous",
+      "client": "Clients",
+      "partner": "Tous les partenaires",
+      "agency": "Agences",
+      "broker": "Samsars",
+      "promoter": "Promoteurs"
+    }
   },
   "ContactDetail": {
     "details": "Détails",
@@ -1076,7 +1101,10 @@
     "changeContact": "Changer",
     "unlinkContact": "Délier",
     "linkError": "L'opération a échoué.",
-    "createOwnerAccess": "Créer un accès propriétaire"
+    "createOwnerAccess": "Créer un accès propriétaire",
+    "company": "Société",
+    "instagram": "Instagram",
+    "city": "Ville"
   },
   "ContactPicker": {
     "title": "Lier un contact",
