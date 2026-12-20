@@ -144,3 +144,16 @@ test('editing an already-approved property again does not re-dispatch matching',
 
     Queue::assertNotPushed(MatchPropertyAlertsJob::class);
 });
+
+test('matching a property tells the admins which saved alerts matched', function () {
+    PropertyAlert::factory()->create(['phone_e164' => '+212612345678', 'city_id' => $this->marrakech->id]);
+    $property = Property::factory()->create(['city_id' => $this->marrakech->id]);
+
+    MatchPropertyAlertsJob::dispatchSync($property->id);
+
+    $notification = $this->admin->fresh()->notifications()->first();
+    expect($notification)->not->toBeNull();
+    expect($notification->data['type'])->toBe('property_alert_matches');
+    expect($notification->data['property_id'])->toBe($property->id);
+    expect($notification->data['count'])->toBe(1);
+});

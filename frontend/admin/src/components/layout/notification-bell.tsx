@@ -114,6 +114,14 @@ export function NotificationBell() {
       router.push(isCommercialUser ? "/dashboard/commercial/leads-pub" : "/dashboard/ads/appels");
       return;
     }
+    if (data.type === "property_alert_matches") {
+      if (isCommercialUser) {
+        modal.custom({ content: <PropertyDetailContent id={Number(data.property_id)} onUpdated={() => loadRef.current()} /> });
+      } else {
+        router.push("/dashboard/property-alerts");
+      }
+      return;
+    }
     if (data.type === "shop_order_received") {
       router.push("/dashboard/shop/orders");
       return;
@@ -272,6 +280,13 @@ export function NotificationBell() {
                         <p className="text-text">
                           <span className="font-semibold text-[#C0362C]">⚠️ {String(notification.data.title ?? "")}</span>
                           {notification.data.detail ? <span className="block text-xs text-text-muted">{String(notification.data.detail)}</span> : null}
+                        </p>
+                      ) : notification.data.type === "property_alert_matches" ? (
+                        <p className="text-text">
+                          🎯 {Number(notification.data.count ?? 0)} client(s) cherchent un bien comme « {String(notification.data.property_title ?? "")} »
+                          {Array.isArray(notification.data.phones) && notification.data.phones.length > 0 ? (
+                            <span className="block text-xs text-text-muted" dir="ltr">À appeler : {(notification.data.phones as string[]).join(", ")}</span>
+                          ) : null}
                         </p>
                       ) : notification.data.type === "ads_leads_assigned" ? (
                         <p className="text-text">📞 {Number(notification.data.count ?? 0)} nouveau(x) lead(s) pub à appeler, assigné(s) par {String(notification.data.assigned_by ?? "")}</p>
