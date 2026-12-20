@@ -39,6 +39,7 @@ Route::middleware(['auth:sanctum', 'role:Admin|Manager|SeniorCommercial|Commerci
         Route::patch('/expenses/{expense}/rebill', [ExpenseController::class, 'setRebill'])->whereNumber('expense');
         Route::patch('/advances/{advance}/status', [AdvanceController::class, 'setStatus'])->whereNumber('advance');
         Route::get('/overview', [FinanceInsightsController::class, 'overview']);
+        Route::get('/team-funnel', [FinanceInsightsController::class, 'teamFunnel']);
         Route::get('/profitability', [FinanceInsightsController::class, 'profitability']);
         Route::get('/profitability/{property}', [FinanceInsightsController::class, 'property'])->whereNumber('property');
         Route::get('/owner-statements', [FinanceInsightsController::class, 'statements']);

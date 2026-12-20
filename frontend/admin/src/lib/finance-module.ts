@@ -15,6 +15,21 @@ function query(params: Record<string, string | number | undefined | null>): stri
   return search.toString();
 }
 
+export type TeamFunnelRow = {
+  user_id: number | null;
+  name: string | null;
+  leads: number;
+  leads_closed: number;
+  conversations: number;
+  visits: number;
+  visits_done: number;
+  contracts: number;
+  contracts_signed: number;
+  fees_cents: number;
+  commissions_cents: number;
+};
+export type TeamFunnel = { rows: TeamFunnelRow[]; totals: Omit<TeamFunnelRow, "user_id" | "name"> };
+export const getTeamFunnel = (period: Period) => api.get<TeamFunnel>(`${BASE}/team-funnel?${query({ ...period })}`);
 export const getOverview = (period: Period) => api.get<FinanceOverview>(`${BASE}/overview?${query({ ...period })}`);
 export const getCollaborators = (period: Period) => api.get<CollaboratorBalance[]>(`${BASE}/collaborators?${query({ ...period })}`);
 export const getCollaborator = (id: number, period: Period) =>
