@@ -2,12 +2,13 @@ import clsx from "clsx";
 import type { LeadSource } from "@/types/whatsapp";
 
 /** Where a WhatsApp lead came from: label, brand colors and a small logo. */
-export const LEAD_SOURCES: { value: LeadSource; label: string; soft: string; color: string }[] = [
-  { value: "meta", label: "Meta", soft: "#E7F0FF", color: "#0866FF" },
-  { value: "google", label: "Google", soft: "#EEF4FF", color: "#1A73E8" },
-  { value: "tiktok", label: "TikTok", soft: "#F1F1F1", color: "#111111" },
-  { value: "site", label: "Site web", soft: "#FBF3DC", color: "#9A7416" },
-  { value: "direct", label: "Direct", soft: "#E8F8EE", color: "#16A34A" },
+export const LEAD_SOURCES: { value: LeadSource; label: string; soft: string; color: string; hint: string }[] = [
+  { value: "meta", label: "Meta", hint: "Pub Facebook / Instagram (ou message pré-rempli de Meta)", soft: "#E7F0FF", color: "#0866FF" },
+  { value: "google", label: "Google", hint: "Pub Google (lien /wa-google, ou visite du site venue d’une pub Google)", soft: "#EEF4FF", color: "#1A73E8" },
+  { value: "tiktok", label: "TikTok", hint: "Pub ou profil TikTok (lien /wa-tiktok)", soft: "#F1F1F1", color: "#111111" },
+  { value: "site", label: "Site web", hint: "Bouton WhatsApp du site, sans pub", soft: "#FBF3DC", color: "#9A7416" },
+  { value: "team", label: "Équipe", hint: "C’est nous qui avons écrit en premier", soft: "#F1F0FB", color: "#6D5BD0" },
+  { value: "direct", label: "Direct", hint: "A écrit au numéro sans lien suivi : numéro enregistré, bio, bouche-à-oreille, ou pub sans lien suivi", soft: "#E8F8EE", color: "#16A34A" },
 ];
 
 export function leadSource(value: string | null | undefined) {
@@ -55,6 +56,15 @@ export function LeadSourceLogo({ source, size = 16, className }: { source: strin
         <svg {...common} fill="none" stroke="#B8901F" strokeWidth={2} strokeLinecap="round">
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z" />
+        </svg>
+      );
+    case "team":
+      // Our team wrote first (a contact we reached out to).
+      return (
+        <svg {...common} fill="none" stroke="#6D5BD0" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20" />
+          <circle cx="10" cy="8" r="3.5" />
+          <path d="M20 20v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.5 4.6a3.5 3.5 0 0 1 0 6.8" />
         </svg>
       );
     default:
