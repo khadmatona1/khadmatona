@@ -74,10 +74,10 @@ test('an Airbnb link closes its dates on the public booking form, and a cancella
         ->assertJsonPath('data.available', true);
 });
 
-test('the export link lists our reservations and the other platforms blocks for Airbnb / Booking to import', function () {
+test('the export link lists only our own live reservations, never the imported blocks', function () {
     Http::fake(['airbnb.com/*' => Http::response(airbnbIcs([['a1@airbnb.com', '20261224', '20261227']]))]);
     $this->actingAs($this->admin)->postJson("/api/v1/rental/properties/{$this->managed->id}/calendars", ['channel' => 'airbnb', 'url' => AIRBNB_URL])->assertCreated();
-    Reservation::create([
+    $stay = Reservation::create([
         'rental_property_id' => $this->managed->id, 'property_id' => $this->property->id, 'guest_name' => 'Direct Guest',
         'guests_count' => 2, 'channel' => 'direct', 'check_in_date' => '2027-01-10', 'check_out_date' => '2027-01-12',
         'total_amount' => 100000, 'commission_rate_bp' => 2000, 'status' => 'confirmed',
@@ -88,11 +88,38 @@ test('the export link lists our reservations and the other platforms blocks for 
 
     $ics = $this->get($path)->assertOk()->assertHeader('Content-Type', 'text/calendar; charset=utf-8')->getContent();
     expect($ics)->toContain('DTSTART;VALUE=DATE:20270110')
-        ->toContain('DTSTART;VALUE=DATE:20261224')
+        ->not->toContain('DTSTART;VALUE=DATE:20261224')
         ->not->toContain('Direct Guest');
-    expect(IcalCalendar::parse($ics))->toHaveCount(2);
+    expect(IcalCalendar::parse($ics))->toHaveCount(1);
+
+    // Cancelled here -> gone from the feed -> Airbnb / Booking open the dates again.
+    $this->actingAs($this->admin)->patchJson("/api/v1/rental/reservations/{$stay->id}/cancel")->assertOk();
+    expect(IcalCalendar::parse($this->get($path)->getContent()))->toHaveCount(0);
 
     $this->get('/api/v1/rental/ical/'.str_repeat('x', 48).'.ics')->assertNotFound();
+});
+
+test('a platform repeating our own stay raises no alert, a real clash still does', function () {
+    $closed = fn (array $events) => str_replace('SUMMARY:Reserved', 'SUMMARY:CLOSED - Not available', airbnbIcs($events));
+    Http::fake(['ical.booking.com/*' => Http::sequence()
+        ->push($closed([]))
+        ->push($closed([['echo@booking.com', '20270110', '20270114']]))
+        ->push($closed([['echo@booking.com', '20270110', '20270114'], ['clash@booking.com', '20270113', '20270116']]))]);
+    foreach ([['2027-01-10', '2027-01-12'], ['2027-01-12', '2027-01-14']] as [$in, $out]) {
+        Reservation::create([
+            'rental_property_id' => $this->managed->id, 'property_id' => $this->property->id, 'guest_name' => 'Direct Guest',
+            'guests_count' => 2, 'channel' => 'direct', 'check_in_date' => $in, 'check_out_date' => $out,
+            'total_amount' => 100000, 'commission_rate_bp' => 2000, 'status' => 'confirmed',
+        ]);
+    }
+    $alerts = fn () => $this->admin->notifications()->where('data->type', 'system_alert')->count();
+    $this->actingAs($this->admin)->postJson("/api/v1/rental/properties/{$this->managed->id}/calendars", ['channel' => 'booking', 'url' => 'https://ical.booking.com/v1/export?t=abc'])->assertCreated();
+
+    $this->artisan('rental:sync-calendars')->assertSuccessful();
+    expect(CalendarBlock::count())->toBe(1)->and($alerts())->toBe(0);
+
+    $this->artisan('rental:sync-calendars')->assertSuccessful();
+    expect($alerts())->toBe(2); // new booking + double booking
 });
 
 test('a broken link keeps the previous blocks and rings the admins once', function () {

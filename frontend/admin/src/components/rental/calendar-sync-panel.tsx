@@ -78,7 +78,8 @@ export function CalendarSyncPanel({ id, title, canEdit }: { id: number; title: s
             <p className="font-semibold text-text">1. Lien Khadmatona à coller dans Airbnb et Booking</p>
             <p className="mt-1 text-xs text-text-muted">
               Airbnb : Calendrier › Disponibilités › Synchroniser les calendriers › Importer. Booking.com : Tarifs et disponibilités › Synchroniser les calendriers › Importer.
-              Une réservation du site ou de l&apos;autre plateforme ferme alors les dates chez eux.
+              Une réservation faite ici ferme alors les dates chez eux, et une annulation les rouvre.
+              Reliez aussi Airbnb et Booking.com directement entre eux.
             </p>
             <div className="mt-3 flex gap-2">
               <input readOnly value={data.export_url} onFocus={(e) => e.currentTarget.select()} className="min-w-0 flex-1 rounded-lg border border-border bg-surface-muted px-3 py-2 font-mono text-xs" />

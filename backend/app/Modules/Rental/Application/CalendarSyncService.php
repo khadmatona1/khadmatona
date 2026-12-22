@@ -23,9 +23,11 @@ use Throwable;
  * own "sync calendars" screens work:
  *  - import: each platform link is read every 15 min; the dates it says are
  *    taken become blocks that close those nights on the site's booking form;
- *  - export: one secret link per property lists our reservations and the
- *    other platforms' blocks, for Airbnb / Booking to import, so a stay sold
- *    anywhere closes the dates everywhere.
+ *  - export: one secret link per property lists our own reservations for
+ *    Airbnb / Booking to import. Imported blocks are never sent back out: the
+ *    platforms re-export what they import, so a relayed block would keep
+ *    circulating after its stay was cancelled and the dates would stay closed.
+ *    The platforms are therefore linked to each other directly.
  */
 class CalendarSyncService
 {
@@ -47,7 +49,7 @@ class CalendarSyncService
         return rtrim((string) config('app.url'), '/').'/api/v1/rental/ical/'.$this->exportToken($property).'.ics';
     }
 
-    /** The export feed: live reservations + every imported block (each platform skips its own). */
+    /** The export feed: live reservations made here, without the imported blocks (see the class note). */
     public function export(ManagedProperty $property): string
     {
         $today = CarbonImmutable::today()->subDays(30)->toDateString();
@@ -64,17 +66,6 @@ class CalendarSyncService
                     'summary' => 'Réservé (Khadmatona)',
                 ];
             });
-        CalendarBlock::query()->with('feed:id,channel')->where('rental_property_id', $property->id)
-            ->whereDate('end_date', '>=', $today)->orderBy('start_date')
-            ->each(function (CalendarBlock $b) use (&$events) {
-                $events[] = [
-                    'uid' => "khadmatona-block-{$b->id}@khadmatona.com",
-                    'start' => $b->start_date->toDateString(),
-                    'end' => $b->end_date->toDateString(),
-                    'summary' => 'Réservé ('.(self::CHANNELS[$b->feed?->channel] ?? 'autre plateforme').')',
-                ];
-            });
-
         $title = $this->properties->titles([$property->property_id])[$property->property_id] ?? 'Logement';
 
         return IcalCalendar::write('Khadmatona · '.$title, $events);
@@ -172,10 +163,11 @@ class CalendarSyncService
         $wasFirstSync = $feed->last_synced_at === null;
         $feed->forceFill(['last_synced_at' => now(), 'last_error' => null, 'events_count' => count($events)])->save();
 
-        if (! $wasFirstSync && $new !== []) {
-            $this->announce($feed, collect($new));
+        $sold = collect($new)->reject(fn (CalendarBlock $b) => $this->isEcho($feed, $b));
+        if (! $wasFirstSync && $sold->isNotEmpty()) {
+            $this->announce($feed, $sold);
         }
-        $this->warnDoubleBookings($feed, collect($new));
+        $this->warnDoubleBookings($feed, $sold);
 
         return true;
     }
@@ -184,6 +176,35 @@ class CalendarSyncService
     {
         // Our export re-imported through a platform that echoes UIDs.
         return str_starts_with($uid, 'khadmatona-');
+    }
+
+    /**
+     * True when the platform is only repeating our own stay under its own UID:
+     * every night of the block is already covered by live reservations here.
+     * Airbnb names its real bookings "Reserved", so those are never an echo.
+     */
+    private function isEcho(CalendarFeed $feed, CalendarBlock $block): bool
+    {
+        if ($feed->channel === 'airbnb' && str_starts_with(strtolower((string) $block->summary), 'reserved')) {
+            return false;
+        }
+
+        $end = $block->end_date->toDateString();
+        $coveredTo = $block->start_date->toDateString();
+        $stays = Reservation::query()->where('rental_property_id', $feed->rental_property_id)
+            ->where('status', '!=', ReservationStatus::Cancelled->value)
+            ->whereDate('check_in_date', '<', $end)
+            ->whereDate('check_out_date', '>', $coveredTo)
+            ->orderBy('check_in_date')
+            ->get(['check_in_date', 'check_out_date']);
+        foreach ($stays as $stay) {
+            if ($stay->check_in_date->toDateString() > $coveredTo) {
+                return false;
+            }
+            $coveredTo = max($coveredTo, $stay->check_out_date->toDateString());
+        }
+
+        return $coveredTo >= $end;
     }
 
     private function recordError(CalendarFeed $feed, string $message): void
