@@ -64,13 +64,17 @@
     "guestsCount": "{count, plural, one {# voyageur} other {# voyageurs}}",
     "confirm": "Confirmer le séjour",
     "confirmTitle": "Confirmer la demande de réservation",
-    "confirmHint": "Saisissez le montant total convenu avec le client, tous frais inclus. Cette action confirme la réservation, sans encaisser de paiement.",
+    "confirmHint": "Saisissez le montant total convenu avec le client, tous frais inclus. Cette action confirme la réservation, sans encaisser de paiement, et envoie au client le lien de son contrat.",
     "totalAmount": "Montant total convenu (MAD)",
     "reject": "Refuser",
     "rejectConfirm": "Refuser cette demande de réservation ?",
     "cancel": "Annuler",
     "actionError": "L’action n’a pas pu être effectuée. Réessayez.",
-    "reservationNumber": "Réservation créée : #{id}"
+    "reservationNumber": "Réservation créée : #{id}",
+    "contractLink": "Contrat et lien",
+    "whatsappConfirm": "Continuer sur WhatsApp",
+    "whatsappConfirmHint": "Écrivez-nous sur WhatsApp pour y recevoir la confirmation et le lien de votre contrat.",
+    "whatsappMessage": "Bonjour, j’ai fait une demande de réservation. Référence : {reference}"
   },
   "Nav": {
     "bookStay": "Réserver un séjour",
@@ -1863,6 +1867,40 @@
       "summaryLine": "{month} : {amount} pour vous",
       "notManaged": "Aucun de vos biens n'est en gestion locative.",
       "seeDetails": "Voir le détail"
+    },
+    "contract": {
+      "column": "Contrat",
+      "open": "Voir",
+      "back": "Réservations",
+      "title": "Contrat de séjour",
+      "registrationTitle": "Fiche d’hébergement",
+      "status": {
+        "pending_signature": "À signer",
+        "opened": "Ouvert",
+        "signed": "Signé"
+      },
+      "outdated": "Le séjour a changé depuis la signature (dates, prix ou nombre de voyageurs). Le contrat signé garde les anciennes informations.",
+      "airbnbHint": "Airbnb interdit un contrat séparé et la copie de la pièce d’identité. Ce lien demande seulement la fiche exigée par la loi 80-14. Envoyez-le dans la messagerie Airbnb et annoncez-le dans votre annonce.",
+      "openWhatsApp": "Envoyer depuis mon WhatsApp",
+      "copyMessage": "Copier le message",
+      "copyLink": "Copier le lien",
+      "copied": "Copié",
+      "resend": "Renvoyer automatiquement",
+      "sentAt": "envoyé le {date}",
+      "notSent": "pas envoyé",
+      "whatsappStatus": {
+        "window_closed": "le client ne vous a pas écrit depuis 24 h, envoyez-le depuis votre WhatsApp",
+        "not_configured": "WhatsApp n’est pas connecté",
+        "invalid_phone": "numéro invalide",
+        "failed": "l’envoi a échoué"
+      },
+      "closed": "Ce séjour est terminé ou annulé : le lien n’est plus actif.",
+      "print": "Imprimer",
+      "files": {
+        "identity-front": "Pièce d’identité",
+        "identity-back": "Verso"
+      },
+      "purged": "La copie de la pièce d’identité a été supprimée (durée de conservation dépassée)."
     }
   },
   "PropertyRegistration": {

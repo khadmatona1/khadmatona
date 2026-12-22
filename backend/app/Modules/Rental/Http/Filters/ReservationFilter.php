@@ -3,6 +3,7 @@
 namespace App\Modules\Rental\Http\Filters;
 
 use App\Modules\Rental\Domain\Models\Reservation;
+use Illuminate\Database\Eloquent\Builder;
 use Spatie\QueryBuilder\AllowedFilter;
 
 class ReservationFilter extends RentalFilter
@@ -10,6 +11,11 @@ class ReservationFilter extends RentalFilter
     protected function model(): string
     {
         return Reservation::class;
+    }
+
+    protected function subject(): Builder
+    {
+        return parent::subject()->with('stayContract');
     }
 
     protected function table(): string

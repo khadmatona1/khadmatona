@@ -4,6 +4,7 @@ namespace App\Modules\Rental\Http\Controllers;
 
 use App\Core\Support\Http\ApiResponse;
 use App\Modules\Rental\Application\ReservationService;
+use App\Modules\Rental\Application\StayContractService;
 use App\Modules\Rental\Domain\Models\Reservation;
 use App\Modules\Rental\Http\Controllers\Concerns\RespondsWithPages;
 use App\Modules\Rental\Http\Filters\ReservationFilter;
@@ -18,7 +19,10 @@ class ReservationController
 {
     use RespondsWithPages;
 
-    public function __construct(private readonly ReservationService $reservations) {}
+    public function __construct(
+        private readonly ReservationService $reservations,
+        private readonly StayContractService $contracts,
+    ) {}
 
     public function index(Request $request, ReservationFilter $filter): JsonResponse
     {
@@ -27,7 +31,10 @@ class ReservationController
 
     public function store(StoreReservationRequest $request): JsonResponse
     {
-        return ApiResponse::success(new ReservationResource($this->reservations->create($request->toModelAttributes())), status: 201);
+        $reservation = $this->reservations->create($request->toModelAttributes());
+        $this->contracts->open($reservation);
+
+        return ApiResponse::success(new ReservationResource($reservation), status: 201);
     }
 
     public function show(Reservation $reservation): JsonResponse

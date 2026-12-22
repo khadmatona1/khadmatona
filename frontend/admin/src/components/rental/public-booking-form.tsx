@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
   Mail,
+  MessageCircle,
   MessageSquare,
   Phone,
   ShieldCheck,
@@ -17,6 +18,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError } from "@/lib/api";
+import { whatsappDigits } from "@/lib/phone";
+import { getSettings } from "@/lib/settings";
 import { getBookingAvailability, submitBookingRequest } from "@/lib/booking";
 import { businessToday } from "@/components/rental/rental-ui";
 
@@ -49,6 +52,7 @@ export function PublicBookingForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState("");
   const [reference, setReference] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
   const successRef = useRef<HTMLDivElement>(null);
   const today = businessToday();
   const maxDate = `${Number(today.slice(0, 4)) + 1}${today.slice(4)}`;
@@ -125,7 +129,15 @@ export function PublicBookingForm({
   ]);
 
   useEffect(() => {
-    if (reference) successRef.current?.focus();
+    if (!reference) return;
+    successRef.current?.focus();
+    // A guest who writes first can be answered on WhatsApp for 24 h, contract link included.
+    getSettings()
+      .then((settings) => {
+        const digits = whatsappDigits(settings.social_whatsapp || settings.contact_whatsapp || "");
+        if (digits.length >= 9) setWhatsapp(digits);
+      })
+      .catch(() => {});
   }, [reference]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -218,6 +230,20 @@ export function PublicBookingForm({
           <p className="font-mono font-semibold" dir="ltr">
             {reference}
           </p>
+          {whatsapp && (
+            <div className="border-t border-border pt-4">
+              <p className="mb-3 text-sm text-text-muted">{t("whatsappConfirmHint")}</p>
+              <a
+                href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`${t("whatsappMessage", { reference })}\n(REF: SITE · BIEN: ${propertyId})`)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-5 py-3 font-semibold text-[#06301A]"
+              >
+                <MessageCircle size={18} aria-hidden="true" />
+                {t("whatsappConfirm")}
+              </a>
+            </div>
+          )}
         </div>
       </Card>
     );

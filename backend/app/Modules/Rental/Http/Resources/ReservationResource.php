@@ -47,6 +47,8 @@ class ReservationResource extends JsonResource
             'check_in_notes' => $this->check_in_notes,
             'check_out_notes' => $this->check_out_notes,
             'notes' => $this->notes,
+            // Lists only: the contract window has its own endpoint.
+            'contract' => $this->whenLoaded('stayContract', fn () => $this->stayContract?->summary()),
             'created_at' => $this->created_at,
         ];
     }

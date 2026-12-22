@@ -8,6 +8,7 @@ use App\Modules\Rental\Domain\Contracts\ManagedPropertyRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\ReservationRepositoryInterface;
 use App\Modules\Rental\Domain\Models\BookingRequest;
 use App\Modules\Rental\Domain\Models\ManagedProperty;
+use App\Modules\Rental\Domain\Models\Reservation;
 use App\Modules\Rental\Domain\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -135,7 +136,7 @@ class PublicBookingService
             return $this->requests->update($booking, ['status' => 'confirmed', 'reservation_id' => $reservation->id]);
         });
 
-        $this->stayContracts->createAndNotify($booking);
+        $this->stayContracts->open(Reservation::query()->findOrFail($booking->reservation_id), $booking);
 
         return $booking;
     }

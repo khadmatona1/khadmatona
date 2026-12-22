@@ -9,7 +9,11 @@ export const metadata: Metadata = {
 
 const previewContract: StayContractData = {
   reference: "KH-2026-DEMO",
+  kind: "contract",
   status: "pending_signature",
+  agency: { name: "KHADMATONA GROUP SARL", address: "Guéliz, Marrakech", phone: "", rc: "", ice: "", cndp: "" },
+  asks_identity: false,
+  agency_stamp: "",
   guest: {
     name: "Client Demo",
     phone: "+212 6 12 34 56 78",
@@ -23,6 +27,8 @@ const previewContract: StayContractData = {
     total_amount: 4500,
     currency: "MAD",
   },
+  terms: [{ title: "Exemple", body: "Les conditions du contrat s’affichent ici." }],
+  privacy: "L’information sur les données personnelles s’affiche ici.",
   contract: null,
   expires_at: "2026-10-29T12:00:00+01:00",
 };

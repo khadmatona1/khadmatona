@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { LogIn, LogOut, Pencil, Plus, Trash2, XCircle } from "lucide-react";
@@ -12,6 +13,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } fro
 import { TableSkeleton } from "@/components/ui/table-skeleton";
 import { modal } from "@/lib/modal";
 import { cancelReservation, deleteReservation, listReservations } from "@/lib/rental";
+import { ContractStatusBadge } from "@/components/rental/reservation-contract-page";
 import { ReservationForm, ReservationStepForm } from "@/components/rental/rental-forms";
 import { EmptyState, RentalShell, ReservationStatusBadge, propertyLabel, useManagedProperties, useRentalFormat } from "@/components/rental/rental-ui";
 import { confirmThen, useRentalList } from "@/components/rental/use-rental-list";
@@ -111,7 +113,7 @@ export function ReservationsPage() {
       </div>
 
       {list.isLoading && list.items.length === 0 ? (
-        <TableSkeleton rows={6} columns={7} />
+        <TableSkeleton rows={6} columns={8} />
       ) : list.items.length === 0 ? (
         <EmptyState title={t("reservations.empty")} body={t("reservations.emptyBody")} />
       ) : (
@@ -123,6 +125,7 @@ export function ReservationsPage() {
             <TableHeaderCell>{t("fields.channel")}</TableHeaderCell>
             <TableHeaderCell align="end">{t("fields.totalAmount")}</TableHeaderCell>
             <TableHeaderCell>{t("fields.status")}</TableHeaderCell>
+            <TableHeaderCell>{t("contract.column")}</TableHeaderCell>
             <TableHeaderCell align="end">{t("actions")}</TableHeaderCell>
           </TableHead>
           <TableBody>
@@ -146,6 +149,14 @@ export function ReservationsPage() {
                 </TableCell>
                 <TableCell label={t("fields.status")}>
                   <ReservationStatusBadge status={reservation.status} />
+                </TableCell>
+                <TableCell label={t("contract.column")}>
+                  {(reservation.contract || reservation.status === "confirmed" || reservation.status === "checked_in") && (
+                    <Link href={`/dashboard/rental/reservations/${reservation.id}/contract`} className="inline-flex flex-col items-start gap-1 text-sm font-semibold text-gold-primary hover:underline">
+                      {reservation.contract && <ContractStatusBadge status={reservation.contract.status} />}
+                      {t("contract.open")}
+                    </Link>
+                  )}
                 </TableCell>
                 <TableCell className="text-end">
                   <div className="flex flex-wrap justify-end gap-1">

@@ -1,3 +1,4 @@
+import { whatsappDigits } from "@/lib/phone";
 import { getSettings } from "@/lib/settings";
 import { WhatsAppAdLink } from "@/components/layout/whatsapp-ad-link";
 
@@ -6,12 +7,6 @@ import { WhatsAppAdLink } from "@/components/layout/whatsapp-ad-link";
 // TikTok or Meta ad click is tagged GG / TT / META instead, and the property
 // being looked at goes in as its link + "BIEN: <id>" (see whatsapp-ad-link.tsx
 // and app/wa-google/route.ts).
-
-/** Digits only, with a local "0" trunk prefix turned into Morocco's 212. */
-export function whatsappDigits(value: string): string {
-  const digits = value.replace(/\D/g, "");
-  return digits.startsWith("0") ? `212${digits.slice(1)}` : digits;
-}
 
 /**
  * Floating WhatsApp button, bottom corner of every public page. The number

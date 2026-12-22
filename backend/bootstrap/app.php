@@ -15,6 +15,7 @@ use Spatie\Permission\Exceptions\UnauthorizedException;
 use Spatie\Permission\Middleware\RoleMiddleware;
 use Spatie\Permission\Middleware\RoleOrPermissionMiddleware;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -30,6 +31,15 @@ return Application::configure(basePath: dirname(__DIR__))
         // cookie instead of a bearer token (CLAUDE.md §3: SPA cookie + token
         // abilities).
         $middleware->statefulApi();
+
+        // Requests come through the front-end and the reverse proxy on the
+        // private network. Without this every visitor has the proxy's address:
+        // they share one rate limit, and a signed contract records the wrong
+        // IP. Only the address is taken from the header, not host or scheme.
+        $middleware->trustProxies(
+            at: ['127.0.0.1', '::1', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', 'fd00::/8'],
+            headers: Request::HEADER_X_FORWARDED_FOR,
+        );
 
         $middleware->appendToGroup('api', [
             SetLocale::class,
@@ -106,6 +116,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(function (ModelNotFoundException|NotFoundHttpException $e, Request $request) {
             if ($request->is('api/*') || $request->expectsJson()) {
                 return ApiResponse::error('Resource not found.', [], 404, 'not_found');
+            }
+        });
+
+        // Any other deliberate abort() (410 expired link, 403, 422...): keep its
+        // status and message, which pages rely on, instead of a 500.
+        $exceptions->render(function (HttpExceptionInterface $e, Request $request) {
+            if (($request->is('api/*') || $request->expectsJson()) && $e->getStatusCode() < 500) {
+                return ApiResponse::error($e->getMessage() ?: 'Request refused.', [], $e->getStatusCode(), 'http_'.$e->getStatusCode());
             }
         });
 

@@ -11,13 +11,22 @@ class StayContractController
 {
     public function show(string $token, StayContractService $service): JsonResponse
     {
-        return ApiResponse::success($service->details($service->find($token)));
+        $contract = $service->find($token);
+        $service->markOpened($contract);
+
+        return ApiResponse::success($service->details($contract));
     }
 
-    public function sign(SignStayContractRequest $request, string $token, StayContractService $service): JsonResponse
+    public function sign(SignStayContractRequest $request, StayContractService $service): JsonResponse
     {
-        $contract = $service->find($token);
-        $contract = $service->sign($contract, $request->safe()->except('identity_document'), $request->file('identity_document'));
+        $contract = $service->sign(
+            $request->contract(),
+            $request->safe()->except(['identity_document', 'identity_document_back']),
+            $request->file('identity_document'),
+            $request->file('identity_document_back'),
+            $request->ip(),
+            $request->userAgent(),
+        );
 
         return ApiResponse::success($service->details($contract));
     }

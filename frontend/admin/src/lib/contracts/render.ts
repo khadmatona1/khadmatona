@@ -10,6 +10,9 @@ export interface AgencySettings {
   ice: string;
   if: string;
   patente: string;
+  cndp?: string;
+  /** "1": rental guests give their ID number and a copy online. */
+  stay_identity?: string;
   default_sale_fee: string;
   default_management_fee: string;
   /** Data URL of the official stamp + signature, printed in the agency box. */

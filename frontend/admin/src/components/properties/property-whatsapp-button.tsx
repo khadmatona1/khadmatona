@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { getSettings } from "@/lib/settings";
 import { WhatsAppAdLink } from "@/components/layout/whatsapp-ad-link";
-import { whatsappDigits } from "@/components/layout/floating-whatsapp";
+import { whatsappDigits } from "@/lib/phone";
 
 /**
  * "Ask on WhatsApp" on a property page: the prefilled message carries this

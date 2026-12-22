@@ -8,6 +8,7 @@ use App\Modules\Rental\Http\Controllers\MaintenanceController;
 use App\Modules\Rental\Http\Controllers\ManagedPropertyController;
 use App\Modules\Rental\Http\Controllers\OwnerRentalController;
 use App\Modules\Rental\Http\Controllers\RentalReportController;
+use App\Modules\Rental\Http\Controllers\ReservationContractController;
 use App\Modules\Rental\Http\Controllers\ReservationController;
 use App\Modules\Rental\Http\Controllers\StayContractController;
 use Illuminate\Support\Facades\Route;
@@ -25,7 +26,7 @@ Route::post('/rental/booking-requests', [BookingRequestController::class, 'store
 Route::get('/rental/stay-contracts/{token}', [StayContractController::class, 'show'])
     ->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:public-read');
 Route::post('/rental/stay-contracts/{token}/sign', [StayContractController::class, 'sign'])
-    ->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:5,60');
+    ->where('token', '[A-Za-z0-9]{64}')->middleware('throttle:15,60');
 
 // Rental back office: Admin sees all; commercials see only assigned properties.
 // Namespace resource names as well as URLs: properties.index already belongs
@@ -52,6 +53,12 @@ Route::middleware(['auth:sanctum', 'role:Admin|SeniorCommercial|Commercial'])->p
     Route::patch('/reservations/{reservation}/check-in', [ReservationController::class, 'checkIn']);
     Route::patch('/reservations/{reservation}/check-out', [ReservationController::class, 'checkOut']);
     Route::patch('/reservations/{reservation}/cancel', [ReservationController::class, 'cancel']);
+
+    // The guest's digital contract: status and link, (re)send, signed files.
+    Route::get('/reservations/{reservation}/contract', [ReservationContractController::class, 'show']);
+    Route::post('/reservations/{reservation}/contract/send', [ReservationContractController::class, 'send'])->middleware('throttle:20,1');
+    Route::get('/reservations/{reservation}/contract/files/{file}', [ReservationContractController::class, 'file'])
+        ->where('file', 'signature|identity-front|identity-back');
 
     Route::apiResource('cleanings', CleaningController::class)->except(['show']);
     Route::apiResource('maintenance', MaintenanceController::class)->except(['show'])

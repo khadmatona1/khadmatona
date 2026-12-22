@@ -3,6 +3,8 @@
 namespace App\Modules\Rental;
 
 use App\Core\Support\Contracts\RentalLedger;
+use App\Modules\Rental\Console\MaintainStayContracts;
+use App\Modules\Rental\Console\SyncRentalCalendars;
 use App\Modules\Rental\Domain\Contracts\BookingRequestRepository;
 use App\Modules\Rental\Domain\Contracts\CleaningRepositoryInterface;
 use App\Modules\Rental\Domain\Contracts\ExpenseRepositoryInterface;
@@ -16,7 +18,6 @@ use App\Modules\Rental\Infrastructure\Repositories\EloquentExpenseRepository;
 use App\Modules\Rental\Infrastructure\Repositories\EloquentMaintenanceRepository;
 use App\Modules\Rental\Infrastructure\Repositories\EloquentManagedPropertyRepository;
 use App\Modules\Rental\Infrastructure\Repositories\EloquentReservationRepository;
-use App\Modules\Rental\Console\SyncRentalCalendars;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -46,7 +47,7 @@ class RentalServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/Database/Migrations');
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SyncRentalCalendars::class]);
+            $this->commands([SyncRentalCalendars::class, MaintainStayContracts::class]);
         }
 
         // Routes are required directly from routes/api.php (not via

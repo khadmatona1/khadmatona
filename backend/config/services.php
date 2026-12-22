@@ -66,6 +66,11 @@ return [
         // Template used by App\Modules\Visit to confirm a booked visit -
         // same "not approved yet = graceful no-op" story as alert_template.
         'visit_confirmation_template' => env('WHATSAPP_VISIT_CONFIRMATION_TEMPLATE', 'visit_confirmation'),
+        // Template that sends a guest the link of their stay contract when they haven't written
+        // in the last 24h. Body: {{1}} name, {{2}} property, {{3}} dates, {{4}} link. Empty = not
+        // used: the link then goes by e-mail and the team sends it from their own WhatsApp.
+        'stay_contract_template' => env('WHATSAPP_STAY_CONTRACT_TEMPLATE'),
+        'stay_contract_template_language' => env('WHATSAPP_STAY_CONTRACT_TEMPLATE_LANGUAGE', 'fr'),
         // Public HTTPS origin used ONLY to display the webhook URL to paste
         // into Meta (ngrok in dev, your domain in production). Falls back to
         // APP_URL. Meta's signature is body-based, so this is never verified.

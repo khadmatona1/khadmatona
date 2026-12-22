@@ -2,7 +2,7 @@
 
 return [
     'property' => 'Bien réservé',
-    'expired' => 'Ce lien de contrat a expiré.',
+    'expired' => 'Ce lien n’est plus valable. Contactez l’agence si vous en avez besoin.',
     'invalid_signature' => 'La signature fournie est invalide.',
     'storage_failed' => 'Le document n’a pas pu être enregistré. Veuillez réessayer.',
     'email' => [
@@ -12,5 +12,26 @@ return [
         'instructions' => 'Complétez vos informations et signez votre contrat de séjour en ligne avant votre arrivée.',
         'action' => 'Compléter et signer le contrat',
         'security' => 'Ce lien est personnel. Ne le transférez pas à une autre personne.',
+    ],
+    'adult_only' => 'Le signataire doit avoir au moins 18 ans.',
+    'too_many_guests' => 'Le nombre de personnes dépasse celui de la réservation. Contactez l’agence pour l’ajouter.',
+    'airbnb_only_in_app' => 'Pour une réservation Airbnb, envoyez le lien dans la messagerie Airbnb.',
+    'message' => "Bonjour :name, votre réservation « :property » (:dates) est confirmée. Merci de compléter vos informations et de signer votre contrat de séjour avant l’arrivée. Ce lien est personnel :\n:url",
+    'message_registration' => "Bonjour :name, merci de remplir la fiche d’hébergement exigée par la loi marocaine (loi 80-14) avant votre arrivée à « :property » (:dates) :\n:url",
+    'privacy' => ':agency (:address, tél. :phone) est responsable de vos données. Elles servent à établir ce document, à préparer votre séjour et à remplir la fiche d’hébergement exigée par la loi 80-14. Elles sont obligatoires, sauf les champs marqués facultatifs. Elles sont lues par l’équipe chargée de votre séjour, et communiquées aux autorités quand la loi l’exige. :identity Vous pouvez demander l’accès, la rectification ou, pour un motif légitime, vous opposer au traitement de vos données (loi 09-08) en contactant l’agence.',
+    'privacy_id_copy' => 'La copie de la pièce d’identité est chiffrée et supprimée :months mois après votre départ.',
+    'privacy_id_on_arrival' => 'Votre pièce d’identité n’est pas demandée en ligne : l’équipe la vérifie à votre arrivée.',
+    'privacy_cndp' => 'Traitement notifié à la CNDP sous le n° :number.',
+    'terms' => [
+        ['title' => 'Les parties', 'body' => 'Ce contrat est conclu entre :agency, :address, agissant en son nom ou pour le compte du propriétaire du logement (« l’Agence »), et le voyageur identifié dans ce document (« le Client »).'],
+        ['title' => 'Objet et durée', 'body' => 'L’Agence met à disposition du Client le logement meublé « :property », pour un séjour temporaire du :check_in au :check_out. Le logement n’est pas la résidence principale du Client. Le contrat prend fin à la date de départ, sans formalité. Toute prolongation demande l’accord écrit de l’Agence.'],
+        ['title' => 'Prix', 'body' => 'Le prix convenu pour le séjour est de :total MAD. Les conditions de paiement et d’annulation sont celles communiquées au Client lors de la réservation.'],
+        ['title' => 'Arrivée et départ', 'body' => 'L’arrivée se fait à partir de 14:00 et le départ avant 11:00, sauf accord avec l’Agence. Le Client rend les clés et le logement dans l’état où il les a reçus, hors usure normale.'],
+        ['title' => 'Personnes hébergées', 'body' => 'Le logement est prévu pour :guests personne(s). Seules les personnes déclarées dans ce document peuvent y dormir. Chaque adulte présente une pièce d’identité valable à l’arrivée et signe sa fiche individuelle d’hébergement (loi 80-14).'],
+        ['title' => 'Règles du logement', 'body' => 'Il est interdit de fumer à l’intérieur, de faire du bruit excessif après 23:00, d’organiser une fête sans accord, de sous-louer et d’utiliser le logement pour une activité contraire à la loi. Le Client respecte le règlement de la résidence.'],
+        ['title' => 'Dégradations', 'body' => 'Le Client signale sans attendre tout problème ou dommage. Il répond des dommages causés par lui ou par les personnes qui l’accompagnent, hors usure normale, sur la base d’un justificatif de réparation ou de remplacement.'],
+        ['title' => 'Manquement grave', 'body' => 'En cas de manquement grave à ce contrat ou à la loi, l’Agence peut demander la fin du séjour, sans préjudice des droits de chaque partie.'],
+        ['title' => 'Signature électronique', 'body' => 'Les parties acceptent la signature électronique de ce contrat, conformément au Dahir des obligations et contrats et à la loi 43-20. La date, l’heure, l’adresse IP et l’appareil utilisé sont enregistrés comme éléments de preuve. Le Client peut enregistrer un exemplaire du contrat signé.'],
+        ['title' => 'Droit applicable', 'body' => 'Ce contrat est soumis au droit marocain. En cas de désaccord, les parties cherchent d’abord une solution amiable. À défaut, le litige est porté devant le tribunal compétent.'],
     ],
 ];

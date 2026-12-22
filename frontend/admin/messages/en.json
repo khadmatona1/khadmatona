@@ -64,13 +64,17 @@
     "guestsCount": "{count, plural, one {# guest} other {# guests}}",
     "confirm": "Confirm stay",
     "confirmTitle": "Confirm booking request",
-    "confirmHint": "Enter the total agreed with the guest, including all charges. This confirms the reservation without collecting a payment.",
+    "confirmHint": "Enter the total agreed with the guest, including all charges. This confirms the reservation without collecting a payment, and sends the guest their contract link.",
     "totalAmount": "Agreed total (MAD)",
     "reject": "Decline",
     "rejectConfirm": "Decline this booking request?",
     "cancel": "Cancel",
     "actionError": "The action could not be completed. Please try again.",
-    "reservationNumber": "Reservation created: #{id}"
+    "reservationNumber": "Reservation created: #{id}",
+    "contractLink": "Contract and link",
+    "whatsappConfirm": "Continue on WhatsApp",
+    "whatsappConfirmHint": "Write to us on WhatsApp to receive the confirmation and your contract link there.",
+    "whatsappMessage": "Hello, I sent a booking request. Reference: {reference}"
   },
   "Nav": {
     "bookStay": "Book a stay",
@@ -1863,6 +1867,40 @@
       "summaryLine": "{month}: {amount} for you",
       "notManaged": "None of your properties is under rental management.",
       "seeDetails": "See details"
+    },
+    "contract": {
+      "column": "Contract",
+      "open": "View",
+      "back": "Reservations",
+      "title": "Stay contract",
+      "registrationTitle": "Guest registration form",
+      "status": {
+        "pending_signature": "To sign",
+        "opened": "Opened",
+        "signed": "Signed"
+      },
+      "outdated": "The stay changed after it was signed (dates, price or number of guests). The signed contract keeps the earlier details.",
+      "airbnbHint": "Airbnb forbids a separate contract and keeping a copy of the ID. This link only asks for the form required by law 80-14. Send it in Airbnb messages and mention it in your listing.",
+      "openWhatsApp": "Send from my WhatsApp",
+      "copyMessage": "Copy the message",
+      "copyLink": "Copy the link",
+      "copied": "Copied",
+      "resend": "Send again automatically",
+      "sentAt": "sent on {date}",
+      "notSent": "not sent",
+      "whatsappStatus": {
+        "window_closed": "the guest has not written to you in the last 24 h, send it from your WhatsApp",
+        "not_configured": "WhatsApp is not connected",
+        "invalid_phone": "invalid number",
+        "failed": "sending failed"
+      },
+      "closed": "This stay is over or cancelled: the link no longer works.",
+      "print": "Print",
+      "files": {
+        "identity-front": "ID",
+        "identity-back": "Back of the ID"
+      },
+      "purged": "The copy of the ID was deleted (retention period over)."
     }
   },
   "PropertyRegistration": {

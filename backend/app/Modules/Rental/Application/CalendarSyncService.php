@@ -227,7 +227,7 @@ class CalendarSyncService
         foreach ($blocks as $block) {
             $this->admins()->each(fn (User $u) => $u->notify(new SystemAlert(
                 'Nouvelle réservation '.(self::CHANNELS[$feed->channel] ?? '').' · '.$title,
-                'Du '.$block->start_date->format('d/m/Y').' au '.$block->end_date->format('d/m/Y').' - dates fermées sur le site.',
+                'Du '.$block->start_date->format('d/m/Y').' au '.$block->end_date->format('d/m/Y').' - dates fermées sur le site. Ajoutez la réservation avec le nom et le téléphone du client pour créer son lien de contrat.',
             )));
         }
     }
