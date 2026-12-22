@@ -2,12 +2,14 @@
 
 namespace App\Modules\WhatsApp;
 
+use App\Core\Support\Contracts\CustomerMessenger;
 use App\Modules\WhatsApp\Application\Console\AlertUnansweredConversations;
 use App\Modules\WhatsApp\Application\Console\SendCallbackReminders;
 use App\Modules\WhatsApp\Application\Console\SendLeadFollowUps;
 use App\Modules\WhatsApp\Application\Listeners\AttemptAutoReply;
 use App\Modules\WhatsApp\Application\Listeners\NotifyStaffOfInboundMessage;
 use App\Modules\WhatsApp\Application\Listeners\RunLeadBot;
+use App\Modules\WhatsApp\Application\WhatsAppCustomerMessenger;
 use App\Modules\WhatsApp\Domain\Contracts\AgentBrain;
 use App\Modules\WhatsApp\Domain\Contracts\AutoReplyStrategy;
 use App\Modules\WhatsApp\Domain\Contracts\ConversationRepositoryInterface;
@@ -60,6 +62,8 @@ class WhatsAppServiceProvider extends ServiceProvider
         $this->app->bind(ConversationRepositoryInterface::class, EloquentConversationRepository::class);
         $this->app->bind(MessageRepositoryInterface::class, EloquentMessageRepository::class);
         $this->app->bind(CustomerDirectory::class, DatabaseCustomerDirectory::class);
+
+        $this->app->bind(CustomerMessenger::class, WhatsAppCustomerMessenger::class);
 
         // <- the AI seam: swap NullAutoReplyStrategy for a real implementation.
         $this->app->bind(AutoReplyStrategy::class, NullAutoReplyStrategy::class);

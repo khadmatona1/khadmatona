@@ -71,7 +71,16 @@ export interface Reservation {
   check_in_notes: string | null;
   check_out_notes: string | null;
   notes: string | null;
+  /** In lists only; null for a stay whose contract was never opened (past stays). */
+  contract?: ReservationContractSummary | null;
   created_at: string;
+}
+
+export interface ReservationContractSummary {
+  kind: "contract" | "registration";
+  status: "pending_signature" | "opened" | "signed";
+  signed_at: string | null;
+  sent: boolean;
 }
 
 export interface ReservationValues {

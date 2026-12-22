@@ -208,7 +208,7 @@ function SettingsForm({ settings, onSaved }: { settings: AgencySettings; onSaved
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fields: [keyof AgencySettings, string][] = [
-    ["agency_name", "Nom de l’agence"], ["agency_address", "Adresse"], ["agency_phone", "Téléphone"], ["rc", "RC"], ["ice", "ICE"], ["if", "IF"], ["patente", "Patente"],
+    ["agency_name", "Nom de l’agence"], ["agency_address", "Adresse"], ["agency_phone", "Téléphone"], ["rc", "RC"], ["ice", "ICE"], ["if", "IF"], ["patente", "Patente"], ["cndp", "N° récépissé / autorisation CNDP"],
     ["default_sale_fee", "Honoraires vente par défaut (%)"], ["default_management_fee", "Commission gestion par défaut (%)"],
   ];
   return (

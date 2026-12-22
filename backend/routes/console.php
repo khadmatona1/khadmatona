@@ -32,6 +32,9 @@ Schedule::command('contracts:notify-alerts')->dailyAt('09:00')->timezone(config(
 // Airbnb / Booking.com calendars: close on the site the dates sold there.
 Schedule::command('rental:sync-calendars')->everyFifteenMinutes()->withoutOverlapping();
 
+// Stay contracts: remind guests arriving soon who haven't signed; delete ID copies past their retention.
+Schedule::command('rental:maintain-stay-contracts')->dailyAt('10:00')->timezone(config('app.business_timezone'))->withoutOverlapping();
+
 // Nightly backup (database + uploaded files), off-site when BACKUP_S3_* is set.
 Schedule::command('backup:run')->dailyAt('03:00')->timezone(config('app.business_timezone'))->withoutOverlapping();
 

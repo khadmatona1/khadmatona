@@ -2,7 +2,7 @@
 
 return [
     'property' => 'Reserved property',
-    'expired' => 'This contract link has expired.',
+    'expired' => 'This link is no longer valid. Contact the agency if you need it.',
     'invalid_signature' => 'The provided signature is invalid.',
     'storage_failed' => 'The document could not be saved. Please try again.',
     'email' => [
@@ -12,5 +12,24 @@ return [
         'instructions' => 'Complete your details and sign your stay contract online before arrival.',
         'action' => 'Complete and sign the contract',
         'security' => 'This link is personal. Do not forward it to anyone else.',
+    ],
+    'adult_only' => 'The person signing must be at least 18 years old.',
+    'too_many_guests' => 'There are more people than on the booking. Contact the agency to add them.',
+    'airbnb_only_in_app' => 'For an Airbnb booking, send the link in Airbnb messages.',
+    'message' => "Hello :name, your booking “:property” (:dates) is confirmed. Please complete your details and sign your stay contract before you arrive. This link is personal:\n:url",
+    'message_registration' => "Hello :name, please fill in the guest registration form required by Moroccan law (law 80-14) before you arrive at “:property” (:dates):\n:url",
+    'privacy' => ':agency (:address, tel. :phone) is responsible for your data. It is used to draw up this document, prepare your stay and complete the guest registration form required by law 80-14. It is mandatory, except for fields marked optional. It is read by the team in charge of your stay, and passed to the authorities when the law requires it. The copy of your ID is encrypted and deleted :months months after you leave. You can ask to access or correct your data or, on legitimate grounds, object to its use (law 09-08) by contacting the agency.',
+    'privacy_cndp' => 'Processing notified to the CNDP under no. :number.',
+    'terms' => [
+        ['title' => 'The parties', 'body' => 'This contract is between :agency, :address, acting in its own name or on behalf of the owner of the property (“the Agency”), and the guest identified in this document (“the Guest”).'],
+        ['title' => 'Purpose and duration', 'body' => 'The Agency provides the Guest with the furnished property “:property” for a temporary stay from :check_in to :check_out. It is not the Guest’s main home. The contract ends on the check-out date without further formality. Any extension needs the Agency’s written agreement.'],
+        ['title' => 'Price', 'body' => 'The agreed price for the stay is :total MAD. Payment and cancellation conditions are those given to the Guest when booking.'],
+        ['title' => 'Check-in and check-out', 'body' => 'Check-in is from 14:00 and check-out before 11:00, unless agreed otherwise with the Agency. The Guest returns the keys and the property in the condition in which they were received, except for normal wear.'],
+        ['title' => 'People staying', 'body' => 'The property is booked for :guests person(s). Only the people declared in this document may sleep there. Each adult shows a valid ID on arrival and signs an individual registration form (law 80-14).'],
+        ['title' => 'House rules', 'body' => 'It is forbidden to smoke inside, make excessive noise after 23:00, hold a party without agreement, sublet, or use the property for any unlawful activity. The Guest follows the rules of the residence.'],
+        ['title' => 'Damage', 'body' => 'The Guest reports any problem or damage without delay. The Guest is liable for damage caused by them or the people with them, except for normal wear, on the basis of proof of the repair or replacement cost.'],
+        ['title' => 'Serious breach', 'body' => 'In case of a serious breach of this contract or of the law, the Agency may ask for the stay to end, without prejudice to either party’s rights.'],
+        ['title' => 'Electronic signature', 'body' => 'The parties accept that this contract is signed electronically, in accordance with the Moroccan Code of Obligations and Contracts and law 43-20. The date, time, IP address and device used are recorded as evidence. The Guest can save a copy of the signed contract.'],
+        ['title' => 'Governing law', 'body' => 'This contract is governed by Moroccan law. In case of disagreement, the parties first look for an amicable solution. Failing that, the dispute goes to the competent court.'],
     ],
 ];

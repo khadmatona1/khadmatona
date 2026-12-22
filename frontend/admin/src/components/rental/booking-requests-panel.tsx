@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,7 @@ export function BookingRequestsPanel({ onConfirmed }: { onConfirmed: () => void 
         {booking.notes && <p className="mt-3 whitespace-pre-wrap break-words text-sm text-text-muted">{booking.notes}</p>}
         <p className="mt-3 break-all font-mono text-xs text-text-muted" dir="ltr">{booking.reference}</p>
         {booking.status === "pending" && <div className="mt-4 flex flex-wrap gap-2"><Button size="sm" onClick={() => modal.custom({ title: t("confirmTitle"), content: <ConfirmBookingForm booking={booking} onSaved={() => { refresh(); onConfirmed(); }} /> })}>{t("confirm")}</Button><Button size="sm" variant="secondary" onClick={() => confirmThen(t("rejectConfirm"), { confirm: t("reject"), cancel: t("cancel") }, () => rejectBookingRequest(booking.id), refresh, t("actionError"))}>{t("reject")}</Button></div>}
-        {booking.reservation_id && <p className="mt-3 text-sm text-text-muted">{t("reservationNumber", { id: booking.reservation_id })}</p>}
+        {booking.reservation_id && <p className="mt-3 text-sm text-text-muted">{t("reservationNumber", { id: booking.reservation_id })} · <Link href={`/dashboard/rental/reservations/${booking.reservation_id}/contract`} className="font-semibold text-gold-primary hover:underline">{t("contractLink")}</Link></p>}
       </article>)}
     </div>}
     {!loading && state.pagination && state.pagination.last_page > 1 && <div className="mt-5"><Pagination pagination={state.pagination} onPageChange={setPage} /></div>}

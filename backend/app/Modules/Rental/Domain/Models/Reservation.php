@@ -8,6 +8,7 @@ use App\Modules\Rental\Domain\Enums\ReservationStatus;
 use App\Modules\Rental\Domain\Models\Concerns\ScopesSeniorRentals;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Reservation extends Model
@@ -67,6 +68,11 @@ class Reservation extends Model
     public function managedProperty(): BelongsTo
     {
         return $this->belongsTo(ManagedProperty::class, 'rental_property_id');
+    }
+
+    public function stayContract(): HasOne
+    {
+        return $this->hasOne(StayContract::class);
     }
 
     public function nights(): int

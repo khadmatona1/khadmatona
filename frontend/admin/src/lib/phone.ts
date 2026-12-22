@@ -8,3 +8,9 @@ export function isValidPhoneNumber(value: string): boolean {
   const digits = value.replace(/\D/g, "");
   return hasCountryCode ? digits.length === 12 : digits.length === 10;
 }
+
+/** Digits only, with a local "0" trunk prefix turned into Morocco's 212. */
+export function whatsappDigits(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  return digits.startsWith("0") ? `212${digits.slice(1)}` : digits;
+}
