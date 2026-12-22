@@ -12,6 +12,7 @@ const previewContract: StayContractData = {
   kind: "contract",
   status: "pending_signature",
   agency: { name: "KHADMATONA GROUP SARL", address: "Guéliz, Marrakech", phone: "", rc: "", ice: "", cndp: "" },
+  asks_identity: false,
   agency_stamp: "",
   guest: {
     name: "Client Demo",

@@ -22,10 +22,16 @@ class SignStayContractRequest extends FormRequest
         return $this->contract ??= app(StayContractService::class)->find((string) $this->route('token'));
     }
 
+    private function asksIdentity(): bool
+    {
+        return app(StayContractService::class)->asksIdentity();
+    }
+
     public function rules(): array
     {
         $contract = $this->contract();
         $others = max(0, $contract->reservation->guests_count - 1);
+        $asksCopy = $this->asksIdentity() && ! $contract->isRegistration();
         $photo = ['file', 'mimes:jpg,jpeg,png,webp,heic,pdf', 'max:15360'];
 
         return [
@@ -38,8 +44,8 @@ class SignStayContractRequest extends FormRequest
             'occupants' => ['nullable', 'array', 'max:'.max(0, $others - (int) $this->input('children_count'))],
             ...collect($this->person())->mapWithKeys(fn (array $rules, string $field) => ['occupants.*.'.$field => $rules])->all(),
             'estimated_arrival_time' => ['nullable', 'date_format:H:i'],
-            'identity_document' => $contract->isRegistration() ? ['prohibited'] : ['required', ...$photo],
-            'identity_document_back' => $contract->isRegistration() ? ['prohibited'] : ['nullable', ...$photo],
+            'identity_document' => $asksCopy ? ['required', ...$photo] : ['prohibited'],
+            'identity_document_back' => $asksCopy ? ['nullable', ...$photo] : ['prohibited'],
             'signature' => ['required', 'string', 'max:2000000', 'regex:/^data:image\/png;base64,/'],
             'accept_terms' => ['accepted'],
             'accept_privacy' => ['accepted'],
@@ -58,14 +64,16 @@ class SignStayContractRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     private function person(): array
     {
+        $asksIdentity = $this->asksIdentity();
+
         return [
             'full_name' => ['required', 'string', 'max:255'],
             'sex' => ['required', Rule::in(['M', 'F'])],
             'nationality' => ['required', 'string', 'max:100'],
             'residence_country' => ['required', 'string', 'max:100'],
             'birth_date' => ['required', 'date_format:Y-m-d', 'before:today', 'after:1900-01-01'],
-            'document_type' => ['required', Rule::in(['cin', 'passport', 'residence_permit'])],
-            'identity_number' => ['required', 'string', 'max:100'],
+            'document_type' => $asksIdentity ? ['required', Rule::in(['cin', 'passport', 'residence_permit'])] : ['prohibited'],
+            'identity_number' => $asksIdentity ? ['required', 'string', 'max:100'] : ['prohibited'],
         ];
     }
 }

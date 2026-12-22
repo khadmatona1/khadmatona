@@ -6,8 +6,8 @@ export interface StayOccupant {
   nationality: string;
   residence_country: string;
   birth_date: string;
-  document_type: IdentityDocumentType;
-  identity_number: string;
+  document_type?: IdentityDocumentType;
+  identity_number?: string;
 }
 
 export interface StayContractData {
@@ -16,6 +16,8 @@ export interface StayContractData {
   kind: "contract" | "registration";
   status: "pending_signature" | "signed";
   agency: { name: string; address: string; phone: string; rc: string; ice: string; cndp: string };
+  /** False until the CNDP authorises asking for ID numbers and copies. */
+  asks_identity: boolean;
   agency_stamp: string;
   guest: { name: string; phone: string | null; email: string | null };
   stay: {
@@ -35,7 +37,7 @@ export interface StayContractData {
     nationality: string;
     residence_country: string | null;
     document_type: IdentityDocumentType | null;
-    identity_number: string;
+    identity_number: string | null;
     birth_date: string;
     birth_place: string | null;
     address: string;

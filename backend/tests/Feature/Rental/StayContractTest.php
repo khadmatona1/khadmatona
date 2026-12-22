@@ -28,6 +28,7 @@ beforeEach(function () {
     $this->admin = tap(User::factory()->create())->assignRole('Admin');
     $this->property = Property::factory()->create(['approval_status' => 'approved', 'status' => 'disponible']);
     $this->managed = ManagedProperty::create(['property_id' => $this->property->id, 'commission_rate_bp' => 2000]);
+    ContractSetting::updateOrCreate(['key' => 'stay_identity'], ['value' => '1']);
     Notification::fake();
     Storage::fake('local');
     $this->whatsapp = new FakeWhatsAppGateway;
@@ -278,4 +279,23 @@ test('the CNDP number typed in the agency settings appears in the privacy notice
     enterStay();
     $url = '/api/v1/rental/stay-contracts/'.StayContract::firstOrFail()->access_token;
     expect($this->getJson($url, ['Accept-Language' => 'fr'])->json('data.privacy'))->toContain('A-RH-1/2027');
+});
+
+test('until the CNDP authorises it, no ID number or copy is asked, accepted or stored', function () {
+    ContractSetting::where('key', 'stay_identity')->delete();
+    bookOnline();
+    $contract = StayContract::firstOrFail();
+    $url = '/api/v1/rental/stay-contracts/'.$contract->access_token;
+    $data = $this->getJson($url, ['Accept-Language' => 'fr'])->assertOk()->assertJsonPath('data.asks_identity', false)->json('data');
+    expect($data['privacy'])->toContain('à votre arrivée')->not->toContain('chiffrée')
+        ->and($data['agency'])->not->toHaveKeys(['asks_identity', 'stamp']);
+
+    signStay($contract)->assertUnprocessable()
+        ->assertJsonValidationErrors(['document_type', 'identity_number', 'identity_document', 'occupants.0.document_type', 'occupants.0.identity_number']);
+
+    $form = signingData();
+    unset($form['document_type'], $form['identity_number'], $form['identity_document'], $form['occupants'][0]['document_type'], $form['occupants'][0]['identity_number']);
+    $this->post($url.'/sign', $form, ['Accept' => 'application/json'])->assertOk()
+        ->assertJsonPath('data.contract.identity_number', null)->assertJsonPath('data.contract.occupants.0.full_name', 'Second Guest');
+    expect($contract->refresh()->identity_number)->toBeNull()->and($contract->identity_document_path)->toBeNull();
 });

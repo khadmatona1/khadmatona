@@ -169,6 +169,7 @@ class ContractController
     public function saveSettings(Request $request): JsonResponse
     {
         $rules = array_fill_keys(ContractSetting::KEYS, ['nullable', 'string', 'max:255']);
+        $rules['stay_identity'] = ['nullable', Rule::in(['0', '1'])];
         $rules['agency_stamp'] = ['nullable', 'string', 'max:3000000', 'regex:/^data:image\/(png|jpeg|webp);base64,/'];
         $data = $request->validate($rules);
         foreach ($data as $key => $value) {

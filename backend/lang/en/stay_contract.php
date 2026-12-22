@@ -18,7 +18,9 @@ return [
     'airbnb_only_in_app' => 'For an Airbnb booking, send the link in Airbnb messages.',
     'message' => "Hello :name, your booking “:property” (:dates) is confirmed. Please complete your details and sign your stay contract before you arrive. This link is personal:\n:url",
     'message_registration' => "Hello :name, please fill in the guest registration form required by Moroccan law (law 80-14) before you arrive at “:property” (:dates):\n:url",
-    'privacy' => ':agency (:address, tel. :phone) is responsible for your data. It is used to draw up this document, prepare your stay and complete the guest registration form required by law 80-14. It is mandatory, except for fields marked optional. It is read by the team in charge of your stay, and passed to the authorities when the law requires it. The copy of your ID is encrypted and deleted :months months after you leave. You can ask to access or correct your data or, on legitimate grounds, object to its use (law 09-08) by contacting the agency.',
+    'privacy' => ':agency (:address, tel. :phone) is responsible for your data. It is used to draw up this document, prepare your stay and complete the guest registration form required by law 80-14. It is mandatory, except for fields marked optional. It is read by the team in charge of your stay, and passed to the authorities when the law requires it. :identity You can ask to access or correct your data or, on legitimate grounds, object to its use (law 09-08) by contacting the agency.',
+    'privacy_id_copy' => 'The copy of your ID is encrypted and deleted :months months after you leave.',
+    'privacy_id_on_arrival' => 'Your ID is not requested online: the team checks it when you arrive.',
     'privacy_cndp' => 'Processing notified to the CNDP under no. :number.',
     'terms' => [
         ['title' => 'The parties', 'body' => 'This contract is between :agency, :address, acting in its own name or on behalf of the owner of the property (“the Agency”), and the guest identified in this document (“the Guest”).'],

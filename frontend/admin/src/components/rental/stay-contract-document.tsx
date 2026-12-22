@@ -32,7 +32,7 @@ export function StayContractDocument({ contract, labels: t, rtl }: { contract: S
           <Row label={t.residence} value={signed.residence_country} />
           <Row label={t.birth} value={<bdi>{displayDay(signed.birth_date)}</bdi>} />
           <Row label={t.birthPlace} value={signed.birth_place} />
-          <Row label={signed.document_type ? t[signed.document_type] : t.identity} value={<bdi>{signed.identity_number}</bdi>} />
+          <Row label={signed.document_type ? t[signed.document_type] : t.identity} value={signed.identity_number ? <bdi>{signed.identity_number}</bdi> : t.identityOnArrival} />
           <Row label={t.phone} value={guest.phone && <bdi>{guest.phone}</bdi>} />
           <Row label={t.address} value={signed.address} />
           <Row label={t.children} value={String(signed.children_count)} />
@@ -52,11 +52,11 @@ export function StayContractDocument({ contract, labels: t, rtl }: { contract: S
                   <tr>{[t.adult, t.sex, t.nationality, t.residence, t.birth, t.identity, t.signatureOnArrival].map((label) => <th key={label} className="border border-[#CBD3CC] bg-[#F4F6F3] px-2 py-1 text-start font-semibold">{label}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {signed.occupants.map((person) => (
-                    <tr key={`${person.identity_number}${person.full_name}`}>
+                  {signed.occupants.map((person, row) => (
+                    <tr key={row}>
                       {[person.full_name, person.sex === "M" ? t.male : t.female, person.nationality, person.residence_country].map((value, index) => <td key={index} className="border border-[#CBD3CC] px-2 py-2">{value}</td>)}
                       <td className="border border-[#CBD3CC] px-2 py-2"><bdi>{displayDay(person.birth_date)}</bdi></td>
-                      <td className="border border-[#CBD3CC] px-2 py-2">{t[person.document_type]} <bdi>{person.identity_number}</bdi></td>
+                      <td className="border border-[#CBD3CC] px-2 py-2">{person.document_type && t[person.document_type]} <bdi>{person.identity_number}</bdi></td>
                       <td className="h-10 min-w-24 border border-[#CBD3CC]" />
                     </tr>
                   ))}

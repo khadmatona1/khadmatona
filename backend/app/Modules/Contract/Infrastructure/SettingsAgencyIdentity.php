@@ -18,6 +18,7 @@ class SettingsAgencyIdentity implements AgencyIdentity
             'rc' => $settings['rc'],
             'ice' => $settings['ice'],
             'cndp' => $settings['cndp'],
+            'asks_identity' => $settings['stay_identity'] === '1',
             'stamp' => $settings['agency_stamp'],
         ];
     }

@@ -51,6 +51,8 @@ export function StayContractPage({ token, initialContract }: { token: string; in
 
 function SigningForm({ token, contract, labels: t, rtl, onSigned }: { token: string; contract: StayContractData; labels: StayContractLabels; rtl: boolean; onSigned: (contract: StayContractData) => void }) {
   const registration = contract.kind === "registration";
+  const asksIdentity = contract.asks_identity;
+  const asksCopy = asksIdentity && !registration;
   const others = Math.max(0, contract.stay.guests_count - 1);
   const [children, setChildren] = useState(0);
   // Stable ids, so removing one adult keeps what was typed for the next.
@@ -77,14 +79,14 @@ function SigningForm({ token, contract, labels: t, rtl, onSigned }: { token: str
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!registration && !front) { setErrors({ identity_document: t.documentRequired }); return; }
+    if (asksCopy && !front) { setErrors({ identity_document: t.documentRequired }); return; }
     if (!hasSignature || !canvasRef.current) { setErrors({ signature: t.signatureRequired }); return; }
     const form = new FormData(event.currentTarget);
     setBusy(true); setFailure(""); setErrors({});
     try {
       form.set("signature", canvasRef.current.toDataURL("image/png"));
-      if (front && !registration) form.set("identity_document", await compressImage(front));
-      if (back && !registration && documentType !== "passport") form.set("identity_document_back", await compressImage(back));
+      if (front && asksCopy) form.set("identity_document", await compressImage(front));
+      if (back && asksCopy && documentType !== "passport") form.set("identity_document_back", await compressImage(back));
       onSigned(await signStayContract(token, form));
     } catch (error) {
       const api = error instanceof ApiError ? error : null;
@@ -119,11 +121,11 @@ function SigningForm({ token, contract, labels: t, rtl, onSigned }: { token: str
           </Section>
 
           <Section number={++section} title={t.client}>
-            <PersonFields labels={t} errors={errors} name={contract.guest.name} onDocumentType={setDocumentType}>
+            <PersonFields labels={t} errors={errors} asksIdentity={asksIdentity} name={contract.guest.name} onDocumentType={setDocumentType}>
               <Input label={`${t.birthPlace} (${t.optional})`} name="birth_place" error={errors.birth_place} />
               <div className="sm:col-span-2"><Input label={t.address} name="address" autoComplete="street-address" maxLength={255} required error={errors.address} /></div>
             </PersonFields>
-            {!registration && (
+            {asksCopy && (
               <div className="mt-4 grid gap-4 sm:grid-cols-2">
                 <FilePicker label={`${t.document} *`} help={t.documentHelp} change={t.change} file={front} onChange={setFront} error={errors.identity_document} />
                 {documentType !== "passport" && <FilePicker label={`${t.documentBack} (${t.optional})`} help={t.documentHelp} change={t.change} file={back} onChange={setBack} error={errors.identity_document_back} />}
@@ -144,7 +146,7 @@ function SigningForm({ token, contract, labels: t, rtl, onSigned }: { token: str
                     <strong className="text-text">{t.adult} {index + 2}</strong>
                     <button type="button" onClick={() => setAdults((list) => list.filter((item) => item !== id))} className="flex items-center gap-1.5 text-sm text-text-muted hover:text-error"><Trash2 size={15} />{t.remove}</button>
                   </div>
-                  <PersonFields labels={t} errors={errors} prefix={`occupants[${index}]`} errorPrefix={`occupants.${index}.`} />
+                  <PersonFields labels={t} errors={errors} asksIdentity={asksIdentity} prefix={`occupants[${index}]`} errorPrefix={`occupants.${index}.`} />
                 </fieldset>
               ))}
               {adults.length + children < others && (
@@ -179,8 +181,8 @@ function SigningForm({ token, contract, labels: t, rtl, onSigned }: { token: str
   );
 }
 
-/** The identity the lodging form asks of every adult. */
-function PersonFields({ labels: t, errors, name, prefix, errorPrefix = "", onDocumentType, children }: { labels: StayContractLabels; errors: Errors; name?: string; prefix?: string; errorPrefix?: string; onDocumentType?: (type: string) => void; children?: ReactNode }) {
+/** The identity the lodging form asks of every adult. The ID itself is only asked once the CNDP authorised it. */
+function PersonFields({ labels: t, errors, asksIdentity, name, prefix, errorPrefix = "", onDocumentType, children }: { labels: StayContractLabels; errors: Errors; asksIdentity: boolean; name?: string; prefix?: string; errorPrefix?: string; onDocumentType?: (type: string) => void; children?: ReactNode }) {
   const field = (key: string) => ({ name: prefix ? `${prefix}[${key}]` : key, error: errors[errorPrefix + key], required: true });
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -193,10 +195,14 @@ function PersonFields({ labels: t, errors, name, prefix, errorPrefix = "", onDoc
       <Input label={t.birth} type="date" {...field("birth_date")} />
       <Input label={t.nationality} maxLength={100} {...field("nationality")} />
       <Input label={t.residence} maxLength={100} {...field("residence_country")} />
-      <SelectInput label={t.documentType} defaultValue="cin" onChange={onDocumentType} {...field("document_type")}>
-        {(["cin", "passport", "residence_permit"] as const).map((type) => <option key={type} value={type}>{t[type]}</option>)}
-      </SelectInput>
-      <Input label={t.identity} maxLength={100} {...field("identity_number")} />
+      {asksIdentity && (
+        <>
+          <SelectInput label={t.documentType} defaultValue="cin" onChange={onDocumentType} {...field("document_type")}>
+            {(["cin", "passport", "residence_permit"] as const).map((type) => <option key={type} value={type}>{t[type]}</option>)}
+          </SelectInput>
+          <Input label={t.identity} maxLength={100} {...field("identity_number")} />
+        </>
+      )}
       {children}
     </div>
   );

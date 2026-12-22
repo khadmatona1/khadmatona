@@ -226,6 +226,13 @@ function SettingsForm({ settings, onSaved }: { settings: AgencySettings; onSaved
           <input className={input} value={values[key] ?? ""} onChange={(e) => setValues({ ...values, [key]: e.target.value })} />
         </label>
       ))}
+      <label className="flex items-start gap-3 rounded-xl border border-dashed border-[#A9B5AD] p-3 text-[12.5px] text-[#4F5A53] sm:col-span-3">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#17784A]" checked={values.stay_identity === "1"} onChange={(e) => setValues({ ...values, stay_identity: e.target.checked ? "1" : "0" })} />
+        <span>
+          <span className="block font-semibold text-[#0F1714]">Contrat de séjour : demander la pièce d’identité en ligne</span>
+          Numéro et photo de la CIN ou du passeport. À cocher seulement après l’autorisation de la CNDP.
+        </span>
+      </label>
       <div className="flex flex-wrap items-center gap-4 rounded-xl border border-dashed border-[#A9B5AD] p-3 sm:col-span-3">
         <div className="flex h-[84px] w-[160px] items-center justify-center rounded-lg bg-white">
           {values.agency_stamp

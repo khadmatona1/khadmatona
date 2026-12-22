@@ -82,6 +82,12 @@ class StayContractService
         return $contract;
     }
 
+    /** Off until the CNDP authorises it (law 09-08, art. 12): the team then checks IDs on arrival only. */
+    public function asksIdentity(): bool
+    {
+        return $this->agency->current()['asks_identity'];
+    }
+
     public function markOpened(StayContract $contract): void
     {
         if (! $contract->opened_at && ! $contract->signed_at) {
@@ -99,6 +105,7 @@ class StayContractService
             'reference' => $signed['reference'] ?? $live['reference'],
             'kind' => $contract->kind,
             'status' => $contract->signed_at ? 'signed' : 'pending_signature',
+            'asks_identity' => $this->asksIdentity(),
             'agency' => $signed['agency'] ?? $live['agency'],
             'agency_stamp' => $contract->signed_at && ! $contract->isRegistration() ? $this->agency->current()['stamp'] : '',
             'guest' => $signed['guest'] ?? $live['guest'],
@@ -131,7 +138,8 @@ class StayContractService
     {
         $stay = $contract->reservation;
         $agency = $this->agency->current();
-        unset($agency['stamp']);
+        $asksIdentity = $agency['asks_identity'];
+        unset($agency['stamp'], $agency['asks_identity']);
         $title = $this->properties->titles([$stay->property_id])[$stay->property_id] ?? __('stay_contract.property');
         $total = Money::toMad($stay->total_amount);
         $values = [
@@ -144,7 +152,12 @@ class StayContractService
             // Isolated, so Latin names, dates and phone numbers keep their order inside Arabic text.
             $values = array_map(fn ($value) => "\u{2068}{$value}\u{2069}", $values);
         }
-        $privacy = __('stay_contract.privacy', $values);
+        $privacy = __('stay_contract.privacy', [...$values, 'identity' => match (true) {
+            ! $asksIdentity => __('stay_contract.privacy_id_on_arrival'),
+            $contract->isRegistration() => '',
+            default => __('stay_contract.privacy_id_copy', $values),
+        }]);
+        $privacy = str_replace('  ', ' ', $privacy);
         if ($agency['cndp'] !== '') {
             $privacy .= ' '.__('stay_contract.privacy_cndp', ['number' => $agency['cndp']]);
         }
